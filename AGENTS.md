@@ -10,8 +10,8 @@ Assistant (HA) et les traduit en conseils d'entretien (arrosage, lumière, rempo
 
 La **boucle** — Sources HA → analyse → conseil — est le cœur du PoC : chaque contribution fait
 avancer la boucle ou l'affermir. Le plus simple qui prouve la boucle l'emporte toujours sur
-l'architecture préparée pour plus tard. Toute fonctionnalité plantes d'extérieur se refuse tant que
-la boucle intérieure n'est pas prouvée.
+l'architecture préparée pour plus tard. Toute contribution sert la boucle intérieure tant qu'elle
+n'est pas prouvée ; les plantes d'extérieur attendront sa preuve.
 
 ## Ordre de lecture
 
@@ -39,9 +39,8 @@ vocabulaire du domaine : plantes, arrosage, rempotage) : **français**.
 
 ## Tests
 
-- Les clients API HA se testent sur des fixtures des réponses réelles, enregistrées au fil des
-  découvertes : structure et `entity_id` réels, valeurs représentatives et non personnelles
-  (protocole complet dans `SPEC.md`).
+- Les clients API HA se testent sur des fixtures des réponses réelles (structure et `entity_id`
+  réels, valeurs représentatives et non personnelles — protocole dans `SPEC.md`).
 - Zéro réseau dans les tests unitaires.
 
 ## Conventions

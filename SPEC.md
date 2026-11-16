@@ -1,16 +1,16 @@
 # SPEC.md — Vérité de l'intégration Home Assistant
 
 Ce fichier est la vérité sur les entités, endpoints et unités **mesurés** de l'instance HA d'Arnaud.
-Règle absolue : on n'invente jamais un `entity_id`, une unité ou un état. On mesure d'abord (appel
-API réel), puis on enregistre la découverte ici avec sa fixture. Une case de la checklist se coche
-dans la PR qui livre la mesure.
+La loi — mesurer d'abord (appel API réel), ne jamais inventer un `entity_id`, une unité ou un état —
+vit dans `AGENTS.md` ; ce fichier porte le protocole d'enregistrement des découvertes. Une case de
+la checklist se coche dans la PR qui livre la mesure.
 
 ## Accès (pattern, jamais de valeurs ici)
 
 - `HA_BASE_URL` : URL de base de l'instance (forme LAN ou forme tailnet — valeurs dans le `.env` du
   host de déploiement, jamais dans le repo).
-- `HA_TOKEN` : long-lived access token, en variable d'environnement. Jamais en dur, jamais en log,
-  jamais en test. Le code doit échouer avec un message clair s'il est absent.
+- `HA_TOKEN` : long-lived access token en variable d'environnement — les règles de secret vivent
+  dans `AGENTS.md`.
 - Authentification : header `Authorization: Bearer $HA_TOKEN`.
 - **Lecture seule** (ADR 0005) : uniquement des GET. Aucun appel de service, aucune écriture d'état.
 

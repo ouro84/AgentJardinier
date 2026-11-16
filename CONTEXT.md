@@ -19,7 +19,7 @@ _Avoid_ : fallback, mode sans capteur
 
 **Source** :
 Une entrée de données de la boucle. Sources actées en mode dégradé : climat par pièce (Airzone),
-météo (MET France), image (capture d'une caméra Netatmo via l'API HA, lecture seule).
+météo (MET France), image (caméra Netatmo).
 _Avoid_ : capteur (réservé à un futur capteur physique dédié plante), intégration
 
 **Déclaration** :
