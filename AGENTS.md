@@ -50,3 +50,17 @@ vocabulaire du domaine : plantes, arrosage, rempotage) : **français**.
 - Aucun secret dans le repo : tokens HA, adresse locale de l'instance, données personnelles des
   capteurs.
 - Les docs produit (`PRD.md`, `ROADMAP.md`) ne se modifient que sur décision explicite d'Arnaud.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues de ce repo via `gh` CLI — jalons M0-M5 et projet « AgentJardinier » déjà en place. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Les 5 rôles canoniques de triage, label = nom du rôle. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+single-context : `CONTEXT.md` + `docs/adr/` à la racine. See `docs/agents/domain.md`.
