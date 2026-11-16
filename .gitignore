@@ -1,0 +1,12 @@
+# Secrets — configuration locale uniquement
+.env
+.env.*
+
+# OS / IDE
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/
+
+# À affiner au choix de la stack (venv, node_modules, dist…)
