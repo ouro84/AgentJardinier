@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import SecretStr
+from pydantic import BaseModel, SecretStr, field_validator
 
 from agentjardinier import __version__
 from agentjardinier.polling import PollingLoop
@@ -35,6 +35,40 @@ from agentjardinier.thresholds import Thresholds
 _NO_SNAPSHOT_DETAIL = (
     "No snapshot available yet: the polling loop has not stored any snapshot."
 )
+
+
+class DeclarationInput(BaseModel):
+    """Payload of ``POST /declarations`` (issue #8, arbitrage 3).
+
+    ``type`` is free in schema: the five product types (arrosage, rempotage,
+    taille, bouturage, engrais) are documentation, not a constraint (PRD F3).
+    ``date`` is optional and defaults to now - the "I just did it, standing
+    next to the plant" gesture.
+    """
+
+    plante: str
+    type: str
+    date: str | None = None
+    note: str | None = None
+
+    @field_validator("plante", "type")
+    @classmethod
+    def _non_empty(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("must be a non-empty string")
+        return stripped
+
+    @field_validator("date")
+    @classmethod
+    def _iso_date(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("date must be an ISO8601 timestamp") from exc
+        return value
 
 
 def bearer_guard(api_bearer_token: SecretStr) -> Callable[..., Awaitable[None]]:
@@ -126,6 +160,38 @@ def create_app(
             "generated_at": datetime.now(UTC).isoformat(),
             "rooms": rooms,
             "weather": _weather_payload(latest),
+        }
+
+    @app.post(
+        "/declarations",
+        status_code=201,
+        dependencies=[Depends(guard)],
+        description=(
+            "Voie d'entrée des Déclarations (glossaire). Types fermés au produit : "
+            "arrosage, rempotage, taille, bouturage, engrais - le champ `type` "
+            "reste libre en schéma (PRD F3). Pas de suppression : l'historique "
+            "est une vérité."
+        ),
+    )
+    def create_declaration(payload: DeclarationInput) -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(
+                status_code=503, detail="No persistence available yet."
+            )
+        declared_at = payload.date or datetime.now(UTC).isoformat()
+        declaration_id = store.create_declaration(
+            plante=payload.plante,
+            type_=payload.type,
+            date_declaree=declared_at,
+            note=payload.note,
+        )
+        return {
+            "id": declaration_id,
+            "plante": payload.plante,
+            "type": payload.type,
+            "date_declaree": declared_at,
+            "note": payload.note,
         }
 
     return app
