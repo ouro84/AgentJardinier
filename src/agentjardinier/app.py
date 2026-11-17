@@ -2,9 +2,10 @@
 
 - ``/health`` never exposes any secret value; it is probed by the compose
   healthcheck.
-- ``/states`` is the verdict surface: bearer-protected, 503 with an explicit
-  detail until the polling loop (#5) has stored snapshots. Its full behavior
-  (reading snapshots + computing states) ships with #6.
+- ``/states`` is the verdict surface (full behavior since #6): reads the
+  latest snapshot per entity from the store (#7) and computes each room's
+  states at read time with the current thresholds (#6, arbitrage 4). 503
+  with an explicit detail until the polling loop has stored snapshots.
 - The polling loop (#5) runs as a background task started by the app lifespan;
   cancellation on shutdown.
 """
@@ -13,16 +14,27 @@ import asyncio
 import hmac
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
-from datetime import datetime
-from typing import Annotated
+from datetime import UTC, datetime
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import SecretStr
 
 from agentjardinier import __version__
 from agentjardinier.polling import PollingLoop
+from agentjardinier.rules import (
+    STATE_LABELS,
+    compute_room_states,
+    measures_from_attributes,
+)
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import Settings
+from agentjardinier.sources import SOURCES
+from agentjardinier.thresholds import Thresholds
+
+_NO_SNAPSHOT_DETAIL = (
+    "No snapshot available yet: the polling loop has not stored any snapshot."
+)
 
 
 def bearer_guard(api_bearer_token: SecretStr) -> Callable[..., Awaitable[None]]:
@@ -50,6 +62,8 @@ def create_app(
     settings: Settings,
     runtime: RuntimeStatus | None = None,
     polling_loop: PollingLoop | None = None,
+    snapshot_store: Any | None = None,
+    thresholds: Thresholds | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
@@ -72,6 +86,8 @@ def create_app(
     app.state.runtime = runtime
     app.state.polling_loop = polling_loop
     app.state.poll_interval_seconds = settings.poll_interval_minutes * 60
+    app.state.snapshot_store = snapshot_store
+    app.state.thresholds = thresholds
 
     @app.get("/health")
     def health() -> dict[str, object]:
@@ -91,11 +107,96 @@ def create_app(
 
     @app.get("/states", dependencies=[Depends(guard)])
     def states() -> dict[str, object]:
-        # Locked contract (issue #4, arbitrage 5): explicit 503 until the
-        # polling loop has stored snapshots; full behavior ships with #6.
-        raise HTTPException(
-            status_code=503,
-            detail="No snapshot available yet: the polling loop has not stored any snapshot.",
-        )
+        store = app.state.snapshot_store
+        thresholds = app.state.thresholds
+        if store is None or thresholds is None:
+            raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL)
+        latest = store.latest_per_entity()
+        if not latest:
+            raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL)
+
+        rooms = []
+        for source in SOURCES:
+            if source.kind != "climate":
+                continue
+            rooms.append(
+                _room_payload(source.entity_id, source.label, latest, thresholds)
+            )
+        return {
+            "generated_at": datetime.now(UTC).isoformat(),
+            "rooms": rooms,
+            "weather": _weather_payload(latest),
+        }
 
     return app
+
+
+def _room_payload(
+    entity_id: str,
+    label: str,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+    thresholds: Thresholds,
+) -> dict[str, object]:
+    """One room: latest snapshot measures + states computed at read time."""
+    row = latest.get(entity_id)
+    if row is None:
+        return {
+            "entity_id": entity_id,
+            "label": label,
+            "last_snapshot": None,
+            "measured": False,
+            "measures": {"temperature": None, "humidity": None},
+            "states": {"ids": [], "labels": []},
+        }
+    horodatage, raw_state, attributes = row
+    temperature, humidity = measures_from_attributes(raw_state, attributes)
+    room_states = compute_room_states(
+        entity_id, label, horodatage, temperature, humidity, thresholds.for_entity(entity_id)
+    )
+    ids = sorted(room_states.states)
+    return {
+        "entity_id": entity_id,
+        "label": label,
+        "last_snapshot": horodatage,
+        "measured": room_states.measured,
+        "measures": {"temperature": temperature, "humidity": humidity},
+        "states": {"ids": ids, "labels": [STATE_LABELS[state_id] for state_id in ids]},
+    }
+
+
+def _weather_payload(
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+) -> dict[str, object] | None:
+    """Weather context: raw measures only, no weather states in M1 (arbitrage 2)."""
+    for source in SOURCES:
+        if source.kind != "weather":
+            continue
+        row = latest.get(source.entity_id)
+        if row is None:
+            return {
+                "entity_id": source.entity_id,
+                "label": source.label,
+                "last_snapshot": None,
+                "measures": None,
+                "states": None,
+            }
+        horodatage, raw_state, attributes = row
+        return {
+            "entity_id": source.entity_id,
+            "label": source.label,
+            "last_snapshot": horodatage,
+            "measures": {
+                "temperature": _number_or_none(attributes.get("temperature")),
+                "humidity": _number_or_none(attributes.get("humidity")),
+                "cloud_coverage": _number_or_none(attributes.get("cloud_coverage")),
+                "uv_index": _number_or_none(attributes.get("uv_index")),
+            },
+            "states": None,
+        }
+    return None
+
+
+def _number_or_none(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
