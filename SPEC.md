@@ -57,8 +57,11 @@ Mesuré le 2026-11-17. Une seule entité `weather.*` sur l'instance.
 | `weather.forecast_maison` | `temperature`, `humidity`, `pressure`, `wind_speed`, `wind_bearing`, `dew_point`, `uv_index`, `cloud_coverage` | °C, %, hPa, km/h, mm | `tests/fixtures/weather_forecast_maison.json` |
 
 - Attribution mesurée : **met.no** (« Weather forecast from met.no, delivered by the Norwegian
-  Meteorological Institute ») — pas l'intégration Météo-France prévue au glossaire. Le fournisseur
-  reste à décider (met.no / Météo-France / meteo.ciel / Windy) : issue #30.
+  Meteorological Institute »). Fournisseur acté : **statu quo met.no** (issue #30, 2026-11-17) —
+  institut météorologique national norvégien, API publique sans clé ; pour la France, modèle
+  global ECMWF rafraîchi toutes les 6 h (l'intégration HA rafraîchit l'entité toutes les
+  55-65 min). Une bascule (Météo-France / meteo.ciel / Windy) reste possible au prix d'une
+  re-mesure selon le protocole ci-dessus.
 - **Prévisions hors portée en lecture seule** : la clé `forecast` n'existe plus dans les attributs
   d'état ; la récupérer exige le service `weather.get_forecasts` (appel de service interdit par
   l'ADR 0005). Le mode dégradé ne disposera que des conditions courantes — limite valable quel que
