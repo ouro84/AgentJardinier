@@ -68,6 +68,13 @@ critères, pas sur la qualité technique.
 - Toute écriture dans HA au-delà de la lecture (ADR 0005) : chaque exception exigera un accord
   explicite d'Arnaud.
 - Design system et maquettes visuelles : session dédiée ultérieure, sur la base des sketchs.
+- Vue « encyclopédie » des espèces dans l'UI : la connaissance de domaine reste une donnée
+  interne ; elle émerge via l'autocomplétion du formulaire (F13) et les fiches plante (F14).
+- Écran de réglages : la configuration vit dans l'environnement et les données YAML, pas dans
+  l'app.
+- Métriques agrégées de « santé » ou de croissance des plantes : non mesurables en Mode dégradé
+  (pas de capteur plante) ; une simple tendance des États reste un candidat pour le design pass
+  (§ 8).
 - Post-PoC (`ROADMAP.md`) : capteurs sol BLE, publication des Conseils dans HA, dashboard HA,
   UI sur Vercel, API Perenual.
 
@@ -170,11 +177,15 @@ branché sur F7, réponses courtes au vocabulaire du glossaire. Jalon M2a · ADR
 ### M2b — L'agent prend l'initiative
 
 **F9 — Récap hebdomadaire.** Job planifié : agrégat de la semaine (États, Conseil actionnable,
-rappels). Un récap qui n'est pas actionnable ne compte pas pour S3. Jalon M2b · ADR 0004 ·
-issue #13 (partie job).
+rappels), **ouvert par les entretiens dus** — arrosage ou engrais en retard d'après la dernière
+Déclaration et les fréquences de la connaissance de domaine pour la saison courante. Un récap qui
+n'est pas actionnable ne compte pas pour S3. Jalon M2b · ADR 0004 · issue #25.
 
-**F10 — Alertes « État hors zone ».** Polling horaire des règles → message Hermes ciblé.
-Anti-spam : fenêtre de silence par plante et par État. Jalon M2b · ADR 0004 · issue #14.
+**F10 — Alertes (État hors zone, entretien en retard).** Polling horaire → message Hermes ciblé.
+Déclencheurs : un État hors zone (Sources climatiques), **ou un entretien en retard** — dernière
+Déclaration vs fréquence saisonnière de la connaissance de domaine : le substitut du capteur de
+sol en Mode dégradé. Anti-spam : fenêtre de silence par plante et par type d'alerte. Jalon M2b ·
+ADR 0004 · issue #14.
 
 **F11 — Guidance saisonnière.** La main tendue (P5). Entrées : calendrier saisonnier en data
 (espèce × fenêtres rempotage/taille/bouturage/engrais, issu de `docs/knowledge/`) × Inventaire.
@@ -196,8 +207,8 @@ lecture seule, historique (Déclarations + Conseils), actions rapides (F16). Jal
 (nouvelle).
 
 **F15 — Observatoire « Boucle ».** Vue unique : États courants par plante, Sources en ligne
-(dernier polling), dernières Sollicitations, alertes actives. Lecture seule. Jalon M3 · issue
-(nouvelle).
+(dernier polling), dernière activité (Déclarations + Sollicitations), alertes actives. Lecture
+seule. Jalon M3 · issue #28.
 
 **F16 — Déclaration express.** Boutons sur la fiche (E5) → `POST /declarations`. Le geste
 « je suis devant la plante ». Jalon M3 · issue (nouvelle).
@@ -233,4 +244,6 @@ liste réelle de ses plantes existera.
 - **P9 — canal de notation** (Hermes vs UI vs les deux) : calé sur les sketchs, tranché au plus
   tard en M5.
 - **Espèces réelles** : passage photo d'Arnaud (LLM à part), puis complément de la recherche.
+- **Tendance des États et vue calendrier d'entretien** dans l'observatoire : candidats pour le
+  design pass, non requis par les parcours du PoC.
 - **Design system** : session dédiée, à partir de `docs/design/ecrans.md`.

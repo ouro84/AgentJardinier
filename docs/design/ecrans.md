@@ -57,6 +57,7 @@ Rôle : P6 (gérer l'Inventaire). Point d'entrée de l'app.
 ```
 +----------------------------+
 | Inventaire           [ + ] |
+| 12 plantes · 2 en alerte   |
 +----------------------------+
 | Monstera                   |
 |   Salon · air sec !        |
@@ -71,8 +72,9 @@ Rôle : P6 (gérer l'Inventaire). Point d'entrée de l'app.
 ```
 
 Contenu d'une ligne : nom d'usage, pièce, badge d'État (ok / État hors zone avec le mot du
-glossaire : « air sec », « froid », « sombre »…). Tri proposé : plantes en alerte d'abord.
-Appui sur une ligne → E3. « + » → E4. Onglet « Boucle » → E6.
+glossaire : « air sec », « froid », « sombre »…). Compteur d'en-tête : N plantes, M en alerte.
+Tri proposé : plantes en alerte d'abord. Appui sur une ligne → E3. « + » → E4. Onglet « Boucle »
+→ E6.
 
 Décisions ouvertes : une photo miniature par plante (utile, mais dépend de M4) — à caler au
 design pass.
@@ -178,14 +180,16 @@ Rôle : P1 (coup d'œil), P3 (vue d'ensemble des alertes). La vue du fonctionnem
 | Pothos    ok               |
 | Calathea  froid !          |
 +----------------------------+
-| Dernieres Sollicitations   |
-| 16/11 recap hebdo          |
+| Activite recente           |
+| 16/11 recap hebdo (push)   |
+| 15/11 arrosage Monstera    |
 | 15/11 alerte air sec       |
 +----------------------------+
 ```
 
 Trois sections : Sources vives (dernier polling = la Boucle tourne), États par plante (→ E3),
-dernières Sollicitations (→ utile à P9 pour retrouver ce qu'Hermes a poussé).
+activité récente fusionnant Déclarations et Sollicitations (→ utile à P9 pour retrouver ce
+qu'Hermes a poussé, et ce qu'Arnaud a fait).
 
 Décisions ouvertes : afficher le cycle complet de la Boucle (règles évaluées, LLM sollicité) ou
 rester au niveau « sources → états → conseils » ; à caler au design pass.

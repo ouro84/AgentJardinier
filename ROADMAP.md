@@ -34,10 +34,10 @@ répond ; l'agent n'initie pas encore.
 
 ## M2b — L'agent prend l'initiative
 
-Hermes consomme : job planifié de récap hebdomadaire + polling des alertes (État hors zone →
-message) + guidance saisonnière — calendrier en data (espèce × fenêtres rempotage/taille/
-bouturage/engrais, issu de `docs/knowledge/`), nudges dans le récap et Sollicitation dédiée à
-l'ouverture d'une fenêtre (ADR 0004, ADR 0002). Répétition générale du critère de proactivité
+Hermes consomme : job planifié de récap hebdomadaire + polling des alertes (État hors zone ou
+entretien en retard → message) + guidance saisonnière — calendrier en data (espèce × fenêtres
+rempotage/taille/bouturage/engrais, issu de `docs/knowledge/`), nudges dans le récap et
+Sollicitation dédiée à l'ouverture d'une fenêtre (ADR 0004, ADR 0002). Répétition générale du critère de proactivité
 (PRD § 3, S3).
 
 **Verdict** : sur une semaine de service continu, récap actionnable reçu + au moins une guidance
