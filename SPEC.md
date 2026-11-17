@@ -31,9 +31,22 @@ Chaque Source (voir `CONTEXT.md`) a sa ligne une fois mesurée. Statut initial :
 
 ### Climat Airzone (humidité et température par pièce)
 
+Mesuré le 2026-11-17. Quatre zones, structures identiques.
+
 | Pièce | `entity_id` | Attributs utilisés | Unités | Fixture |
 |---|---|---|---|---|
-| à mesurer | à mesurer | `current_temperature`, `current_humidity` | à mesurer | à enregistrer |
+| Salon | `climate.salon` | `current_temperature`, `current_humidity`, `hvac_action` | °C, % (implicites) | `tests/fixtures/airzone_climate.json` |
+| Ch. Parents | `climate.ch_parents` | `current_temperature`, `current_humidity`, `hvac_action` | °C, % (implicites) | `tests/fixtures/airzone_climate.json` |
+| Ch. Bastien | `climate.ch_bastien` | `current_temperature`, `current_humidity`, `hvac_action` | °C, % (implicites) | `tests/fixtures/airzone_climate.json` |
+| Bureau | `climate.bureau` | `current_temperature`, `current_humidity`, `hvac_action` | °C, % (implicites) | `tests/fixtures/airzone_climate.json` |
+
+- Aucun attribut d'unité n'est exposé sur les entités climate : unité implicite (°C pour les
+  températures, % pour l'humidité), cohérente avec `min_temp` 15,0 / `max_temp` 30,0 et
+  `target_temp_step` 0,5.
+- Modes mesurés : `off, fan_only, cool, heat, dry` ; `hvac_action` présent (`idle`, `heating`…).
+- L'API REST n'expose pas l'intégration source d'une entité (aucun marqueur « airzone » dans le
+  listing des états) : zones confirmées Airzone par Arnaud (issue #1).
+- Fixture : un objet d'état par zone (structure et `entity_id` réels, valeurs remplacées).
 
 ### Météo (intégration MET France)
 
@@ -49,7 +62,7 @@ Chaque Source (voir `CONTEXT.md`) a sa ligne une fois mesurée. Statut initial :
 
 ## Checklist M0 — découverte
 
-- [ ] Lister les entités climat Airzone et enregistrer pièce → `entity_id` + unités réelles.
+- [x] Lister les entités climat Airzone et enregistrer pièce → `entity_id` + unités réelles.
 - [ ] Mesurer l'entité météo MET et ses attributs utiles (temp, humidité, prévisions ?).
 - [ ] Lister les entités caméra Netatmo et vérifier que `GET /api/camera_proxy/{id}` renvoie une image.
 - [ ] Enregistrer une fixture anonymisée par Source dans `tests/fixtures/`.
@@ -65,5 +78,6 @@ Chaque Source (voir `CONTEXT.md`) a sa ligne une fois mesurée. Statut initial :
 ## Contexte de l'instance (mesuré, stable)
 
 - HA Container (sans Supervisor → pas d'add-ons) sur le KNAS, port 8123.
-- ~213 entités, unités métriques, fuseau Europe/Paris.
-- Aucune automatisation/scene/script côté HA aujourd'hui.
+- 148 entités (mesuré 2026-11-17), unités métriques, fuseau Europe/Paris.
+- 3 automations côté HA (mesuré 2026-11-17 ; la lecture seule du projet n'en dépend pas), pas de
+  scene ni de script.
