@@ -1,0 +1,95 @@
+"""Read-only Home Assistant REST client (ADR 0005: GET only, no service calls).
+
+Error taxonomy locked by arbitrage 6 (issue #5):
+
+- ``HaConfigError``: HA answered 401/403 - token wrong or revoked. A
+  configuration problem, not a transient one.
+- ``HaUnavailableError``: timeout, connection refused, other HTTP failures -
+  transient, worth retrying next cycle.
+
+Errors carry status codes and exception type names only; response bodies are
+never logged (no secret leak).
+"""
+
+from typing import Any
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+
+DEFAULT_TIMEOUT_SECONDS = 10.0
+
+
+class HaClientError(Exception):
+    """Base class for HA REST failures."""
+
+
+class HaConfigError(HaClientError):
+    """HA rejected our credentials (401/403): fix HA_TOKEN, not the network."""
+
+
+class HaUnavailableError(HaClientError):
+    """Transient HA failure: timeout, connection refused, unexpected status."""
+
+
+class HaState(BaseModel):
+    """One HA state object, kept as received (raw fidelity, arbitrage 4).
+
+    Attributes stay a free-form dict: what HA reported is what we keep.
+    ``state`` may be ``unavailable``/``unknown`` - the rules (#6) decide.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    entity_id: str
+    state: str
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    last_updated: str | None = None
+
+
+class HaClient:
+    """Async client for the two read endpoints used by the loop."""
+
+    def __init__(
+        self,
+        base_url: str,
+        token: SecretStr,
+        timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+    ) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._token = token
+        self._timeout_seconds = timeout_seconds
+
+    async def get_all_states(self) -> list[HaState]:
+        """``GET /api/states``: the full listing, filtered by the caller."""
+        return await self._get_states("/api/states")
+
+    async def get_state(self, entity_id: str) -> HaState:
+        """``GET /api/states/{entity_id}``: a single state object."""
+        states = await self._get_states(f"/api/states/{entity_id}")
+        return states[0]
+
+    async def _get_states(self, path: str) -> list[HaState]:
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+                response = await client.get(
+                    f"{self._base_url}{path}", headers=self._headers()
+                )
+        except httpx.HTTPError as exc:
+            raise HaUnavailableError(
+                f"HA request failed: {type(exc).__name__}"
+            ) from exc
+        if response.status_code in (401, 403):
+            raise HaConfigError(
+                f"HA returned {response.status_code}: check HA_TOKEN"
+            )
+        if response.status_code != 200:
+            raise HaUnavailableError(
+                f"HA returned {response.status_code} for {path}"
+            )
+        payload = response.json()
+        if isinstance(payload, dict):
+            payload = [payload]
+        return [HaState.model_validate(item) for item in payload]
+
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self._token.get_secret_value()}"}

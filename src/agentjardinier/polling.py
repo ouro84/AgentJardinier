@@ -1,0 +1,123 @@
+"""Polling loop: one HA listing per cycle, tolerant, never crashes.
+
+Locked verdicts (issue #5, arbitrage 6; verdict M1: continuity):
+
+- One ``GET /api/states`` per cycle, filtered client-side on the Sources
+  registry; an entity absent from the listing is simply missing this cycle
+  (logged, no crash).
+- Continuity over perfection: a failed cycle is logged and ``/health`` goes
+  KO with a timestamp; the next cycle retries. 401/403 is a configuration
+  error (no retry), anything else is transient (3 attempts, short backoff).
+- Entities reported ``unavailable``/``unknown`` are stored as-is (raw truth,
+  arbitrage 4); the states rules (#6) will yield nothing for them.
+- Retention purge runs at most once a day inside the cycle (arbitrage 4).
+"""
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable, Sequence
+from datetime import UTC, datetime, timedelta
+
+from agentjardinier.ha_client import HaClient, HaClientError, HaConfigError, HaState
+from agentjardinier.runtime import CycleState, RuntimeStatus
+from agentjardinier.sources import SOURCE_ENTITY_IDS
+from agentjardinier.stores import SnapshotStore
+
+logger = logging.getLogger(__name__)
+
+BACKOFF_SECONDS: tuple[float, ...] = (10.0, 30.0)
+PURGE_INTERVAL = timedelta(days=1)
+
+
+class PollingLoop:
+    """Fetches HA sources on a fixed cadence and hands them to the store."""
+
+    def __init__(
+        self,
+        client: HaClient,
+        store: SnapshotStore,
+        runtime: RuntimeStatus,
+        retention_days: int,
+        clock: Callable[[], datetime] | None = None,
+        sleep: Callable[[float], Awaitable[None]] | None = None,
+        backoff_seconds: Sequence[float] = BACKOFF_SECONDS,
+    ) -> None:
+        self._client = client
+        self._store = store
+        self._runtime = runtime
+        self._retention_days = retention_days
+        self._clock = clock or (lambda: datetime.now(UTC))
+        self._sleep = sleep or asyncio.sleep
+        self._backoff_seconds = tuple(backoff_seconds)
+        self._last_purge_at: datetime | None = None
+
+    async def run_forever(self, interval_seconds: float) -> None:
+        """Run cycles forever; the task is cancelled by the app lifespan."""
+        while True:
+            await self._run_cycle_guarded()
+            await self._sleep(interval_seconds)
+
+    async def run_cycle(self) -> None:
+        """One polling cycle: fetch, filter, store, maybe purge."""
+        cycle_at = self._clock()
+        states = await self._fetch_states()
+        if states is None:
+            self._runtime.record_cycle(CycleState.ERROR, cycle_at)
+            return
+        retained = [state for state in states if state.entity_id in SOURCE_ENTITY_IDS]
+        self._store.save_cycle(cycle_at, retained)
+        seen = {state.entity_id for state in retained}
+        for entity_id in SOURCE_ENTITY_IDS - seen:
+            logger.warning(
+                "Entity %s missing from the HA listing this cycle", entity_id
+            )
+        logger.info(
+            "Cycle stored %d source states at %s",
+            len(retained),
+            cycle_at.isoformat(),
+        )
+        self._maybe_purge(cycle_at)
+        self._runtime.record_cycle(CycleState.OK, cycle_at)
+
+    async def _run_cycle_guarded(self) -> None:
+        try:
+            await self.run_cycle()
+        except Exception:  # noqa: BLE001 - continuity over perfection
+            logger.exception("Unexpected error in polling cycle; continuing.")
+            self._runtime.record_cycle(CycleState.ERROR)
+
+    async def _fetch_states(self) -> list[HaState] | None:
+        attempts = 1 + len(self._backoff_seconds)
+        for attempt in range(1, attempts + 1):
+            try:
+                return await self._client.get_all_states()
+            except HaConfigError:
+                logger.error(
+                    "HA rejected our token (401/403): configuration error, "
+                    "not retrying this cycle."
+                )
+                return None
+            except HaClientError as exc:
+                logger.warning(
+                    "HA unavailable (attempt %d/%d): %s", attempt, attempts, exc
+                )
+                if attempt < attempts:
+                    await self._sleep(self._backoff_seconds[attempt - 1])
+        logger.error("HA still unavailable after %d attempts; cycle failed.", attempts)
+        return None
+
+    def _maybe_purge(self, cycle_at: datetime) -> None:
+        if (
+            self._last_purge_at is not None
+            and cycle_at - self._last_purge_at < PURGE_INTERVAL
+        ):
+            return
+        cutoff = cycle_at - timedelta(days=self._retention_days)
+        removed = self._store.purge_before(cutoff)
+        self._last_purge_at = cycle_at
+        if removed:
+            logger.info(
+                "Retention purge removed %d snapshots older than %s",
+                removed,
+                cutoff.isoformat(),
+            )
