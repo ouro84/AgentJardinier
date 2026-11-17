@@ -1,0 +1,149 @@
+"""SQLite persistence (issue #7, arbitrage 4): snapshots + declarations.
+
+- One row per (cycle, retained entity); ``horodatage`` = cycle time, UTC
+  ISO8601 (lexicographic order == chronological order for UTC ISO strings).
+- Attributes are stored as the full JSON text, exactly as received.
+- Computed states are NOT stored: they are derived at read time from
+  snapshots + the current thresholds (arbitrage 4) - this store keeps raw
+  truth only.
+- Alembic owns the schema; ``SqliteSnapshotStore.migrate()`` runs
+  ``upgrade head`` at boot, failing clearly if the database is unreachable.
+- SQLite runs in WAL with a busy timeout; one transaction per cycle.
+"""
+
+import json
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+
+from agentjardinier.ha_client import HaState
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Snapshot(Base):
+    __tablename__ = "snapshots"
+
+    entity_id: Mapped[str] = mapped_column(sa.Text, primary_key=True)
+    horodatage: Mapped[str] = mapped_column(sa.Text, primary_key=True)
+    state: Mapped[str] = mapped_column(sa.Text)
+    attributes: Mapped[str] = mapped_column(sa.Text)
+
+
+class Declaration(Base):
+    __tablename__ = "declarations"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    plante: Mapped[str] = mapped_column(sa.Text)
+    # Free-form in schema (PRD F3): the five product types live in the API
+    # documentation, not in a constraint.
+    type: Mapped[str] = mapped_column(sa.Text)
+    date_declaree: Mapped[str] = mapped_column(sa.Text)
+    note: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    recu_le: Mapped[str] = mapped_column(sa.Text)
+
+
+def _utc_iso(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat()
+
+
+# Repository root: alembic.ini + migrations/ live there (/app in the container).
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class SqliteSnapshotStore:
+    """SnapshotStore implementation + declaration writes consumed by #8."""
+
+    def __init__(self, database_path: Path) -> None:
+        self._database_path = database_path
+        database_path.parent.mkdir(parents=True, exist_ok=True)
+        self._engine = sa.create_engine(
+            f"sqlite:///{database_path.as_posix()}",
+            connect_args={"check_same_thread": False},
+        )
+        sa.event.listen(self._engine, "connect", SqliteSnapshotStore._sqlite_pragmas)
+        self._session_factory = sessionmaker(self._engine)
+
+    @staticmethod
+    def _sqlite_pragmas(dbapi_connection: Any, _record: Any) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.close()
+
+    def migrate(self) -> None:
+        """Bring the schema to head; idempotent, clear failure on error."""
+        cfg = Config(_REPO_ROOT / "alembic.ini")
+        cfg.set_main_option("script_location", str(_REPO_ROOT / "migrations"))
+        cfg.set_main_option(
+            "sqlalchemy.url", f"sqlite:///{self._database_path.as_posix()}"
+        )
+        command.upgrade(cfg, "head")
+
+    def save_cycle(self, cycle_at: datetime, states: Sequence[HaState]) -> None:
+        horodatage = _utc_iso(cycle_at)
+        with self._session_factory() as session, session.begin():
+            for state in states:
+                session.merge(
+                    Snapshot(
+                        entity_id=state.entity_id,
+                        horodatage=horodatage,
+                        state=state.state,
+                        attributes=json.dumps(state.attributes, ensure_ascii=False),
+                    )
+                )
+
+    def purge_before(self, cutoff: datetime) -> int:
+        cutoff_iso = _utc_iso(cutoff)
+        with self._session_factory() as session, session.begin():
+            result = session.execute(
+                sa.delete(Snapshot).where(Snapshot.horodatage < cutoff_iso)
+            )
+            return int(result.rowcount or 0)
+
+    def create_declaration(
+        self,
+        plante: str,
+        type_: str,
+        date_declaree: str,
+        note: str | None = None,
+        recu_le: str | None = None,
+    ) -> int:
+        """Persist a Declaration; there is no deletion, ever (PRD F3)."""
+        with self._session_factory() as session, session.begin():
+            declaration = Declaration(
+                plante=plante,
+                type=type_,
+                date_declaree=date_declaree,
+                note=note,
+                recu_le=recu_le or _utc_iso(datetime.now(UTC)),
+            )
+            session.add(declaration)
+            session.flush()
+            return int(declaration.id)
+
+    def latest_per_entity(self) -> dict[str, tuple[str, str, dict[str, Any]]]:
+        """Latest snapshot per entity: {entity_id: (horodatage, state, attributes)}.
+
+        Read surface for the rules (#6): derived states are computed from
+        these rows, never stored.
+        """
+        latest: dict[str, Snapshot] = {}
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(Snapshot).order_by(Snapshot.horodatage)
+            ).scalars()
+            for row in rows:  # ascending horodatage: last write wins per entity
+                latest[row.entity_id] = row
+        return {
+            entity_id: (row.horodatage, row.state, json.loads(row.attributes))
+            for entity_id, row in latest.items()
+        }
