@@ -48,11 +48,23 @@ Mesuré le 2026-11-17. Quatre zones, structures identiques.
   listing des états) : zones confirmées Airzone par Arnaud (issue #1).
 - Fixture : un objet d'état par zone (structure et `entity_id` réels, valeurs remplacées).
 
-### Météo (intégration MET France)
+### Météo
+
+Mesuré le 2026-11-17. Une seule entité `weather.*` sur l'instance.
 
 | `entity_id` | Attributs utilisés | Unités | Fixture |
 |---|---|---|---|
-| à mesurer | température, humidité, prévisions éventuelles | à mesurer | à enregistrer |
+| `weather.forecast_maison` | `temperature`, `humidity`, `pressure`, `wind_speed`, `wind_bearing`, `dew_point`, `uv_index`, `cloud_coverage` | °C, %, hPa, km/h, mm | `tests/fixtures/weather_forecast_maison.json` |
+
+- Attribution mesurée : **met.no** (« Weather forecast from met.no, delivered by the Norwegian
+  Meteorological Institute ») — pas l'intégration Météo-France prévue au glossaire. Le fournisseur
+  reste à décider (met.no / Météo-France / meteo.ciel / Windy) : issue #30.
+- **Prévisions hors portée en lecture seule** : la clé `forecast` n'existe plus dans les attributs
+  d'état ; la récupérer exige le service `weather.get_forecasts` (appel de service interdit par
+  l'ADR 0005). Le mode dégradé ne disposera que des conditions courantes — limite valable quel que
+  soit le fournisseur.
+- `state` = condition (`cloudy`, `rainy`, `sunny`…) ; `visibility_unit` (`km`) présent sans valeur
+  de visibilité mesurée.
 
 ### Caméras Netatmo
 
@@ -63,7 +75,7 @@ Mesuré le 2026-11-17. Quatre zones, structures identiques.
 ## Checklist M0 — découverte
 
 - [x] Lister les entités climat Airzone et enregistrer pièce → `entity_id` + unités réelles.
-- [ ] Mesurer l'entité météo MET et ses attributs utiles (temp, humidité, prévisions ?).
+- [x] Mesurer l'entité météo MET et ses attributs utiles (temp, humidité, prévisions ?).
 - [ ] Lister les entités caméra Netatmo et vérifier que `GET /api/camera_proxy/{id}` renvoie une image.
 - [ ] Enregistrer une fixture anonymisée par Source dans `tests/fixtures/`.
 
