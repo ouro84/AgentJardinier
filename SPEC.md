@@ -68,16 +68,28 @@ Mesuré le 2026-11-17. Une seule entité `weather.*` sur l'instance.
 
 ### Caméras Netatmo
 
+Mesuré le 2026-11-17. Deux caméras Netatmo ; `GET /api/camera_proxy/{entity_id}` testé.
+
 | `entity_id` | Emplacement | Test `camera_proxy` | Fixture |
 |---|---|---|---|
-| à mesurer | à mesurer | à vérifier (image reçue ?) | à enregistrer |
+| `camera.camera_exterieure` | Extérieure (type Presence — attribut `light_state`) | 200, `image/jpeg` ✔ | `tests/fixtures/netatmo_camera.json` |
+| `camera.kamera_salon` | Intérieure | 200, `image/jpeg` ✔ | `tests/fixtures/netatmo_camera.json` |
+
+- `camera.kamera_garage` (état `unavailable`, sans marque Netatmo) : hors Source, pas de fixture.
+- Premier appel `camera_proxy` : fetch côté cloud Netatmo — peut dépasser 45 s avant de répondre ;
+  le client M1 prévoira un timeout généreux et une tolérance au premier échec.
+- Attributs porteurs de données personnelles (`access_token`, `vpn_url`, `local_url`, `id`) :
+  remplacés par des valeurs synthétiques dans la fixture ; structure et clés conservées
+  (`motion_detection` n'existe que sur la caméra extérieure — présence de clé fidèle à la mesure).
+- Frame de fixture : **synthétique** (`tests/fixtures/netatmo_camera_frame.jpg`), aucune vraie photo
+  du foyer (issue #3).
 
 ## Checklist M0 — découverte
 
 - [x] Lister les entités climat Airzone et enregistrer pièce → `entity_id` + unités réelles.
 - [x] Mesurer l'entité météo MET et ses attributs utiles (temp, humidité, prévisions ?).
-- [ ] Lister les entités caméra Netatmo et vérifier que `GET /api/camera_proxy/{id}` renvoie une image.
-- [ ] Enregistrer une fixture anonymisée par Source dans `tests/fixtures/`.
+- [x] Lister les entités caméra Netatmo et vérifier que `GET /api/camera_proxy/{id}` renvoie une image.
+- [x] Enregistrer une fixture anonymisée par Source dans `tests/fixtures/`.
 
 ## Protocole de fixtures
 
