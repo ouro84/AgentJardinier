@@ -15,8 +15,10 @@ Le repo s'infère de `git remote -v` ; `gh` le fait automatiquement dans un clon
 
 ## Spécificités de ce repo
 
-- Jalons : titres accentués exacts — `M0 — Découverte`, `M1 — Boucle dégradée (lecture)`,
-  `M2 — Conseil & canal`, `M3 — UI & auth`, `M4 — Source image`, `M5 — Évaluation` — à utiliser tels
+- Jalons : titres exacts (lire les tirets tels quels : cadratin pour M0/M1/M3-M5, trait d'union
+  pour M2a/M2b) — `M0 — Découverte`, `M1 — Boucle dégradée (lecture)`,
+  `M2a - Conseil & canal (à la demande)`, `M2b - L'agent prend l'initiative`, `M3 — UI & auth`,
+  `M4 — Source image`, `M5 — Évaluation` — à utiliser tels
   quels dans `gh issue create --milestone "..."`. Contenu : voir `ROADMAP.md`.
 - Projet : « AgentJardinier », numéro 12 — ajouter une issue au projet :
   `gh project item-add 12 --owner ouro84 --url <issue-url>`.
