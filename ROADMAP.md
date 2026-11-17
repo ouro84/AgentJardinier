@@ -2,7 +2,9 @@
 
 Principe : la boucle d'abord (voir `AGENTS.md`). Chaque jalon livre un morceau de boucle
 **prouvable** — un jalon est fermé quand son verdict est constaté, pas quand son code est écrit.
-Le suivi courant vit sur le projet GitHub « AgentJardinier », jalons GitHub = M0-M5.
+Le suivi courant vit sur le projet GitHub « AgentJardinier », jalons GitHub = M0, M1, M2a, M2b,
+M3-M5. Le produit — vision, critère de succès, parcours, features — vit dans `PRD.md` (acté en
+session de cadrage du 17/11/2026).
 
 ## M0 — Découverte
 
@@ -20,22 +22,35 @@ Règles calculant les États climatiques (ADR 0002). SQLite : snapshots de polli
 
 **Verdict** : depuis le container sur le KNAS, les États se calculent sur données réelles en continu.
 
-## M2 — Conseil & canal
+## M2a — Conseil & canal (à la demande)
 
 Inventaire YAML (ADR 0007). Interface LLM isolée : primaire OpenRouter free, repli plateforme z.ai
 (ADR 0006). Génération de Conseil : États + Inventaire + historique → texte français (ADR 0002).
-Serveur MCP exposant `get_states`, `get_advice`, `declare_watering`, `get_history`, `get_alerts`.
-Hermes consomme : job planifié de récap hebdomadaire + polling des alertes (État hors zone → message)
-(ADR 0004).
+Serveur MCP exposant `get_states`, `get_advice`, `declare_care` (générique, type en paramètre),
+`get_history`, `get_alerts`. Toolset Hermes à la demande (ADR 0004). Arnaud demande → l'agent
+répond ; l'agent n'initie pas encore.
 
-**Verdict** : un Conseil pertinent en français est reçu dans la conversation Hermes, hebdo + alertes.
+**Verdict** : un Conseil pertinent en français est reçu dans Hermes quand Arnaud le demande.
+
+## M2b — L'agent prend l'initiative
+
+Hermes consomme : job planifié de récap hebdomadaire + polling des alertes (État hors zone ou
+entretien en retard → message) + guidance saisonnière — calendrier en data (espèce × fenêtres
+rempotage/taille/bouturage/engrais, issu de `docs/knowledge/`), nudges dans le récap et
+Sollicitation dédiée à l'ouverture d'une fenêtre (ADR 0004, ADR 0002). Répétition générale du critère de proactivité
+(PRD § 3, S3).
+
+**Verdict** : sur une semaine de service continu, récap actionnable reçu + au moins une guidance
+saisonnière pertinente + alertes arrivées sans sollicitation d'Arnaud.
 
 ## M3 — UI & auth
 
-Skeleton UI Next.js *static export* servi par FastAPI (ADR 0003), design pass impeccable, gestion de
-l'Inventaire (liste + formulaire, écriture du YAML en volume), auth PIN/bearer derrière tailnet.
+Skeleton UI Next.js *static export* servi par FastAPI (ADR 0003), design pass impeccable, auth
+PIN/bearer derrière tailnet. Écrans (sketchs dans `docs/design/ecrans.md`) : Inventaire (liste +
+formulaire, écriture du YAML en volume), fiche plante (identité, historique, badge d'État en
+lecture seule, déclaration express), observatoire « Boucle » en lecture seule.
 
-**Verdict** : Inventaire géré depuis l'app derrière tailnet, design validé.
+**Verdict** : Inventaire géré et Boucle observable depuis l'app derrière tailnet, design validé.
 
 ## M4 — Source image
 
