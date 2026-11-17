@@ -1,6 +1,8 @@
 # Secrets — configuration locale uniquement
 .env
 .env.*
+# Exception : le gabarit versionné, sans aucune valeur réelle
+!.env.example
 
 # OS / IDE
 Thumbs.db
