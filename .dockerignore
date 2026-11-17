@@ -10,7 +10,6 @@ tests
 *.pyc
 .pytest_cache
 .python-version
-README.md
 Dockerfile
 docker-compose.yml
 .dockerignore
