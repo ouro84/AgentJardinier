@@ -20,6 +20,8 @@ agentjardinier = "agentjardinier.main:main"
 dev = [
     "pytest>=8.3",
     "httpx>=0.28",
+    "respx>=0.22",
+    "pytest-asyncio>=0.25",
 ]
 
 [build-system]
@@ -32,6 +34,8 @@ packages = ["src/agentjardinier"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     # starlette is mid-transition to httpx2 for TestClient; revisit when the
     # migration settles. Does not affect behavior today.
