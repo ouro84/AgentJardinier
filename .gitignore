@@ -11,4 +11,11 @@ Desktop.ini
 .idea/
 .vscode/
 
-# À affiner au choix de la stack (venv, node_modules, dist…)
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Données locales du service (volume compose)
+data/
