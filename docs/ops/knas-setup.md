@@ -33,6 +33,19 @@ Résultats attendus :
 | `docker` | Docker 20.10+ — HA Container tourne déjà dessus, il devrait être là | passer par Container Station (App Center QTS) |
 | `docker compose` | Docker Compose **v2** (plugin) | si seul `docker-compose --version` répond (v1 standalone), noter la version — les versions QTS livrent souvent du v1 ancien ; le compose du projet cible v2 |
 
+**Vérifié le 2026-11-17 sur le KNAS (QTS 5.2.11)** : uv 0.13.9, Docker 27.1.2-qnap8, Docker
+Compose v2.29.1 (plugin, pas de v1). Notes d'exécution :
+
+- **Session interactive obligatoire pour le PATH** : sur QTS, les binaires Docker vivent dans
+  `/share/CACHEDEV1_DATA/.qpkg/container-station/bin` et n'entrent dans le PATH que via
+  `/etc/profile`, lu par les shells de **login** — donc par une session SSH interactive. Un
+  `ssh nas-hermes 'docker --version'` non-interactif donne un **faux négatif** (« command not
+  found ») : pour tester à distance, forcer un shell de login (`ssh nas-hermes bash -l`).
+- L'installateur `uv` place les binaires dans `~/.local/bin` et **crée lui-même** `~/.profile`
+  (qui source `~/.local/bin/env`) — rien d'autre à configurer ; home `/share/homes/<user>`,
+  persistant.
+- `docker ps` fonctionne sans `sudo` pour un compte administrateur.
+
 ## 2. Créer le `.env` du host
 
 Dans le répertoire de déploiement de ton choix — celui où vivra le `docker-compose.yml` de #4 —
@@ -78,7 +91,7 @@ expiré ; un timeout signale une adresse injoignable depuis le KNAS (forme LAN v
 
 ## 4. Checklist finale
 
-- [ ] `uv`, `docker`, `docker compose` répondent avec leur version (§ 1)
+- [x] `uv`, `docker`, `docker compose` répondent avec leur version (§ 1 — vérifié 2026-11-17)
 - [ ] `.env` du host créé, deux clés remplies, permissions 600 (§ 2)
 - [ ] `GET /api/` renvoie `200` depuis le KNAS (§ 3)
 - [ ] Aucune valeur réelle n'a transité par le repo ni par une conversation
