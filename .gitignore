@@ -19,3 +19,6 @@ __pycache__/
 
 # DonnÃ©es locales du service (volume compose)
 data/
+
+# Graphe de connaissance graphify (artefact régénérable via /graphify)
+graphify-out/
