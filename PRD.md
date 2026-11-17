@@ -1,0 +1,236 @@
+# PRD.md — AgentJardinier (PoC)
+
+**Un agent qui pilote l'entretien du jardin intérieur d'Arnaud** : il lit les Sources domotiques
+(Home Assistant), pousse des conseils d'entretien en français sur Hermes, et tient la mémoire des
+plantes — pendant qu'Arnaud suit et déclare.
+
+Ce document porte le **quoi** et le **pourquoi** produit. Le **comment** technique vit dans
+`docs/adr/` (les ADRs font loi), le **quand** dans `ROADMAP.md`, le vocabulaire dans `CONTEXT.md`
+(le glossaire fait loi : Boucle, Source, Déclaration, État d'une plante, Conseil, Inventaire,
+Sollicitation, Mode dégradé). Décisions actées en session de cadrage du 17/11/2026.
+
+## 1. Vision
+
+**Principe directeur n°1 — l'agent pilote, Arnaud suit et déclare.**
+
+AgentJardinier n'est pas un cahier de quart où l'on consigne ses actions : c'est un jardinier de
+poche qui prend l'initiative. Il pousse les Sollicitations (récap hebdomadaire, alertes, guidance
+saisonnière), il dit « c'est la saison pour bouturer ton Ficus », et il accompagne l'entretien
+**et le développement** du jardin — arroser, rempoter, tailler, fertiliser, mais aussi multiplier
+par bouturage. La consultation et la saisie existent pour soutenir cette prise en main, pas pour
+la remplacer.
+
+Un seul utilisateur au PoC : **Arnaud**. L'ouverture au foyer est un post-PoC explicite.
+
+## 2. Problème
+
+Les plantes d'intérieur n'ont pas de capteur dédié — c'est le Mode dégradé (ADR 0001) :
+l'environnement est visible (climat par pièce, météo, images), les plantes ne sont pas mesurées.
+Conséquences aujourd'hui : arrosage au feeling, saisonnalité ignorée (rempotages et bouturages
+manqués), aucune mémoire des exigences par espèce, aucun historique d'entretien.
+
+La réponse du PoC est la **Boucle** : Sources HA → analyse (règles déterministes, LLM borné à la
+formulation) → Conseil (ADR 0002).
+
+## 3. Objectif du PoC & critère de succès
+
+Prouver la Boucle en mode dégradé sur **3 mois de service continu** (M5) :
+
+| # | Critère | Seuil |
+|---|---|---|
+| S1 | Sollicitations jugées pertinentes par Arnaud | ≥ 90 % |
+| S2 | Conseils dangereux | 0 |
+| S3 | Conseils proactifs et actionnables poussés par l'agent | ≥ 1 par mois — le récap hebdo compte dès qu'il porte un vrai Conseil actionnable |
+| S4 | Cas multi-facteur documenté (le delta qu'aucune règle HA ne capture) | ≥ 1 |
+
+Le verdict final (go → nouveau ROADMAP produit / no-go → lessons learned) se prend sur ces quatre
+critères, pas sur la qualité technique.
+
+## 4. Périmètre
+
+### Dans le PoC
+
+- Plantes d'intérieur, en Mode dégradé : Sources actées = climat par pièce (Airzone), météo
+  (MET France), caméras Netatmo — téléphone-caméra en M4.
+- Canal produit : **Hermes** (WhatsApp/Telegram) — consultation à la demande, Déclarations, récap
+  hebdomadaire, alertes, guidance saisonnière. **Seul canal de poussé.**
+- UI locale derrière tailnet (auth PIN) : Inventaire, fiche plante, observatoire « Boucle »,
+  déclaration express. L'UI reflète et saisit ; elle ne pousse pas.
+- Journal de pertinence et verdict (M5).
+
+### Non-goals du PoC
+
+- Capteur physique dédié plante (le futur « capteur » du glossaire) ; plantes d'extérieur.
+- Ouverture au foyer, multi-utilisateurs.
+- Push natif HA (notifications Companion, persistent notifications). **Critère de réouverture** :
+  si des Sollicitations se perdent ou traînent de façon répétée pendant M2b/M5, activer le canal
+  HA — geste Companion d'Arnaud + amendement ADR 0005 + nouvelle ADR.
+- Toute écriture dans HA au-delà de la lecture (ADR 0005) : chaque exception exigera un accord
+  explicite d'Arnaud.
+- Design system et maquettes visuelles : session dédiée ultérieure, sur la base des sketchs.
+- Post-PoC (`ROADMAP.md`) : capteurs sol BLE, publication des Conseils dans HA, dashboard HA,
+  UI sur Vercel, API Perenual.
+
+## 5. Parcours utilisateurs
+
+Neuf parcours. Règle de coupe : **chaque feature sert au moins un parcours ; chaque écran sert au
+moins un pas de parcours.** Un parcours sans écran est normal : le produit vit d'abord dans Hermes.
+
+| # | Parcours | Canal | Déclencheur | Écran(s) |
+|---|---|---|---|---|
+| P1 | Le passage quotidien | Hermes (coup d'œil Observatoire possible) | Arnaud, chaque jour | E6 optionnel |
+| P2 | Déclarer un entretien | Hermes ou UI, devant la plante | une action réelle | E3 + E5 |
+| P3 | L'alerte | Hermes (poussé) | État hors zone | badge sur E3/E6 |
+| P4 | Le récap hebdomadaire | Hermes (poussé) | job planifié | — |
+| P5 | La guidance saisonnière | Hermes (poussé) | fenêtre saisonnière × espèce | — |
+| P6 | Gérer l'Inventaire | UI | plante nouvelle ou changement | E2 + E4 |
+| P7 | La fiche d'identité | UI | « c'est quoi déjà cette plante ? » | E3 |
+| P8 | Le préremplissage photo | UI (expérimental, M4) | plante nouvelle | E4 prérempli |
+| P9 | Évaluer | à caler (Hermes et/ou UI) | chaque Sollicitation reçue | E7 (proposé) |
+
+**P1 — Le passage quotidien.** Arnaud ouvre WhatsApp : « ça va, les plantes ? » → Hermes appelle
+`get_states`/`get_advice` → réponse courte, plante par plante, avec l'action qui compte.
+Variante : coup d'œil à l'observatoire pour voir les États et les Sources d'un seul regard.
+
+**P2 — Déclarer un entretien.** Arnaud vient d'arroser (ou rempoter, tailler, bouturer,
+fertiliser). Devant la plante : bouton sur la fiche (E5). Ailleurs : message Hermes (« j'ai arrosé
+le pothos ») → `declare_care` → confirmation et historisation. La Déclaration nourrit la Boucle
+comme une mesure.
+
+**P3 — L'alerte.** Les règles détectent un État hors zone (air sec, froid…). Polling horaire →
+message Hermes sur la plante concernée et quoi faire → Arnaud agit → il déclare (P2). Dans l'UI,
+l'alerte est un badge en lecture seule sur la fiche et l'observatoire — jamais une notification.
+
+**P4 — Le récap hebdomadaire.** Le job planifié agrège la semaine : États, Conseil actionnable,
+rappels. Un message qui se lit en une minute et se termine par une action.
+
+**P5 — La guidance saisonnière.** Le calendrier (data, par espèce) ouvre une fenêtre — rempotage
+au printemps, bouturage en croissance, fertilisation en végétation → nudge ciblé dans le récap ou
+Sollicitation dédiée : « c'est le moment de rempoter ton Ficus ». Arnaud suit, puis déclare (P2).
+
+**P6 — Gérer l'Inventaire.** Nouvelle plante : liste → formulaire → le YAML est écrit en volume ;
+la Boucle la voit au cycle suivant. Édition des exigences (seuils) quand la connaissance évolue.
+
+**P7 — La fiche d'identité.** « C'était quoi déjà mon Calathea ? » → la fiche : identité (espèce,
+pot, pièce), exigences, État courant, historique d'entretien et de Conseils, actions rapides.
+
+**P8 — Le préremplissage photo (expérimental, M4).** Photo de la plante → analyse vision LLM →
+formulaire prérempli (espèce, exigences par défaut) → Arnaud corrige → Inventaire. Non requis par
+le critère de succès.
+
+**P9 — Évaluer.** Après chaque Sollicitation : pertinent / non. Le journal accumule et produit les
+stats de S1/S3 sur 3 mois. Le canal de notation (Hermes, UI, ou les deux) se cale sur les sketchs
+et se tranche au plus tard en M5.
+
+## 6. Features — spécifications grossières
+
+Format : but / entrées → sorties / limites / jalon / ADRs / issues. Le détail d'acceptation vit
+dans les issues GitHub ; les sketchs d'écrans dans `docs/design/ecrans.md`.
+
+### M1 — Boucle dégradée (lecture)
+
+**F1 — Polling des Sources → snapshots SQLite.** Voir l'environnement en continu.
+`GET /api/states` + `/api/states/{id}` (Airzone par pièce, MET) → snapshots horodatés SQLite,
+cadence 15-60 min configurée. Limites : lecture seule stricte, échec clair sans
+`HA_BASE_URL`/`HA_TOKEN`, aucune valeur inventée (loi `SPEC.md`). Jalon M1 · ADR 0003/0005 ·
+issues #4 #5 #7.
+
+**F2 — Règles d'États climatiques.** Mesures → États discrets testables (air sec, froid,
+sombre…). Entrées : snapshots + seuils par pièce/plante. Sorties : État courant par plante.
+Limites : déterministe, testé sur fixtures M0 ; seuils = données révisables, jamais codées en dur.
+Jalon M1 · ADR 0002 · issue #6.
+
+**F3 — Déclarations (stockage + API).** Capter ce que les Sources ne voient pas.
+`POST /declarations` (bearer) : plante, type, date, note optionnelle. Types fermés au produit :
+**arrosage, rempotage, taille, bouturage, engrais** — champ `type` libre en schéma pour étendre
+sans migration. Limites : authentifié, pas de suppression (l'historique est une vérité).
+Jalon M1 · issues #7 #8.
+
+### M2a — Conseil & canal (à la demande)
+
+**F4 — Inventaire YAML.** La vérité sur les plantes : espèce, pot, pièce, exigences (seuils).
+YAML versionné en volume, écrit par l'UI (F13), lu par règles et LLM. Limites : un Conseil ne
+s'appuie jamais sur une espèce absente de l'Inventaire. Jalon M2a · ADR 0007 · issue #9.
+
+**F5 — Interface LLM isolée.** Formuler les Conseils. Primaire OpenRouter free, repli plateforme
+z.ai, contrat unique isolé du reste du code, timeout et repli testés. Limites : le LLM est **borné
+à la formulation** — il ne décide pas. Jalon M2a · ADR 0006 · issue #10.
+
+**F6 — Génération de Conseil.** La sortie de la Boucle. Entrées : États + Inventaire + historique
+(Déclarations). Sortie : Conseil en français, actionnable, daté. Limites : pas d'espèce hors
+Inventaire ; un Conseil dangereux est un défaut bloquant (S2). Jalon M2a · ADR 0002 · issue #11.
+
+**F7 — Serveur MCP.** Exposer la Boucle à Hermes : `get_states`, `get_advice`, `declare_care`
+(générique, type en paramètre — remplace `declare_watering`), `get_history`, `get_alerts`.
+Limites : lecture + déclaration seulement, authentifié. Jalon M2a · ADR 0004 · issue #12.
+
+**F8 — Toolset Hermes à la demande.** P1 et P2 dans WhatsApp/Telegram : le toolset jardinier
+branché sur F7, réponses courtes au vocabulaire du glossaire. Jalon M2a · ADR 0004 · issue #13.
+
+### M2b — L'agent prend l'initiative
+
+**F9 — Récap hebdomadaire.** Job planifié : agrégat de la semaine (États, Conseil actionnable,
+rappels). Un récap qui n'est pas actionnable ne compte pas pour S3. Jalon M2b · ADR 0004 ·
+issue #13 (partie job).
+
+**F10 — Alertes « État hors zone ».** Polling horaire des règles → message Hermes ciblé.
+Anti-spam : fenêtre de silence par plante et par État. Jalon M2b · ADR 0004 · issue #14.
+
+**F11 — Guidance saisonnière.** La main tendue (P5). Entrées : calendrier saisonnier en data
+(espèce × fenêtres rempotage/taille/bouturage/engrais, issu de `docs/knowledge/`) × Inventaire.
+Sorties : nudges dans le récap + Sollicitation dédiée à l'ouverture d'une fenêtre. Limites :
+déclenchement déterministe (calendrier = règles, ADR 0002), LLM formule. Jalon M2b · issue
+(nouvelle).
+
+### M3 — UI & auth
+
+**F12 — Skeleton + auth PIN.** Next.js *static export* servi par FastAPI (container unique),
+auth PIN/bearer, accès tailnet. Jalon M3 · ADR 0003 · issues #15 #18.
+
+**F13 — Inventaire CRUD.** Liste (E2) + formulaire (E4), écriture du YAML (F4) en volume,
+validation des champs, autocomplétion d'espèce depuis la connaissance de domaine. Jalon M3 ·
+issue #17.
+
+**F14 — Fiche plante.** Identité (espèce, pot, pièce), exigences, badge d'État hors zone en
+lecture seule, historique (Déclarations + Conseils), actions rapides (F16). Jalon M3 · issue
+(nouvelle).
+
+**F15 — Observatoire « Boucle ».** Vue unique : États courants par plante, Sources en ligne
+(dernier polling), dernières Sollicitations, alertes actives. Lecture seule. Jalon M3 · issue
+(nouvelle).
+
+**F16 — Déclaration express.** Boutons sur la fiche (E5) → `POST /declarations`. Le geste
+« je suis devant la plante ». Jalon M3 · issue (nouvelle).
+
+### M4 — Source image
+
+**F17 — Source image.** Téléphone en caméra IP (guide + geste d'Arnaud), intégration generic
+camera dans HA, frame lue via `camera_proxy`. La Boucle s'élargit sans casser M1-M2a/b. Jalon M4 ·
+issues #19 #20.
+
+**F18 — Préremplissage photo (expérimental).** Analyse vision LLM d'une photo → formulaire (E4)
+prérempli, corrigé par Arnaud avant écriture. Non requis par S1-S4. Jalon M4 · issue #21.
+
+### M5 — Évaluation
+
+**F19 — Journal de pertinence.** Chaque Sollicitation notée pertinent/non ; stats S1 et S3 sur
+3 mois. Mécanisme de notation à caler : Hermes (outil `rate`), UI (E7), ou les deux. Jalon M5 ·
+issue #22.
+
+**F20 — Verdict go/no-go.** Document d'évaluation sur S1-S4, décision produit actée. Jalon M5 ·
+issue #23.
+
+## 7. Connaissance de domaine
+
+`docs/knowledge/entretien-plantes-interieures.md` (recherche en cours, sources horticoles citées) :
+exigences par espèce (seuils) et calendrier saisonnier des cinq actions. Rôle : **données**
+révisables par Arnaud — elles alimentent le YAML de l'Inventaire (F4/F13) et le calendrier des
+règles (F11), jamais de la logique codée en dur. Complétée par le passage photo d'Arnaud quand la
+liste réelle de ses plantes existera.
+
+## 8. Points ouverts
+
+- **P9 — canal de notation** (Hermes vs UI vs les deux) : calé sur les sketchs, tranché au plus
+  tard en M5.
+- **Espèces réelles** : passage photo d'Arnaud (LLM à part), puis complément de la recherche.
+- **Design system** : session dédiée, à partir de `docs/design/ecrans.md`.
