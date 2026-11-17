@@ -65,7 +65,10 @@ nano .env   # ou l'éditeur de ton choix
 ```
 
 - `HA_BASE_URL` : l'URL de base de l'instance HA — forme LAN (`http://<adresse-lan>:8123`) ou
-  forme tailnet, au choix. C'est **la même valeur** que celle de ton `.env` local.
+  forme tailnet, au choix. C'est **la même valeur** que celle de ton `.env` local. Deux pièges
+  (vécus, 2026-11-17) : **port obligatoire** dans l'URL, **pas de slash final** — un slash final
+  combiné aux chemins ajoutés par le code (`$HA_BASE_URL/api/`) produit `//api/`, qui répond
+  404. Vérifier les permissions après copie (`chmod 600 .env`).
 - `HA_TOKEN` : le long-lived access token — **il vit déjà dans ton `.env` local**. Le transfert
   est ton geste : copier-coller directement dans l'éditeur SSH (ou `scp` du `.env`), jamais par
   la conversation, jamais par un fichier versionné.
@@ -89,12 +92,20 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $HA_TOKEN" "$
 Attendu : `200` (le corps de `/api/` répond « API running. »). Un `401` signale un token faux ou
 expiré ; un timeout signale une adresse injoignable depuis le KNAS (forme LAN vs tailnet).
 
+**Piège Windows (vécu, 2026-11-17)** : un `.env` copié par `scp` depuis Windows peut arriver
+avec des fins de ligne CRLF — le `\r` se colle à la dernière valeur et casse le curl
+(`000`, jamais de réponse HTTP). Normaliser après copie :
+
+```bash
+sed -i 's/\r$//' .env
+```
+
 ## 4. Checklist finale
 
 - [x] `uv`, `docker`, `docker compose` répondent avec leur version (§ 1 — vérifié 2026-11-17)
-- [ ] `.env` du host créé, deux clés remplies, permissions 600 (§ 2)
-- [ ] `GET /api/` renvoie `200` depuis le KNAS (§ 3)
-- [ ] Aucune valeur réelle n'a transité par le repo ni par une conversation
+- [x] `.env` du host créé, deux clés remplies, permissions 600 (§ 2 — vérifié 2026-11-17)
+- [x] `GET /api/` renvoie `200` depuis le KNAS (§ 3 — vérifié 2026-11-17, après normalisation CRLF et retrait du slash final)
+- [x] Aucune valeur réelle n'a transité par le repo ni par une conversation (diagnostics aux valeurs masquées : booléens, codes HTTP, formes redirigées)
 
 Une fois cette checklist verte, M1 peut déployer : le `docker-compose.yml` de #4 consommera ce
 `.env` tel quel.
