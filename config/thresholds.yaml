@@ -1,0 +1,25 @@
+# Seuils climatiques par pièce — AgentJardinier (M1)
+# Verdicts arbitrage 1 et 2 (issue #6, grilling du 2026-11-17).
+#
+# Données révisables : la version git reste canonique (ADR 0007) ; la copie du
+# host est montée read-only dans le container. Modifier un seuil =
+# docker restart (lecture au démarrage uniquement, échec clair si invalide).
+#
+# Clés de pièce = entity_id mesurés (SPEC fait loi) : climate.salon,
+# climate.ch_parents, climate.ch_bastien, climate.bureau. Une clé inconnue
+# est une erreur de démarrage, pas un silence.
+#
+# Les ids d'États sont le contrat (glossaire fait loi) : air_sec, air_humide,
+# froid, chaud. Défauts alignés sur la connaissance de domaine (§ 2.2 / § 3) —
+# à affiner par observation réelle pendant le PoC.
+
+defaults:
+  air_sec: 40      # % HR — pièce « air sec » si HR < seuil
+  air_humide: 70   # % HR — pièce « air humide » si HR > seuil
+  froid: 15        # °C — pièce « froid » si T < seuil
+  chaud: 30        # °C — pièce « chaud » si T > seuil
+
+rooms:
+  # Une pièce qui hérite des défauts reste absente. Exemple d'override :
+  # climate.ch_bastien:
+  #   froid: 17
