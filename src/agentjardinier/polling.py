@@ -65,7 +65,13 @@ class PollingLoop:
             self._runtime.record_cycle(CycleState.ERROR, cycle_at)
             return
         retained = [state for state in states if state.entity_id in SOURCE_ENTITY_IDS]
-        self._store.save_cycle(cycle_at, retained)
+        try:
+            self._store.save_cycle(cycle_at, retained)
+        except Exception:
+            self._runtime.database = "ko"
+            logger.exception("Snapshot persistence failed this cycle.")
+            raise
+        self._runtime.database = "ok"
         seen = {state.entity_id for state in retained}
         for entity_id in SOURCE_ENTITY_IDS - seen:
             logger.warning(
