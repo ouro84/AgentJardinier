@@ -1,0 +1,19 @@
+[
+  {
+    "entity_id": "climate.salon",
+    "state": "unavailable",
+    "attributes": {
+      "hvac_modes": ["off", "fan_only", "cool", "heat", "dry"],
+      "friendly_name": "Salon",
+      "supported_features": 385
+    },
+    "last_changed": "2026-01-15T10:00:00.000000+00:00",
+    "last_reported": "2026-01-15T10:00:00.000000+00:00",
+    "last_updated": "2026-01-15T10:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPU",
+      "parent_id": null,
+      "user_id": null
+    }
+  }
+]

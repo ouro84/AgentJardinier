@@ -5,45 +5,24 @@
 - ``/states`` is the verdict surface: bearer-protected, 503 with an explicit
   detail until the polling loop (#5) has stored snapshots. Its full behavior
   (reading snapshots + computing states) ships with #6.
+- The polling loop (#5) runs as a background task started by the app lifespan;
+  cancellation on shutdown.
 """
 
+import asyncio
 import hmac
-from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
-from enum import StrEnum
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import SecretStr
 
 from agentjardinier import __version__
+from agentjardinier.polling import PollingLoop
+from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import Settings
-
-
-class CycleState(StrEnum):
-    """Outcome of the last polling cycle (wired by #5)."""
-
-    NEVER = "never"
-    OK = "ok"
-    ERROR = "error"
-
-
-class RuntimeStatus:
-    """In-memory status shared by the app and the background loop.
-
-    ``database`` is wired by #7 (SQLite reachable), ``thresholds`` by #6
-    (thresholds file loaded). ``unknown`` until then.
-    """
-
-    def __init__(self) -> None:
-        self.last_cycle_state: CycleState = CycleState.NEVER
-        self.last_cycle_at: datetime | None = None
-        self.database: str = "unknown"
-        self.thresholds: str = "unknown"
-
-    def record_cycle(self, state: CycleState, at: datetime | None = None) -> None:
-        self.last_cycle_state = state
-        self.last_cycle_at = at or datetime.now(UTC)
 
 
 def bearer_guard(api_bearer_token: SecretStr) -> Callable[..., Awaitable[None]]:
@@ -68,14 +47,31 @@ def bearer_guard(api_bearer_token: SecretStr) -> Callable[..., Awaitable[None]]:
 
 
 def create_app(
-    settings: Settings, runtime: RuntimeStatus | None = None
+    settings: Settings,
+    runtime: RuntimeStatus | None = None,
+    polling_loop: PollingLoop | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
 
-    app = FastAPI(title="AgentJardinier", version=__version__)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        task = None
+        if app.state.polling_loop is not None:
+            task = asyncio.create_task(
+                app.state.polling_loop.run_forever(app.state.poll_interval_seconds)
+            )
+        yield
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    app = FastAPI(title="AgentJardinier", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.state.runtime = runtime
+    app.state.polling_loop = polling_loop
+    app.state.poll_interval_seconds = settings.poll_interval_minutes * 60
 
     @app.get("/health")
     def health() -> dict[str, object]:

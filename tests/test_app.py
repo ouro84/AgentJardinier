@@ -6,7 +6,8 @@ Zero network (issue #4); the full /states behavior ships with #6.
 import pytest
 from fastapi.testclient import TestClient
 
-from agentjardinier.app import CycleState, RuntimeStatus, create_app
+from agentjardinier.app import create_app
+from agentjardinier.runtime import CycleState, RuntimeStatus
 from agentjardinier.settings import load_settings
 
 
