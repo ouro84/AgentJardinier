@@ -1,0 +1,98 @@
+[
+  {
+    "entity_id": "climate.salon",
+    "state": "heat",
+    "attributes": {
+      "hvac_modes": ["off", "fan_only", "cool", "heat", "dry"],
+      "min_temp": 15.0,
+      "max_temp": 30.0,
+      "target_temp_step": 0.5,
+      "current_temperature": 21.4,
+      "temperature": 21.0,
+      "current_humidity": 48,
+      "hvac_action": "heating",
+      "friendly_name": "Salon",
+      "supported_features": 385
+    },
+    "last_changed": "2026-01-15T10:00:00.000000+00:00",
+    "last_reported": "2026-01-15T10:00:00.000000+00:00",
+    "last_updated": "2026-01-15T10:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPE",
+      "parent_id": null,
+      "user_id": null
+    }
+  },
+  {
+    "entity_id": "climate.ch_parents",
+    "state": "off",
+    "attributes": {
+      "hvac_modes": ["off", "fan_only", "cool", "heat", "dry"],
+      "min_temp": 15.0,
+      "max_temp": 30.0,
+      "target_temp_step": 0.5,
+      "current_temperature": 20.2,
+      "temperature": 20.0,
+      "current_humidity": 50,
+      "hvac_action": "idle",
+      "friendly_name": "Ch. Parents",
+      "supported_features": 385
+    },
+    "last_changed": "2026-01-15T10:00:00.000000+00:00",
+    "last_reported": "2026-01-15T10:00:00.000000+00:00",
+    "last_updated": "2026-01-15T10:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPF",
+      "parent_id": null,
+      "user_id": null
+    }
+  },
+  {
+    "entity_id": "climate.ch_bastien",
+    "state": "off",
+    "attributes": {
+      "hvac_modes": ["off", "fan_only", "cool", "heat", "dry"],
+      "min_temp": 15.0,
+      "max_temp": 30.0,
+      "target_temp_step": 0.5,
+      "current_temperature": 19.8,
+      "temperature": 19.5,
+      "current_humidity": 52,
+      "hvac_action": "idle",
+      "friendly_name": "Ch. Bastien",
+      "supported_features": 385
+    },
+    "last_changed": "2026-01-15T10:00:00.000000+00:00",
+    "last_reported": "2026-01-15T10:00:00.000000+00:00",
+    "last_updated": "2026-01-15T10:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPG",
+      "parent_id": null,
+      "user_id": null
+    }
+  },
+  {
+    "entity_id": "climate.bureau",
+    "state": "off",
+    "attributes": {
+      "hvac_modes": ["off", "fan_only", "cool", "heat", "dry"],
+      "min_temp": 15.0,
+      "max_temp": 30.0,
+      "target_temp_step": 0.5,
+      "current_temperature": 21.1,
+      "temperature": 21.5,
+      "current_humidity": 45,
+      "hvac_action": "idle",
+      "friendly_name": "Bureau",
+      "supported_features": 385
+    },
+    "last_changed": "2026-01-15T10:00:00.000000+00:00",
+    "last_reported": "2026-01-15T10:00:00.000000+00:00",
+    "last_updated": "2026-01-15T10:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPH",
+      "parent_id": null,
+      "user_id": null
+    }
+  }
+]
