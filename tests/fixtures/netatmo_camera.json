@@ -1,0 +1,59 @@
+[
+  {
+    "entity_id": "camera.camera_exterieure",
+    "state": "streaming",
+    "attributes": {
+      "access_token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "brand": "Netatmo",
+      "motion_detection": true,
+      "id": "70:ee:50:01:23:cd",
+      "monitoring": true,
+      "sd_status": 4,
+      "alim_status": 2,
+      "is_local": false,
+      "vpn_url": "https://prodvpn-eu-1.netatmo.net/restricted/10.255.0.1/0123456789abcdef0123456789abcdef/synthetic-vpn-token,,",
+      "local_url": "http://192.168.1.100/0123456789abcdef0123456789abcdef",
+      "light_state": null,
+      "attribution": "Data provided by Netatmo",
+      "entity_picture": "/api/camera_proxy/camera.camera_exterieure?token=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "friendly_name": "Caméra Extérieure",
+      "supported_features": 3
+    },
+    "last_changed": "2026-01-15T10:00:00.000000+00:00",
+    "last_reported": "2026-01-15T10:00:00.000000+00:00",
+    "last_updated": "2026-01-15T10:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPK",
+      "parent_id": null,
+      "user_id": null
+    }
+  },
+  {
+    "entity_id": "camera.kamera_salon",
+    "state": "idle",
+    "attributes": {
+      "access_token": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "brand": "Netatmo",
+      "id": "70:ee:50:45:67:ef",
+      "monitoring": false,
+      "sd_status": 4,
+      "alim_status": 2,
+      "is_local": false,
+      "vpn_url": "https://prodvpn-eu-2.netatmo.net/restricted/10.255.0.2/fedcba9876543210fedcba9876543210/synthetic-vpn-token,,",
+      "local_url": "http://192.168.1.101/fedcba9876543210fedcba9876543210",
+      "light_state": null,
+      "attribution": "Data provided by Netatmo",
+      "entity_picture": "/api/camera_proxy/camera.kamera_salon?token=fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "friendly_name": "Kamera Salon",
+      "supported_features": 3
+    },
+    "last_changed": "2026-01-15T10:00:00.000000+00:00",
+    "last_reported": "2026-01-15T10:00:00.000000+00:00",
+    "last_updated": "2026-01-15T10:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPL",
+      "parent_id": null,
+      "user_id": null
+    }
+  }
+]
