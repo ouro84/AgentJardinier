@@ -43,3 +43,11 @@ _Avoid_ : réponse, output
 La vérité sur les plantes suivies : espèce, pot, pièce, exigences (seuils par espèce). Tenu dans
 un fichier YAML versionné, préremplissable depuis l'app via analyse photo d'une plante.
 _Avoid_ : catalogue, base de plantes
+
+### Le canal
+
+**Sollicitation** :
+Une prise de parole dans le canal Hermes, initiée par l'agent (récap hebdomadaire, alerte,
+guidance saisonnière) ou par Arnaud (question, Déclaration). L'agent pilote : la majorité des
+Sollicitations part de lui. Unité de mesure de la pertinence (M5).
+_Avoid_ : notification (réservée au futur push HA), message, interaction
