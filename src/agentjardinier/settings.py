@@ -8,6 +8,15 @@ Locked M1 decisions (issue #4, grilling 2026-11-17):
   [15, 60] (ADR 0005).
 - ``RETENTION_DAYS`` is optional, default 365 (rolling snapshot retention,
   arbitrages 4/5 on issues #7/#4).
+
+Locked M2a decisions (issue #10, grilling 2026-11-18):
+
+- ``OPENROUTER_API_KEY``, ``ZAI_API_KEY``, ``GOOGLE_API_KEY`` are required
+  (three independent providers; the explicit Arnaud decision that amended
+  the M1 "5 keys" lock). ``ZAI_API_KEY`` is the z.ai platform key - the
+  coding-plan key stays excluded (ADR 0006).
+- ``OPENROUTER_MODELS``, ``ZAI_MODELS``, ``GOOGLE_MODEL`` are optional with
+  arbitrated defaults: the engine changes with one env line (ADR 0006).
 """
 
 from pathlib import Path
@@ -22,6 +31,12 @@ _ENV_KEYS = {
     "api_bearer_token": "API_BEARER_TOKEN",
     "poll_interval_minutes": "POLL_INTERVAL_MINUTES",
     "retention_days": "RETENTION_DAYS",
+    "openrouter_api_key": "OPENROUTER_API_KEY",
+    "zai_api_key": "ZAI_API_KEY",
+    "google_api_key": "GOOGLE_API_KEY",
+    "openrouter_models": "OPENROUTER_MODELS",
+    "zai_models": "ZAI_MODELS",
+    "google_model": "GOOGLE_MODEL",
 }
 
 
@@ -33,6 +48,14 @@ class Settings(BaseSettings):
     api_bearer_token: SecretStr
     poll_interval_minutes: int = Field(default=60)
     retention_days: int = Field(default=365)
+    openrouter_api_key: SecretStr
+    zai_api_key: SecretStr
+    google_api_key: SecretStr
+    openrouter_models: str = (
+        "google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free"
+    )
+    zai_models: str = "glm-4.7-flash,glm-4.5-flash"
+    google_model: str = "gemini-flash-latest"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -62,6 +85,22 @@ class Settings(BaseSettings):
         if value <= 0:
             raise ValueError("RETENTION_DAYS must be a positive integer (days)")
         return value
+
+    @field_validator("openrouter_models", "zai_models")
+    @classmethod
+    def _validate_model_cascade(cls, value: str) -> str:
+        models = [model.strip() for model in value.split(",") if model.strip()]
+        if not models:
+            raise ValueError("model cascade must contain at least one model id")
+        return ",".join(models)
+
+    @field_validator("google_model")
+    @classmethod
+    def _validate_google_model(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("GOOGLE_MODEL must be a non-empty model id")
+        return stripped
 
 
 def load_settings(env_file: str | Path | None = ".env") -> Settings:
