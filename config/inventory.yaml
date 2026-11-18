@@ -1,0 +1,142 @@
+# Inventaire — la vérité sur les plantes suivies (M2a, ADR 0007)
+# Verdict arbitrage (issue #9, grilling du 2026-11-18).
+#
+# Données révisables : la version git reste canonique ; la copie du host est
+# montée read-only dans le container (même montage que thresholds.yaml).
+# Modifier = docker restart (lecture au démarrage uniquement, échec clair si
+# absent ou invalide).
+#
+# Champs par plante :
+#   id          slug snake_case stable, unique — clé des tools MCP et de l'UI M3
+#   nom         libellé usuel, unique (insensible à la casse) — clé de
+#               rapprochement canonique des Déclarations
+#   espece      nom latin — référence de la connaissance de domaine
+#               (docs/knowledge/)
+#   piece       entity_id climatique mesuré (SPEC fait loi)
+#   exigences   seuils par plante : les 4 clés du contrat d'États (air_sec,
+#               air_humide, froid, chaud), overrides partiels — précédence
+#               espèce > pièce > défaut, clé par clé (acté M1, #6)
+#   lumiere, groupe, arrosage, saisonnalite
+#               descriptifs : contexte du LLM et fiche M3, jamais lus par
+#               une règle
+#   pot, note   optionnels, texte libre
+#   a_documenter  marqueur : espèce sans fiche dans docs/knowledge/ (test de
+#               couverture) — règle d'enrichissement : docs/knowledge/README.md
+#
+# Seuils sourcés depuis docs/knowledge/ (révision 2026-11-18) : toutes les
+# espèces sont documentées, aucun marqueur actif. Pot non renseigné en M2a
+# (champ optionnel, à compléter plus tard — une ligne sans rebuild).
+
+plants:
+  - id: plante_bastien
+    nom: plante Bastien
+    espece: Phlebodium aureum
+    piece: climate.salon
+    exigences:
+      froid: 12       # fragile : NC silencieux, consensus 10-15 °C (fiche § 1.2)
+      air_sec: 40     # « medium to high humidity » (NC) ; frondes brunes = air sec
+      # air_humide et chaud héritent de la pièce
+    lumiere: soleil tamisé à ombre légère
+    groupe: B
+    arrosage: >-
+      substrat frais mais jamais détrempé (moist but not soggy, NC) ;
+      tolère un léger séchage entre deux arrosages ; couronne sensible à la
+      pourriture en excès d'eau
+    saisonnalite: >-
+      croissance régulière, réduit en hiver ; jamais totalement sec ;
+      division des rhizomes au printemps
+
+  - id: croton
+    nom: Croton
+    espece: Codiaeum variegatum
+    piece: climate.salon
+    exigences:
+      froid: 10       # NC : rentrer à 50 °F (10 °C)
+      # air_sec, air_humide et chaud héritent de la pièce
+    lumiere: >-
+      vif avec un peu de soleil direct pour les coloris ; un feuillage qui
+      verdit manque de lumière
+    groupe: A
+    arrosage: >-
+      généreux de printemps à automne, parcimonieux en hiver (NC) ;
+      substrat drainant, sec en surface entre deux arrosages
+    saisonnalite: >-
+      pas de dormance mais repos apprécié d'automne à fin d'hiver :
+      arrosage réduit (NC)
+    note: sève laiteuse irritante — gants pour tailler (NC)
+
+  - id: grand_pothos
+    nom: Grand Pothos
+    espece: Epipremnum aureum
+    piece: climate.salon
+    exigences:
+      froid: 13       # plage 12-15 °C à observer (knowledge § 1.3)
+      chaud: 30
+      air_sec: 40
+      air_humide: 60
+    lumiere: moyen, faible toléré longtemps
+    groupe: A
+    arrosage: >-
+      signal sec sur 2-3 cm ; ~1×/sem en croissance ;
+      1×/2-3 sem en repos ; excès d'eau = pourriture racinaire
+    saisonnalite: >-
+      repos d'hiver : arrosage espacé, engrais suspendu (knowledge) ;
+      bouturage en eau possible toute l'année, meilleur rendement avril-juin
+
+  - id: petit_pothos
+    nom: Petit Pothos
+    espece: Epipremnum aureum
+    piece: climate.salon
+    exigences:
+      froid: 13       # plage 12-15 °C à observer (knowledge § 1.3)
+      chaud: 30
+      air_sec: 40
+      air_humide: 60
+    lumiere: moyen, faible toléré longtemps
+    groupe: A
+    arrosage: >-
+      signal sec sur 2-3 cm ; ~1×/sem en croissance ;
+      1×/2-3 sem en repos ; excès d'eau = pourriture racinaire
+    saisonnalite: >-
+      repos d'hiver : arrosage espacé, engrais suspendu (knowledge) ;
+      bouturage en eau possible toute l'année, meilleur rendement avril-juin
+
+  - id: plante_zz
+    nom: Plante ZZ
+    espece: Zamioculcas zamiifolia
+    piece: climate.salon
+    exigences:
+      froid: 12       # fragile (knowledge § 3.2), à observer
+      chaud: 30
+      air_sec: 25     # « air sec accepté » (NC) — seuil abaissé pour ne pas crier loup
+      # air_humide hérite de la pièce
+    lumiere: faible à fort indirect, soleil direct = brûlures
+    groupe: C
+    arrosage: >-
+      signal séchage complet du terreau ; 2×/mois max en croissance ;
+      « wet feet are not tolerated » (NC) ; tubercules de réserve
+    saisonnalite: >-
+      hiver quasi-sec : ~1×/mois novembre-février (groupe C, knowledge) ;
+      se cultive « comme un cactus » (NC)
+
+  - id: kalanchoe
+    nom: Kalanchoé
+    espece: Kalanchoe blossfeldiana
+    piece: climate.salon
+    exigences:
+      froid: 10       # plancher NC 7 °C (45 °F) ; seuil d'alerte relevé à 10 °C (§ 1.3)
+      air_sec: 25     # air sec accepté (succulente, NC : drought tolerant)
+      # air_humide et chaud héritent de la pièce
+    lumiere: >-
+      vif indirect ou ombre partielle ; soleil direct prolongé brûle les
+      feuilles (ombre l'après-midi, NC)
+    groupe: C
+    arrosage: >-
+      signal sec complet puis arroser à fond (NC) ; substrat
+      cactus/succulentes drainant ; excès d'eau = pourriture racinaire
+      et de tige (NC)
+    saisonnalite: >-
+      floraison pilotée par la photopériode : 14 h d'obscurité par jour
+      pendant au moins 6 semaines en automne-hiver (NC) ; hiver sec
+      (groupe C) ; croissance lente
+    note: toxique (bufadiénolides) — hors de portée des enfants et animaux (NC)

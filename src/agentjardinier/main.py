@@ -7,6 +7,7 @@ import uvicorn
 from agentjardinier.app import create_app
 from agentjardinier.db import SqliteSnapshotStore
 from agentjardinier.ha_client import HaClient
+from agentjardinier.inventory import load_inventory
 from agentjardinier.polling import PollingLoop
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import load_settings
@@ -14,6 +15,7 @@ from agentjardinier.thresholds import load_thresholds
 
 DATABASE_PATH = Path("data/agentjardinier.db")  # compose mounts ./data at /app/data
 THRESHOLDS_PATH = Path("config/thresholds.yaml")  # compose mounts ./config read-only
+INVENTORY_PATH = Path("config/inventory.yaml")  # same read-only mount (issue #9)
 
 
 def main() -> None:
@@ -36,6 +38,11 @@ def main() -> None:
     thresholds = load_thresholds(THRESHOLDS_PATH)
     runtime.thresholds = "loaded"
 
+    # The inventory is data too (ADR 0007, issue #9): read once at startup,
+    # fail-fast with a clear message; same pattern as the thresholds.
+    inventory = load_inventory(INVENTORY_PATH)
+    runtime.inventory = "loaded"
+
     client = HaClient(settings.ha_base_url, settings.ha_token)
     polling_loop = PollingLoop(
         client=client,
@@ -44,7 +51,7 @@ def main() -> None:
         retention_days=settings.retention_days,
     )
     uvicorn.run(
-        create_app(settings, runtime, polling_loop, store, thresholds),
+        create_app(settings, runtime, polling_loop, store, thresholds, inventory),
         host="0.0.0.0",
         port=8000,
     )
