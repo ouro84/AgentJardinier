@@ -9,6 +9,9 @@
   *Dieffenbachia* (présente chez le propriétaire). Matière première des règles déterministes de la
   Boucle (analyse → Conseil) et du remplissage de l'**Inventaire** YAML (ADR 0007).
 - **Date** : 17 novembre 2026.
+- **Révision 2026-11-18** : trois espèces de la liste réelle d'Arnaud ajoutées (*Phlebodium
+  aureum*, *Codiaeum variegatum*, *Kalanchoe blossfeldiana*) — premier exercice du mécanisme
+  d'enrichissement (voir `README.md`).
 - **Méthode** : compilation de sources primaires ou de référence (RHS, NC State Extension /
   Clemson Cooperative Extension, magazines horticoles de référence francophones), citées bloc par
   bloc. Les valeurs divergentes entre sources sont données sous forme de plage, avec la divergence
@@ -54,6 +57,9 @@ plein soleil). Les fréquences d'arrosage sont des ordres de grandeur indicatifs
 | *Howea forsteriana* | Kentia | B | 18-24 | 10-13 (fragile) | 40-60 | faible à moyen | nord lumineux, est | terreau frais, ne pas laisser sécher | ~1×/sem | réduit | mars-mai (lent) | faible, slow-release idéal |
 | *Dypsis lutescens* | Palmier Areca, palmier bambou | B | 18-24 | 13-15 (fragile) | 50-70 | moyen/fort indirect | ouest, est | frais mais pas gorgé d'eau | ~1×/sem | réduit | tous les 2-3 ans, printemps | dilué mai-sept |
 | *Dieffenbachia seguine* | Dieffenbachia, canne aux muets | B | 18-24 | 15-16 (fragile) | 40-60 (préfère élevée) | moyen indirect | est, ouest | sec complet sur 2-3 cm | ~1×/sem | espacé | mars-mai | dilué mai-sept |
+| *Phlebodium aureum* | Polypode doré, fougère patte de lapin | B | 18-24 (consensus) | 12 (fragile) | moyenne-élevée (NC) | tamisé/ombre légère | est, nord lumineux | frais, jamais détrempé | ~1×/sem | réduit | printemps, au besoin | faible, dilué mai-août |
+| *Codiaeum variegatum* | Croton | A | 18-27 (consensus) | 10 (NC, 50 °F) | 40-60 (divergence NC interne) | fort, soleil partiel | sud, ouest | généreux avr-sept, sec en surface | ~1×/sem | parcimonieux (hiver) | mars-mai | dilué mensuel mai-sept |
+| *Kalanchoe blossfeldiana* | Kalanchoé de Blossfeld | C | 15-22 (NC, 60-70 °F) | 7 (NC, 45 °F ; alerte 10) | air sec | fort indirect, ombre partielle | sud, est | sec complet | 1×/2 sem | 1×/mois ou moins | rare (croissance lente) | faible, dilué mai-août |
 
 ### 1.2 Fiches détaillées
 
@@ -391,6 +397,57 @@ Terminologie : les niveaux de lumière renvoient aux classes de Clemson HGIC 145
 | Particularités | **Sève très irritante et toxique** (« dumbcane » : effet anesthésiant/paralysant sur la voix, NC ; poison severity « high ») → gants pour toute coupe, hors de portée des enfants et animaux ; pointes brunes sur eau calcaire : signalée par la pratique, à valider (§ 3.3) |
 | Sources | [NC Extension](https://plants.ces.ncsu.edu/plants/dieffenbachia-seguine/) · [Clemson HGIC 1450](https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/) |
 
+#### Polypode doré — *Phlebodium aureum* (Polypodiaceae)
+
+*Révision 2026-11-18 : espèce de la liste réelle d'Arnaud.*
+
+| Champ | Valeur |
+|---|---|
+| Température | Aucun chiffre institutionnel (NC silencieux) ; rustique en extérieur (USDA 8b-13b, NC) mais épiphyte tropicale en intérieur ; consensus pratique 10-15 °C ; **seuil de conseil 12 °C — zone fragile (§ 3.2)** ; max non contraignant |
+| Humidité de l'air | **Moyenne à élevée** (NC : « medium to high humidity ») ; frondes qui brunissent = air insuffisamment humide, frondes qui s'enroulent = air sec ou manque d'eau (NC) ; seuil air sec retenu 40 % |
+| Lumière | Soleil tamisé à ombre légère (NC : dappled sunlight, deep shade, partial shade 2-6 h) ; pas de soleil direct prolongé |
+| Arrosage | Signal : substrat **frais mais jamais détrempé** (NC : « moist but not soggy »), tolère un léger séchage entre deux arrosages (NC) ; substrat meuble, organique, acide, très drainant (NC) |
+| Rempotage | Rhizomes rampants à laisser en surface ; pot large, rempotage au printemps quand les rhizomes débordent (consensus pratique — fragile) |
+| Taille | Suppression des frondes séchées à la base (consensus pratique) |
+| Bouturage | **Division des rhizomes** au printemps (NC : « Division ») — pas de bouture de fronde |
+| Fertilisation | Faible, dilué au printemps-été (consensus pratique — fragile) |
+| Particularités | Épiphyte : imiter les conditions naturelles (NC : « cultural conditions should mimic the wild ») ; bonne circulation d'air (NC) ; couronne sensible à la pourriture en substrat gorgé d'eau (NC) ; surveiller araignées rouges, thrips, sciarides (NC) ; croissance moyenne, entretien faible (NC) |
+| Sources | [NC Extension](https://plants.ces.ncsu.edu/plants/phlebodium-aureum/) |
+
+#### Croton — *Codiaeum variegatum* (Euphorbiaceae)
+
+*Révision 2026-11-18 : espèce de la liste réelle d'Arnaud.*
+
+| Champ | Valeur |
+|---|---|
+| Température | **Min 10 °C** (NC : « bring the plants indoors when temperatures reach 50 °F ») ; pas de dormance requise mais repos apprécié d'automne à fin d'hiver (NC) ; max non contraignant (~30 °C consensus) |
+| Humidité de l'air | **Divergence interne NC (§ 1.3)** : « low to medium relative humidity » dans la description vs coupelle de galets recommandée pour « the plant's humidity requirements » ; retenir 40-60 % et observer le feuillage |
+| Lumière | **Vif, avec un peu de soleil direct** pour les coloris (NC : « bright light for the best leaf color, with some direct sun ») ; perd les feuilles basses à l'ombre (NC) ; plein soleil à ombre partielle (NC) |
+| Arrosage | Généreux de printemps à automne, **parcimonieux en hiver** (NC : « liberally from spring to autumn, sparingly in winter ») ; substrat riche en humus, drainant, sec par intermittence (NC : « occasionally dry ») |
+| Rempotage | Mars-mai, substrat humifère drainant (NC : « well-drained, humus-rich soil ») |
+| Taille | Pincement pour garder un port dense (consensus pratique) |
+| Bouturage | Boutures de tête à chaleur ; sève laiteuse → gants (consensus pratique) |
+| Fertilisation | Dilué mensuel en croissance (consensus pratique — fragile) |
+| Particularités | **Sève laiteuse irritante** (dermatite de contact, NC — sévérité faible, diterpene esters) : gants, mains loin des yeux, tache les tissus (NC) ; acariens et thrips fréquents en intérieur (NC) ; un feuillage qui verdit = manque de lumière |
+| Sources | [NC Extension](https://plants.ces.ncsu.edu/plants/codiaeum-variegatum/) |
+
+#### Kalanchoé de Blossfeld — *Kalanchoe blossfeldiana* (Crassulaceae)
+
+*Révision 2026-11-18 : espèce de la liste réelle d'Arnaud.*
+
+| Champ | Valeur |
+|---|---|
+| Température | Préfère **15-16 °C la nuit, ~21 °C le jour** (NC : 60 °F nuit / 70 °F jour) ; **intolérant au gel, plancher 7 °C** (NC : rentrer « before temperatures drop to 45 °F ») ; seuil d'alerte relevé à 10 °C (§ 1.3) |
+| Humidité de l'air | Indifférente : air sec accepté (succulente, NC : drought tolerant) |
+| Lumière | **Vif indirect ou ombre partielle** ; soleil direct prolongé brûle les feuilles — ombre l'après-midi (NC) ; pour fleurir : 6-8 h de lumière vive par jour (NC) |
+| Arrosage | Signal : **sec complet** entre deux arrosages puis arroser à fond (NC : « allow the soil to dry out between waterings and then water deeply ») ; substrat cactus/succulentes très drainant (NC) ; **excès d'eau = pourriture racinaire et de tige** (NC) |
+| Rempotage | Rare : croissance lente (NC : slow growing) ; substrat drainant, mars-mai (consensus pratique) |
+| Taille | Suppression des fleurs fanées (NC : deadhead) |
+| Bouturage | **Boutures de tige ou de feuille** (NC : « stem or leaf cuttings ») |
+| Fertilisation | Faible : dilué mai-août (consensus pratique — fragile) |
+| Particularités | **Toxique — bufadiénolides** (NC, sévérité moyenne : nausées, vomissements, troubles du rythme ; ingestion potentiellement fatale pour les animaux) → hors de portée des enfants et animaux ; **floraison pilotée par la photopériode** : 14 h d'obscurité par jour pendant ≥ 6 semaines en automne-hiver pour réinitialiser le cycle (NC) — éviter la lumière artificielle nocturne pendant cette fenêtre ; aphides, cochenilles, araignées rouges (NC) ; oïdium évité par la circulation d'air (NC) |
+| Sources | [NC Extension](https://plants.ces.ncsu.edu/plants/kalanchoe-blossfeldiana/) |
+
 ### 1.3 Divergences entre sources
 
 | Espèce / sujet | Source A | Source B | Retenu pour les règles |
@@ -406,6 +463,8 @@ Terminologie : les niveaux de lumière renvoient aux classes de Clemson HGIC 145
 | ZZ — engrais | NC : 1-2×/an | Norme « plante verte » : mensuel en croissance | Suivre NC (1-2×/an) : la famille C reçoit peu ou pas d'engrais |
 | Arrosage générique | Rustica : « sec sur 1-2 cm → arroser » ; 1-2×/sem en croissance, ÷2 en hiver | Clemson HGIC 1459 : pas de réponse générale, test du doigt + arrosage à fond puis égouttage | Le signal prime (sec sur 1-3 cm selon famille) ; les fréquences ne sont que des ordres de grandeur |
 | Aloe/Crassula — min | NC : aucune valeur chiffrée | Consensus pratique 5-10 °C | Zone fragile, à observer (voir § 3.3) |
+| *Codiaeum* — humidité | NC description : « low to medium relative humidity » | NC pratique : coupelle de galets pour « the plant's humidity requirements » | 40-60 %, à observer (le feuillage fait le signal) |
+| *Kalanchoe* — froid | NC : préfère 60 °F (~15,5 °C) la nuit | NC : plancher absolu 45 °F (7 °C) avant rentrée | Seuil d'alerte relevé à 10 °C (entre la préférence nocturne normale et le dégât) |
 
 ---
 
@@ -454,11 +513,11 @@ pas la température, qui pilote la croissance et donc le calendrier (voir § 2.2
 Les règles génériques s'appliquent **par groupe**, avec exceptions **par espèce** (voir fiches).
 Groupes :
 - **A — Tropicales de sous-bois tolérantes** : *Monstera*, *Epipremnum*, *Philodendron*,
-  *Aglaonema*, *Dracaena marginata*, *Ficus benjamina*, *Chlorophytum*, *Pilea*.
+  *Aglaonema*, *Dracaena marginata*, *Ficus benjamina*, *Chlorophytum*, *Pilea*, *Codiaeum*.
 - **B — Tropicales exigeantes en humidité** : *Goeppertia*, *Nephrolepis*, *Anthurium*,
-  *Dieffenbachia*, *Dypsis*, *Howea*.
+  *Dieffenbachia*, *Dypsis*, *Howea*, *Phlebodium*.
 - **C — Succulentes et assimilées** : *Aloe*, *Crassula*, *Yucca*, *D. trifasciata*,
-  *Zamioculcas*.
+  *Zamioculcas*, *Kalanchoe blossfeldiana*.
 - **D — Épiphytes (substrat aéré)** : *Phalaenopsis* (semi : *Anthurium*).
 - **E — Sous-bois tempéré frais** : *Hedera*.
 - Hors fiches, pour étendre l'Inventaire : **cactus** — plein soleil, substrat minéral, hiver
@@ -511,12 +570,17 @@ Les seuils ci-dessus alimentent les États d'une plante du glossaire (`air sec`,
    Calibrer avec les mesures réelles des Sources avant de figer des seuils en lux.
 8. **Données *Pilea*** : une seule source institutionnelle (NC) ; les autres valeurs sont des
    consensus de pratique.
+9. **Min de *Phlebodium aureum*** : aucune valeur institutionnelle (NC silencieux) ; consensus
+   pratique 10-15 °C, seuil de conseil retenu 12 °C.
+10. **Humidité de *Codiaeum*** et **seuils de *Kalanchoe*** : divergences internes NC (§ 1.3) ;
+    les valeurs retenues sont des encadrements à calibrer sur les mesures et Déclarations
+    réelles du foyer.
 
 ---
 
 ## 4. Sources
 
-Institutionnelles (consultées le 17 novembre 2026) :
+Institutionnelles (consultées les 17 et 18 novembre 2026) :
 
 - RHS (Royal Horticultural Society) :
   - *Monstera deliciosa* : <https://www.rhs.org.uk/plants/11192/monstera-deliciosa-f/details>
@@ -536,7 +600,8 @@ Institutionnelles (consultées le 17 novembre 2026) :
   `/goeppertia-insignis/`, `/phalaenopsis/`, `/chlorophytum-comosum/`, `/dracaena-marginata/`,
   `/yucca-gigantea/`, `/aloe-vera/`, `/crassula-ovata/`, `/philodendron-hederaceum/`,
   `/aglaonema/`, `/anthurium-andraeanum/`, `/pilea-peperomioides/`, `/nephrolepis-exaltata/`,
-  `/howea-forsteriana/`, `/dypsis-lutescens/`, `/dieffenbachia-seguine/`
+  `/howea-forsteriana/`, `/dypsis-lutescens/`, `/dieffenbachia-seguine/` ; révision 2026-11-18 :
+  `/phlebodium-aureum/`, `/codiaeum-variegatum/`, `/kalanchoe-blossfeldiana/`
 - Clemson Cooperative Extension — HGIC :
   - HGIC 1450, *Indoor Plants – Cleaning, Fertilizing, Containers & Light Requirements*
     (classes de lumière en ft-c par espèce ; fertilisation et repos hivernal ; accumulation de
