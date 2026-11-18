@@ -12,6 +12,12 @@ def clean_env(monkeypatch):
         "API_BEARER_TOKEN",
         "POLL_INTERVAL_MINUTES",
         "RETENTION_DAYS",
+        "OPENROUTER_API_KEY",
+        "ZAI_API_KEY",
+        "GOOGLE_API_KEY",
+        "OPENROUTER_MODELS",
+        "ZAI_MODELS",
+        "GOOGLE_MODEL",
     ):
         monkeypatch.delenv(key, raising=False)
     return monkeypatch

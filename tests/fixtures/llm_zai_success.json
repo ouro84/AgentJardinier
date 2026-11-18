@@ -1,0 +1,22 @@
+{
+  "id": "20261118-test-zai-flash",
+  "model": "glm-4.7-flash",
+  "object": "chat.completion",
+  "created": 1795040400,
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Conseil de test (fixture z.ai) : l'air du salon est sec, éloignez la plante du radiateur.",
+        "reasoning_content": null
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 118,
+    "completion_tokens": 35,
+    "total_tokens": 153
+  }
+}

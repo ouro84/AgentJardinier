@@ -13,6 +13,9 @@ VALID_ENV = {
     "HA_BASE_URL": "http://192.0.2.10:8123",  # TEST-NET, valeur de documentation
     "HA_TOKEN": "ha-token-value",
     "API_BEARER_TOKEN": "api-token-value",
+    "OPENROUTER_API_KEY": "test-openrouter-key",
+    "ZAI_API_KEY": "test-zai-key",
+    "GOOGLE_API_KEY": "test-google-key",
 }
 
 # The `clean_env` fixture (isolated environment) lives in tests/conftest.py.
@@ -91,3 +94,50 @@ def test_secrets_are_never_exposed_by_repr(clean_env):
 def test_strict_construction_requires_keys():
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+# --- LLM keys and model config (issue #10) -----------------------------------
+
+
+def test_llm_model_defaults_are_the_arbitrated_cascade(clean_env):
+    settings = _load(clean_env, {})
+    assert settings.openrouter_models == (
+        "google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free"
+    )
+    assert settings.zai_models == "glm-4.7-flash,glm-4.5-flash"
+    assert settings.google_model == "gemini-flash-latest"
+
+
+def test_missing_llm_key_is_reported(clean_env):
+    clean_env.setenv("HA_BASE_URL", VALID_ENV["HA_BASE_URL"])
+    clean_env.setenv("HA_TOKEN", VALID_ENV["HA_TOKEN"])
+    clean_env.setenv("API_BEARER_TOKEN", VALID_ENV["API_BEARER_TOKEN"])
+    clean_env.setenv("OPENROUTER_API_KEY", VALID_ENV["OPENROUTER_API_KEY"])
+    clean_env.setenv("GOOGLE_API_KEY", VALID_ENV["GOOGLE_API_KEY"])
+    # ZAI_API_KEY volontairement absent.
+    with pytest.raises(SystemExit) as excinfo:
+        load_settings(env_file=None)
+    assert "ZAI_API_KEY" in str(excinfo.value)
+
+
+def test_empty_model_cascade_is_rejected(clean_env):
+    with pytest.raises(SystemExit):
+        _load(clean_env, {"OPENROUTER_MODELS": " , ,"})
+
+
+def test_model_cascade_is_trimmed(clean_env):
+    settings = _load(clean_env, {"ZAI_MODELS": " glm-4.7-flash , glm-4.5-flash "})
+    assert settings.zai_models == "glm-4.7-flash,glm-4.5-flash"
+
+
+def test_empty_google_model_is_rejected(clean_env):
+    with pytest.raises(SystemExit):
+        _load(clean_env, {"GOOGLE_MODEL": "  "})
+
+
+def test_llm_secrets_are_never_exposed_by_repr(clean_env):
+    settings = _load(clean_env, {})
+    rendered = f"{settings!r} {str(settings)}"
+    assert "test-openrouter-key" not in rendered
+    assert "test-zai-key" not in rendered
+    assert "test-google-key" not in rendered

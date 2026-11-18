@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "Conseil de test (fixture Google) : la plante a froid, éloignez-la du vitrage de vingt centimètres."
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 121,
+    "candidatesTokenCount": 38,
+    "totalTokenCount": 159
+  },
+  "modelVersion": "gemini-flash-latest"
+}

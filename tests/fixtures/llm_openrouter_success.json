@@ -1,0 +1,23 @@
+{
+  "id": "gen-20261118-test-openrouter",
+  "provider": "Google",
+  "model": "google/gemma-4-31b-it:free",
+  "object": "chat.completion",
+  "created": 1795040400,
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Conseil de test (fixture) : arrosez la plante ce soir, le substrat est sec sur trois centimètres.",
+        "reasoning": null
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 120,
+    "completion_tokens": 40,
+    "total_tokens": 160
+  }
+}
