@@ -20,5 +20,5 @@ __pycache__/
 # DonnÃ©es locales du service (volume compose)
 data/
 
-# Graphe de connaissance graphify (artefact régénérable via /graphify)
+# Graphe de connaissance graphify (artefact rÃ©gÃ©nÃ©rable via /graphify)
 graphify-out/
