@@ -16,7 +16,8 @@ class RuntimeStatus:
     """In-memory status shared by the app and the polling loop.
 
     ``database`` is wired by #7 (SQLite reachable), ``thresholds`` by #6
-    (thresholds file loaded). ``unknown`` until then.
+    (thresholds file loaded), ``inventory`` by #9 (inventory file loaded).
+    ``unknown`` until then.
     """
 
     def __init__(self) -> None:
@@ -24,6 +25,7 @@ class RuntimeStatus:
         self.last_cycle_at: datetime | None = None
         self.database: str = "unknown"
         self.thresholds: str = "unknown"
+        self.inventory: str = "unknown"
 
     def record_cycle(self, state: CycleState, at: datetime | None = None) -> None:
         self.last_cycle_state = state

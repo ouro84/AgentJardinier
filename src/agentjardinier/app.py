@@ -21,6 +21,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, SecretStr, field_validator
 
 from agentjardinier import __version__
+from agentjardinier.inventory import Inventory
 from agentjardinier.polling import PollingLoop
 from agentjardinier.rules import (
     STATE_LABELS,
@@ -98,6 +99,7 @@ def create_app(
     polling_loop: PollingLoop | None = None,
     snapshot_store: Any | None = None,
     thresholds: Thresholds | None = None,
+    inventory: Inventory | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
@@ -122,6 +124,7 @@ def create_app(
     app.state.poll_interval_seconds = settings.poll_interval_minutes * 60
     app.state.snapshot_store = snapshot_store
     app.state.thresholds = thresholds
+    app.state.inventory = inventory
 
     @app.get("/health")
     def health() -> dict[str, object]:
@@ -137,6 +140,11 @@ def create_app(
             },
             "database": runtime.database,
             "thresholds": runtime.thresholds,
+            # Loaded inventory indicator (issue #9); reflects what this app
+            # actually holds, falling back to the runtime's boot value.
+            "inventory": (
+                "loaded" if app.state.inventory is not None else runtime.inventory
+            ),
         }
 
     @app.get("/states", dependencies=[Depends(guard)])
@@ -179,16 +187,25 @@ def create_app(
             raise HTTPException(
                 status_code=503, detail="No persistence available yet."
             )
+        # Canonical resolution (issue #9): an exact case-insensitive match on
+        # the inventory 'nom' canonicalizes the label; anything else is stored
+        # as declared - the label stays a free-form truth (PRD F3, no FK).
+        inventory: Inventory | None = app.state.inventory
+        declared = (
+            inventory.resolve_nom(payload.plante)
+            if inventory is not None
+            else payload.plante
+        )
         declared_at = payload.date or datetime.now(UTC).isoformat()
         declaration_id = store.create_declaration(
-            plante=payload.plante,
+            plante=declared,
             type_=payload.type,
             date_declaree=declared_at,
             note=payload.note,
         )
         return {
             "id": declaration_id,
-            "plante": payload.plante,
+            "plante": declared,
             "type": payload.type,
             "date_declaree": declared_at,
             "note": payload.note,

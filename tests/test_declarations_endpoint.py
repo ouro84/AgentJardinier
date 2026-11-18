@@ -1,6 +1,7 @@
 """POST /declarations: bearer-protected, free type, no deletion (issue #8).
 
 Zero network; the store is a real SQLite store on tmp_path (issue #7).
+Canonical resolution of the plant label against the inventory (issue #9).
 """
 
 from datetime import UTC, datetime
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from agentjardinier.app import create_app
 from agentjardinier.db import SqliteSnapshotStore
+from agentjardinier.inventory import Inventory, Plant, PlantRequirements
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import load_settings
 
@@ -27,6 +29,47 @@ def harness(clean_env, tmp_path):
     store = SqliteSnapshotStore(tmp_path / "agentjardinier.db")
     store.migrate()
     app = create_app(settings, RuntimeStatus(), None, store)
+    return store, TestClient(app)
+
+
+@pytest.fixture
+def inventory_harness(clean_env, tmp_path):
+    """Harness with a small loaded inventory (canonical resolution, #9)."""
+    clean_env.setenv("HA_BASE_URL", "http://192.0.2.10:8123")
+    clean_env.setenv("HA_TOKEN", "ha-token-value")
+    clean_env.setenv("API_BEARER_TOKEN", "api-token-value")
+    settings = load_settings(env_file=None)
+    store = SqliteSnapshotStore(tmp_path / "agentjardinier.db")
+    store.migrate()
+    inventory = Inventory(
+        [
+            Plant(
+                id="grand_pothos",
+                nom="Grand Pothos",
+                espece="Epipremnum aureum",
+                piece="climate.salon",
+                exigences=PlantRequirements(
+                    froid=13, chaud=30, air_sec=40, air_humide=60
+                ),
+                lumiere="moyen",
+                groupe="A",
+                arrosage="sec sur 2-3 cm",
+                saisonnalite="repos hivernal",
+            ),
+            Plant(
+                id="plante_bastien",
+                nom="plante Bastien",
+                espece="Phlebodium aureum",
+                piece="climate.salon",
+                exigences=PlantRequirements(froid=12, air_sec=40),
+                lumiere="tamisé",
+                groupe="B",
+                arrosage="frais, jamais détrempé",
+                saisonnalite="réduit en hiver",
+            ),
+        ]
+    )
+    app = create_app(settings, RuntimeStatus(), None, store, None, inventory)
     return store, TestClient(app)
 
 
@@ -138,3 +181,44 @@ def test_no_deletion_route_exists(harness):
     # undeclared method -> 405.
     assert client.delete("/declarations/1", headers=HEADERS).status_code == 404
     assert client.delete("/declarations", headers=HEADERS).status_code == 405
+
+
+# --- canonical resolution (issue #9) -----------------------------------------
+
+
+def test_exact_case_insensitive_match_canonicalizes_the_label(inventory_harness):
+    store, client = inventory_harness
+    response = client.post(
+        "/declarations",
+        json={"plante": "  GRAND POTHOS ", "type": "arrosage"},
+        headers=HEADERS,
+    )
+    assert response.status_code == 201
+    assert response.json()["plante"] == "Grand Pothos"
+    with store._engine.connect() as connection:
+        row = connection.execute(
+            sa.text("SELECT plante FROM declarations WHERE id = :id"),
+            {"id": response.json()["id"]},
+        ).one()
+    assert row[0] == "Grand Pothos"
+
+
+def test_unknown_plant_is_stored_as_declared(inventory_harness):
+    _store, client = inventory_harness
+    response = client.post(
+        "/declarations",
+        json={"plante": "le ficus du salon", "type": "arrosage"},
+        headers=HEADERS,
+    )
+    assert response.status_code == 201
+    assert response.json()["plante"] == "le ficus du salon"
+
+
+def test_partial_or_article_match_does_not_canonicalize(inventory_harness):
+    _store, client = inventory_harness
+    for label in ("le pothos", "Grand Pothos du salon"):
+        response = client.post(
+            "/declarations", json={"plante": label, "type": "arrosage"}, headers=HEADERS
+        )
+        assert response.status_code == 201
+        assert response.json()["plante"] == label
