@@ -94,30 +94,38 @@ def test_pending_content_states_retards_and_frost(tmp_path):
     dues = pending_sollicitations(
         _inventory(), _thresholds(), _calendar(), store, NOW
     )
-    by_type = {s.type_: s for s in dues}
+    by_cle = {s.cle: s for s in dues}
+    assert {s.type_ for s in dues} == {
+        "alerte_etat",
+        "retard",
+        "consigne_meteo",
+        "guidance",
+    }
     # States: 35 % HR is dry for the pothos (seuil 40), fine for the
     # kalanchoe (seuil 25) - resolved thresholds (species > room > defaults).
-    etat = by_type["alerte_etat"]
+    etat = by_cle["alerte_etat:grand_pothos"]
     assert etat.plante == "Grand Pothos"
-    assert etat.cle == "alerte_etat:grand_pothos"
     assert "air sec au Salon (35 % HR relevés, seuil 40 %)" in etat.texte
     assert "coupelle de galets" in etat.texte
     # Retards: 40 days beats the group A repos frequency (14). The
     # kalanchoe has no declaration: demande for the recap, never a retard.
-    retard = by_type["retard"]
-    assert retard.cle == "retard:grand_pothos:arrosage"
+    retard = by_cle["retard:grand_pothos:arrosage"]
     assert retard.plante == "Grand Pothos"
     assert "arrosage en retard (40 jours" in retard.texte
     assert "tous les 14 jours" in retard.texte
     assert "Le signal prime" in retard.texte
     # Frost on the current reading: one global consigne naming only the
     # sensitive plant (kalanchoe floor 10; the pothos floor 13 is out).
-    meteo = by_type["consigne_meteo"]
+    meteo = by_cle["consigne_meteo:gel"]
     assert meteo.plante is None
-    assert meteo.cle == "consigne_meteo:gel"
     assert "Gel dehors (-2,4 °C relevés" in meteo.texte
     assert "Kalanchoé" in meteo.texte
     assert "Grand Pothos" not in meteo.texte
+    # November guidance (verdict #26): the repos season entry for both
+    # plants + the kalanchoe photoperiod note.
+    assert "guidance:grand_pothos:saison:repos:2026" in by_cle
+    assert "guidance:kalanchoe:saison:repos:2026" in by_cle
+    assert "guidance:kalanchoe:note:2026" in by_cle
 
 
 def test_payload_records_then_silences_per_duration(tmp_path):
@@ -129,7 +137,9 @@ def test_payload_records_then_silences_per_duration(tmp_path):
     )
     inventory, thresholds, calendar = _inventory(), _thresholds(), _calendar()
     first = pending_payload(inventory, thresholds, calendar, store, NOW)
-    assert len(first["sollicitations"]) == 3
+    # States + retard + frost consigne + guidance: repos season (2 plants),
+    # the pothos all-year bouturage window, the kalanchoe photoperiod note.
+    assert len(first["sollicitations"]) == 7
     assert first["note"].startswith("relaye chaque Sollicitation")
     assert store.last_sollicitation_by_key("alerte_etat:grand_pothos") is not None
     # One hour later: every fired window still runs, nothing to push.
@@ -138,18 +148,19 @@ def test_payload_records_then_silences_per_duration(tmp_path):
     )
     assert second["sollicitations"] == []
     # 73 hours later: states (72 h) and weather (24 h) are out of silence,
-    # the retard (7 days - the recap carries it weekly) still is.
+    # the retard (7 days - the recap carries it weekly) still is, and the
+    # guidance keys stay "already told" (once per key, verdict #26).
     third = pending_payload(
         inventory, thresholds, calendar, store, NOW + timedelta(hours=73)
     )
     types = {s["type"] for s in third["sollicitations"]}
     assert types == {"alerte_etat", "consigne_meteo"}
-    # Append-only journal: three pushes on the first call, then two more.
+    # Append-only journal: seven pushes on the first call, then two more.
     with store._engine.connect() as connection:
         count = connection.execute(
             text("SELECT COUNT(*) FROM sollicitations_log")
         ).scalar_one()
-    assert count == 5
+    assert count == 9
 
 
 def test_no_snapshot_means_no_pending(tmp_path):

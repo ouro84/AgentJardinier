@@ -2,15 +2,19 @@
 
 Locked verdict (grilling 2026-11-19, traced on the issue):
 
-- Families in this PR: climate states out of zone (the 4-state contract,
-  untouched), care retards (arrosage/engrais via ``care``), global weather
-  consignes (gel/canicule). Weather consignes are NOT plant states: they
-  are a distinct family, the closed state catalogue stays as is (M1
-  arbitrage 2 on #6 re-evaluated here). Seasonal guidance joins in #26.
+- Families: climate states out of zone (the 4-state contract, untouched),
+  care retards (arrosage/engrais via ``care``), global weather consignes
+  (gel/canicule - NOT plant states, a distinct family; the closed state
+  catalogue stays as is), and seasonal guidance (#26): open action windows,
+  saison entries and per-species notes for the CURRENT inventory, one
+  Sollicitation per (plante, fenetre, saison) - re-armed naturally each
+  year by the year in the dedup key (verdict #26).
 - Anti-spam: silence windows keyed by the dedup key ("plante, type" per
   PRD F10), durations as tested constants: states 72 h, retards 7 days
-  (the weekly recap carries them anyway), weather consignes 24 h. This IS
-  the anti-flapping mechanism (no hysteresis, locked in M1).
+  (the weekly recap carries them anyway), weather consignes 24 h; guidance
+  fires ONCE per key (no duration: the window stays "already told" until
+  next year's key). This IS the anti-flapping mechanism (no hysteresis,
+  locked in M1).
 - Templates: deterministic French in ``ecrire-comme-arnaud`` style (short
   sentences, concrete figures, "=>" for the consequence, nominal care
   consignes, no dosage, no chemistry: S2 by construction). No LLM in the
@@ -30,7 +34,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from agentjardinier.calendar import Calendar
+from agentjardinier.calendar import (
+    SAISON_CROISSANCE,
+    SAISON_REPOS,
+    SAISON_TRANSITION,
+    Calendar,
+    Window,
+)
 from agentjardinier.care import ARROSAGE, Retard, due_care
 from agentjardinier.inventory import Inventory, Plant
 from agentjardinier.rules import (
@@ -71,12 +81,41 @@ SIGNAL_PRIME = "Le signal prime : terreau sec avant d'arroser."
 _ROOM_LABELS = {s.entity_id: s.label for s in SOURCES if s.kind == "climate"}
 _WEATHER_ENTITY_ID = next(s.entity_id for s in SOURCES if s.kind == "weather")
 
+MOIS_FR = {
+    1: "janvier",
+    2: "février",
+    3: "mars",
+    4: "avril",
+    5: "mai",
+    6: "juin",
+    7: "juillet",
+    8: "août",
+    9: "septembre",
+    10: "octobre",
+    11: "novembre",
+    12: "décembre",
+}
+SAISON_LABELS = {
+    SAISON_CROISSANCE: "avril-septembre",
+    SAISON_TRANSITION: "octobre",
+    SAISON_REPOS: "novembre-mars",
+}
+_GUIDED_ACTIONS = ("rempotage", "taille", "bouturage")
+
+
+def _mois_label(months: tuple[int, ...]) -> str:
+    if len(months) == 12:
+        return "toute l'année"
+    if len(months) == 1:
+        return MOIS_FR[months[0]]
+    return f"{MOIS_FR[min(months)]}-{MOIS_FR[max(months)]}"
+
 
 @dataclass(frozen=True)
 class Sollicitation:
     """One ready-to-relay push: Hermes sends one message per Sollicitation."""
 
-    type_: str  # alerte_etat | retard | consigne_meteo (guidance joins in #26)
+    type_: str  # alerte_etat | retard | consigne_meteo | guidance
     plante: str | None  # canonical nom; None for global consignes
     cle: str  # dedup key: the silence window anchors here
     texte: str
@@ -232,6 +271,122 @@ def _meteo_sollicitation(
     return None
 
 
+def _fenetre_guidance(
+    action: str, plant: Plant, window: Window, year: int
+) -> Sollicitation:
+    label = _mois_label(window.months_for(plant.espece))
+    if action == "rempotage":
+        texte = (
+            f"{plant.nom} : fenêtre de rempotage ouverte ({label}) => si les"
+            " racines débordent, rempotage au terreau frais ; sinon rien à faire."
+        )
+    elif action == "taille":
+        texte = (
+            f"{plant.nom} : fenêtre de taille ouverte ({label}) => taille"
+            " structurante au démarrage de la croissance, cicatrisation rapide."
+        )
+    else:  # bouturage
+        texte = (
+            f"{plant.nom} : fenêtre de bouturage ouverte ({label}) => c'est le"
+            " moment, enracinement rapide en pleine croissance."
+        )
+    return Sollicitation(
+        type_="guidance",
+        plante=plant.nom,
+        cle=f"guidance:{plant.id}:{action}:{year}",
+        texte=texte,
+    )
+
+
+def _engrais_guidance(plant: Plant, year: int) -> Sollicitation:
+    return Sollicitation(
+        type_="guidance",
+        plante=plant.nom,
+        cle=f"guidance:{plant.id}:engrais:{year}",
+        texte=(
+            f"{plant.nom} : fenêtre d'engrais ouverte (avril-septembre) =>"
+            " apports dilués repris (famille C : 1 à 2 fois par an), arrêt en"
+            " octobre."
+        ),
+    )
+
+
+def _saison_guidance(
+    plant: Plant, saison: str, frequence_jours: int, year: int
+) -> Sollicitation:
+    label = SAISON_LABELS[saison]
+    if saison == SAISON_CROISSANCE:
+        texte = (
+            f"{plant.nom} : la croissance redémarre ({label}) => arrosage plus"
+            f" fréquent (tous les {frequence_jours} jours pour le groupe"
+            f" {plant.groupe}), apports dilués repris."
+        )
+    elif saison == SAISON_TRANSITION:
+        texte = (
+            f"{plant.nom} : la croissance ralentit ({label}) => arrosage espacé"
+            f" (tous les {frequence_jours} jours), dernier apport d'engrais de"
+            " la saison."
+        )
+    elif plant.groupe == "C":
+        texte = (
+            f"{plant.nom} : repos hivernal ({label}) => quasi-sec jusqu'en mars"
+            f" (tous les {frequence_jours} jours au plus, terreau sec complet"
+            " entre deux arrosages). " + SIGNAL_PRIME
+        )
+    elif plant.groupe == "B":
+        texte = (
+            f"{plant.nom} : repos hivernal ({label}) => arrosage réduit (tous"
+            f" les {frequence_jours} jours) mais terreau jamais totalement sec."
+        )
+    else:
+        texte = (
+            f"{plant.nom} : repos hivernal ({label}) => arrosage espacé (tous"
+            f" les {frequence_jours} jours), plus d'engrais avant le printemps."
+        )
+    return Sollicitation(
+        type_="guidance",
+        plante=plant.nom,
+        cle=f"guidance:{plant.id}:saison:{saison}:{year}",
+        texte=texte,
+    )
+
+
+def _guidance_sollicitations(
+    inventory: Inventory, calendar: Calendar, now: datetime
+) -> list[Sollicitation]:
+    """Open windows x the CURRENT inventory, one Sollicitation per key.
+
+    Semantics locked in verdict #26: the opening is observed at the first
+    cycle where the window is open without a journaled Sollicitation for
+    (plante, fenetre, saison) - the year in the key re-arms next year.
+    Never a species outside the inventory (rule #9): the loop runs over
+    ``inventory.plants`` only.
+    """
+    month, year = now.month, now.year
+    saison = calendar.saison_for(month)
+    out: list[Sollicitation] = []
+    for plant in inventory.plants:
+        for action in _GUIDED_ACTIONS:
+            window = calendar.fenetres[action]
+            if window.is_open(plant.espece, month):
+                out.append(_fenetre_guidance(action, plant, window, year))
+        if calendar.engrais_ouvert(month):
+            out.append(_engrais_guidance(plant, year))
+        frequence = calendar.arrosage_jours(plant.groupe, month)
+        out.append(_saison_guidance(plant, saison, frequence, year))
+        note = calendar.notes.get(plant.espece)
+        if note is not None and month in note.fenetre:
+            out.append(
+                Sollicitation(
+                    type_="guidance",
+                    plante=plant.nom,
+                    cle=f"guidance:{plant.id}:note:{year}",
+                    texte=f"{plant.nom} : {note.texte}.",
+                )
+            )
+    return out
+
+
 def pending_sollicitations(
     inventory: Inventory,
     thresholds: Thresholds,
@@ -239,7 +394,7 @@ def pending_sollicitations(
     store: Any,
     now: datetime,
 ) -> list[Sollicitation]:
-    """Everything due by content: states, retards, weather consigne.
+    """Everything due by content: states, retards, weather, guidance.
 
     Silence windows are NOT applied here: that is the trigger side
     (``pending_payload``), so a future consultation surface can list the
@@ -253,6 +408,7 @@ def pending_sollicitations(
     meteo = _meteo_sollicitation(inventory, thresholds, latest)
     if meteo is not None:
         out.append(meteo)
+    out += _guidance_sollicitations(inventory, calendar, now)
     return out
 
 
@@ -290,11 +446,16 @@ def pending_payload(
 
     Side effect by design (verdict #14): every returned Sollicitation is
     journaled, which starts its silence window. One call per polling cycle.
+    Guidance keys are "already told" forever (no duration, verdict #26).
     """
-    dues = [
-        s for s in pending_sollicitations(inventory, thresholds, calendar, store, now)
-        if not in_silence(store, s, now)
-    ]
+    dues = []
+    for s in pending_sollicitations(inventory, thresholds, calendar, store, now):
+        if s.type_ == "guidance":
+            already_sent = store.last_sollicitation_by_key(s.cle) is not None
+            if not already_sent:
+                dues.append(s)
+        elif not in_silence(store, s, now):
+            dues.append(s)
     record_sollicitations(store, dues, now)
     return {
         "genere_le": now.isoformat(),
