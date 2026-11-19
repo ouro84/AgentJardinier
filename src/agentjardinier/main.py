@@ -5,6 +5,7 @@ from pathlib import Path
 import uvicorn
 
 from agentjardinier.app import create_app
+from agentjardinier.calendar import load_calendar
 from agentjardinier.db import SqliteSnapshotStore
 from agentjardinier.ha_client import HaClient
 from agentjardinier.inventory import load_inventory
