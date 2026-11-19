@@ -1,4 +1,4 @@
-"""MCP surface: five tools over the same stores/rules (issue #12).
+"""MCP surface: six tools over the same stores/rules (issues #12 and #14).
 
 Zero network: the streamable-HTTP transport runs in-process through
 TestClient (stateless JSON mode, lifespan entered), the LLM is
@@ -16,6 +16,7 @@ from sqlalchemy import text
 
 from agentjardinier import llm
 from agentjardinier.app import create_app
+from agentjardinier.calendar import load_calendar
 from agentjardinier.db import SqliteSnapshotStore
 from agentjardinier.ha_client import HaState
 from agentjardinier.inventory import Inventory, Plant, PlantRequirements
@@ -114,7 +115,13 @@ def harness(clean_env, tmp_path, monkeypatch):
         date_declaree=(now - timedelta(days=14)).isoformat(),
     )
     app = create_app(
-        settings, RuntimeStatus(), None, store, thresholds, _inventory()
+        settings,
+        RuntimeStatus(),
+        None,
+        store,
+        thresholds,
+        _inventory(),
+        load_calendar(REPO_ROOT / "config" / "calendar.yaml"),
     )
     # `with` runs the app lifespan: the MCP session manager starts.
     with TestClient(app) as client:
@@ -159,7 +166,7 @@ def test_requires_bearer(harness):
     assert response.status_code == 401
 
 
-def test_five_tools_with_inventory_driven_descriptions(harness):
+def test_six_tools_with_inventory_driven_descriptions(harness):
     _store, _spy, client = harness
     response = _rpc_post(client, "tools/list")
     assert response.status_code == 200
@@ -168,6 +175,7 @@ def test_five_tools_with_inventory_driven_descriptions(harness):
     assert names == {
         "get_states",
         "get_alerts",
+        "get_pending_alerts",
         "get_advice",
         "declare_care",
         "get_history",
@@ -177,6 +185,9 @@ def test_five_tools_with_inventory_driven_descriptions(harness):
     assert "Grand Pothos" in by_name["declare_care"]["description"]
     assert "arrosage" in by_name["declare_care"]["description"]
     assert "Grand Pothos" in by_name["get_advice"]["description"]
+    # The trigger tool documents its side effect (verdict #14).
+    assert "EFFET DE BORD" in by_name["get_pending_alerts"]["description"]
+    assert "get_alerts" in by_name["get_pending_alerts"]["description"]
 
 
 def test_get_states_mirrors_the_http_surface(harness):
@@ -193,6 +204,27 @@ def test_get_alerts_uses_resolved_thresholds(harness):
     # Salon 35 % HR: dry for the pothos (air_sec 40), fine for the kalanchoe.
     assert ids == ["grand_pothos"]
     assert payload["plantes"][0]["etats"]["ids"] == ["air_sec"]
+    assert "get_pending_alerts" in payload["note"]
+
+
+def test_get_pending_alerts_records_and_silences(harness):
+    store, _spy, client = harness
+    payload = _call(client, "get_pending_alerts")
+    # Salon 35 % HR: the pothos is dry. Its arrosage is 14 days old - the
+    # exact repos frequency of group A: no retard. Weather 12.3 °C: no
+    # consigne. The kalanchoe has no declaration: demande for the recap
+    # only, never a push (#14/#25).
+    assert [s["type"] for s in payload["sollicitations"]] == ["alerte_etat"]
+    assert payload["sollicitations"][0]["plante"] == "Grand Pothos"
+    assert "un message par Sollicitation" in payload["note"]
+    # Second call: the silence window started at the first push.
+    second = _call(client, "get_pending_alerts")
+    assert second["sollicitations"] == []
+    with store._engine.connect() as connection:
+        rows = connection.execute(
+            text("SELECT type, plante, cle FROM sollicitations_log")
+        ).fetchall()
+    assert rows == [("alerte_etat", "Grand Pothos", "alerte_etat:grand_pothos")]
 
 
 def test_declare_care_persists_canonically(harness):

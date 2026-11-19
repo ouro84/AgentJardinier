@@ -1,0 +1,30 @@
+{
+  "entity_id": "weather.forecast_maison",
+  "state": "snowy",
+  "attributes": {
+    "temperature": -2.4,
+    "dew_point": -4.8,
+    "temperature_unit": "°C",
+    "humidity": 78,
+    "cloud_coverage": 90.0,
+    "uv_index": 0.5,
+    "pressure": 1021.4,
+    "pressure_unit": "hPa",
+    "wind_bearing": 330.0,
+    "wind_speed": 14.0,
+    "wind_speed_unit": "km/h",
+    "visibility_unit": "km",
+    "precipitation_unit": "mm",
+    "attribution": "Weather forecast from met.no, delivered by the Norwegian Meteorological Institute.",
+    "friendly_name": "Forecast Maison",
+    "supported_features": 3
+  },
+  "last_changed": "2026-01-20T06:00:00.000000+00:00",
+  "last_reported": "2026-01-20T06:00:00.000000+00:00",
+  "last_updated": "2026-01-20T06:00:00.000000+00:00",
+  "context": {
+    "id": "01JZF1X8AFT2KLM3NPQ9RSDGW",
+    "parent_id": null,
+    "user_id": null
+  }
+}

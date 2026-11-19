@@ -1,16 +1,17 @@
-"""MCP server surface (issue #12, ADR 0004): five tools, streamable HTTP.
+"""MCP server surface (issues #12 and #14, ADR 0004): six tools, streamable HTTP.
 
-Locked verdict (grilling 2026-11-18, traced on the issue):
+Locked verdicts (grillings 2026-11-18 and 2026-11-19, traced on the issues):
 
 - Mounted on the same FastAPI app (one container, ADR 0003) at ``POST
   /mcp``, behind the same ``API_BEARER_TOKEN`` - zero new secret (decision
   of Arnaud; the token lives in the Hermes IHM config, Arnaud's gesture).
-- Five tools, read + declare only, no HA write ever:
-  ``get_states`` (mirror of GET /states), ``get_alerts`` (consultation of
-  plants out of zone; the PUSHED alerts stay M2b, #14), ``get_advice``
-  (mirror of GET /advice), ``declare_care`` (same store + canonical
-  resolution as POST /declarations), ``get_history`` (last 20 + latest
-  per type).
+- Six tools over the same stores/rules: ``get_states`` (mirror of GET
+  /states), ``get_alerts`` (consultation of plants out of zone, no side
+  effect), ``get_advice`` (mirror of GET /advice), ``declare_care`` (same
+  store + canonical resolution as POST /declarations), ``get_history``
+  (last 20 + latest per type), and ``get_pending_alerts`` (#14: the PUSHED
+  side - returns the Sollicitations due now and journals them, which
+  starts the silence windows; the hourly Hermes job is its caller).
 - Tool descriptions carry the canonical plant names and the five care
   types, generated from the inventory at startup - that is what guides
   the Hermes LLM toward exact names instead of "le pothos".
@@ -22,6 +23,7 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
 """
 
 import hmac
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from mcp.server.fastmcp import FastMCP
@@ -110,7 +112,7 @@ def alerts_payload(store, inventory, thresholds) -> dict:
         )
     return {
         "plantes": plantes,
-        "note": "consultation ; les alertes poussées arrivent en M2b (#14)",
+        "note": "consultation ; les alertes poussées passent par get_pending_alerts (#14)",
     }
 
 
@@ -171,8 +173,9 @@ def mount_mcp(app: FastAPI) -> None:
     @mcp.tool(
         description=(
             "Plantes hors zone (au moins un État actif : air sec, air"
-            " humide, froid, chaud), avec leurs ids d'État. Lecture seule -"
-            " les alertes poussées arrivent en M2b."
+            " humide, froid, chaud), avec leurs ids d'État. Consultation"
+            " pure, sans effet de bord - les alertes poussées passent par"
+            " get_pending_alerts."
         )
     )
     def get_alerts() -> dict:
@@ -181,6 +184,35 @@ def mount_mcp(app: FastAPI) -> None:
         if store is None or thresholds is None or inventory is None:
             return {"erreur": "surfaces non chargées"}
         return alerts_payload(store, inventory, thresholds)
+
+    @mcp.tool(
+        description=(
+            "Sollicitations à pousser maintenant (polling horaire M2b,"
+            " verdict #14) : plantes hors zone, entretiens en retard,"
+            " consignes météo. EFFET DE BORD : chaque appel journalise"
+            " l'envoi dans sollicitations_log et démarre la fenêtre de"
+            " silence anti-spam - réservé au job de polling ; pour une"
+            " consultation sans effet de bord, utiliser get_alerts."
+            " Relaye chaque Sollicitation telle quelle : un message par"
+            " Sollicitation, jamais fusionnées ni résumées."
+        )
+    )
+    def get_pending_alerts() -> dict:
+        store = app.state.snapshot_store
+        thresholds = app.state.thresholds
+        calendar = app.state.calendar
+        if (
+            store is None
+            or thresholds is None
+            or inventory is None
+            or calendar is None
+        ):
+            return {"erreur": "surfaces non chargées"}
+        from agentjardinier.alerts import pending_payload
+
+        return pending_payload(
+            inventory, thresholds, calendar, store, datetime.now(UTC)
+        )
 
     @mcp.tool(
         description=(
