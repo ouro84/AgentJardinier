@@ -183,10 +183,12 @@ def test_type_is_free_in_schema(harness):
 
 def test_no_deletion_route_exists(harness):
     _store, client = harness
-    # No DELETE route exists: unknown sub-path -> 404, known path with an
-    # undeclared method -> 405.
+    # No DELETE route exists (PRD F3: history is a truth). Since the MCP
+    # catch-all transport (#12) was mounted last, unmatched method/path
+    # combinations land there and answer 404 - the absence of a deletion
+    # route holds, and is proven even more directly than by a 405.
     assert client.delete("/declarations/1", headers=HEADERS).status_code == 404
-    assert client.delete("/declarations", headers=HEADERS).status_code == 405
+    assert client.delete("/declarations", headers=HEADERS).status_code == 404
 
 
 # --- canonical resolution (issue #9) -----------------------------------------
