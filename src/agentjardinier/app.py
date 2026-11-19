@@ -13,7 +13,7 @@
 import asyncio
 import hmac
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -117,11 +117,19 @@ def create_app(
             task = asyncio.create_task(
                 app.state.polling_loop.run_forever(app.state.poll_interval_seconds)
             )
-        yield
-        if task is not None:
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
+        # The MCP transport (#12) needs its session manager running for the
+        # lifetime of the app; mounted surfaces keep their own lifecycles.
+        session_manager = getattr(app.state, "mcp_session_manager", None)
+        async with AsyncExitStack() as stack:
+            if session_manager is not None:
+                await stack.enter_async_context(session_manager.run())
+            try:
+                yield
+            finally:
+                if task is not None:
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
 
     app = FastAPI(title="AgentJardinier", version=__version__, lifespan=lifespan)
     app.state.settings = settings
@@ -228,6 +236,14 @@ def create_app(
             raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL) from exc
         except LlmError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    # The MCP surface (#12): five tools over the same stores/rules, mounted
+    # LAST at "/" so FastAPI routes match first and the exact POST /mcp
+    # lands on the transport with no redirect. Function-local import (this
+    # module defines the payload helpers it reuses - no import cycle).
+    from agentjardinier.mcp_server import mount_mcp
+
+    mount_mcp(app)
 
     return app
 
