@@ -1,8 +1,9 @@
-# Hermes — toolset jardinier à la demande (guide ops)
+# Hermes — toolset jardinier (guide ops)
 
 Ce guide branche le toolset MCP d'AgentJardinier sur Hermes (ADR 0004) : consultation
-(« ça va, les plantes ? ») et Déclarations (« j'ai arrosé le Grand Pothos ») depuis
-WhatsApp/Telegram. Il est **exécuté par Arnaud** — les agents préparent, l'humain exécute.
+(« ça va, les plantes ? »), Déclarations (« j'ai arrosé le Grand Pothos ») et, depuis
+M2b, les jobs planifiés que Hermes exécute (polling horaire des alertes, récap hebdo).
+Il est **exécuté par Arnaud** — les agents préparent, l'humain exécute.
 Règle de secret : le `API_BEARER_TOKEN` vit dans le `.env` du host (600) ; il se copie
 directement dans la config Hermes, **jamais par la conversation ni par un fichier versionné**.
 
@@ -36,8 +37,9 @@ mcp_servers:
     enabled: true
 ```
 
-Les 5 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
-`get_alerts`. Leurs descriptions portent les **noms canoniques des plantes** (l'Inventaire les
+Les 7 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
+`get_alerts` (M2a), puis `get_pending_alerts` et `get_recap` (M2b, jobs — voir § 5).
+Leurs descriptions portent les **noms canoniques des plantes** (l'Inventaire les
 injecte au démarrage) — c'est ce qui guide Hermes vers « Grand Pothos » plutôt que « le pothos ».
 
 ## 3. Bloc d'instructions Hermes (AGENTS.md)
@@ -53,6 +55,9 @@ Tu es le relais du jardinier d'Arnaud via le toolset MCP `agentjardinier` :
 - Déclarations : utilise `declare_care` avec le NOM CANONIQUE exact de la plante
   (les noms valides sont dans la description de l'outil) ; type parmi
   arrosage, rempotage, taille, bouturage, engrais.
+- Sollicitations poussées (jobs `get_pending_alerts`, `get_recap`) : relaye
+  chacune TELLE QUELLE, un message par Sollicitation, jamais fusionnées
+  ni résumées.
 - N'invente jamais une donnée plante : si un outil répond une erreur, cite-la telle quelle.
 - Historique : `get_history` ; états : `get_states` ; plantes hors zone : `get_alerts`.
 ```
@@ -73,7 +78,51 @@ Sur **Telegram** (canal acté) :
 
 **Le jalon M2a se ferme sur ce constat, pas sur le code** (règle M1).
 
-## 5. Troubleshooting
+## 5. Jobs Hermes (M2b : polling horaire + récap hebdo)
+
+ADR 0004 : Hermes possède l'horloge. Les deux jobs se créent dans l'IHM Hermes
+(**geste d'Arnaud**), sur le modèle du brief matinal. Prérequis : `/health` répond
+`"calendar":"loaded"` et les 7 tools apparaissent dans le toolset (un redéploiement
+suffit : Hermes redécouvre les tools au list).
+
+Job 1 — polling des alertes :
+
+| Champ | Valeur |
+|---|---|
+| Tâche | appeler le tool `get_pending_alerts`, puis relayer chaque Sollicitation reçue telle quelle, un message par Sollicitation (jamais fusionnées ni résumées) |
+| Cadence | toutes les heures (l'heure pleine suffit) |
+
+Chaque appel journalise les envois et démarre les fenêtres de silence — ne pas
+l'appeler à la main pour « voir les alertes » (pour ça : `get_alerts`).
+
+Job 2 — récap hebdomadaire :
+
+| Champ | Valeur |
+|---|---|
+| Tâche | appeler le tool `get_recap`, puis relayer le texte du récap tel quel |
+| Cadence | hebdomadaire, dimanche 19h00 (Europe/Paris) |
+| Timeout | **≥ 400 s** (l'appel inclut un Conseil => la cascade LLM peut durer quelques minutes) |
+
+### Protocole de vérification (après configuration)
+
+1. `curl http://localhost:8125/health` => `"calendar":"loaded"`.
+2. Le job horaire tourne : une première salve de Sollicitations arrive dans Telegram
+   — attendue au déploiement (guidance de saison incluse : chaque clé ne repart
+   qu'une fois par an, les suivantes se calment).
+3. Dimanche 19h : le récap arrive, il se termine par « Action de la semaine ».
+4. Constat SSH : `sollicitations_log` contient une ligne par Sollicitation poussée
+   (clé de dédoublonnage + horodatage) — matière du verdict M2b.
+
+### Troubleshooting jobs
+
+| Symptôme | Première vérification | Suite |
+|---|---|---|
+| Job silencieux | le container Hermes tourne ? | les 7 tools apparaissent dans le toolset ? `/health` d'abord |
+| Récap sans « Conseil de la semaine » | logs du container (cascade LLM) | quotas free tier — le récap reste actionnable sans Conseil (S3 ne compte pas cette semaine-là) |
+| Sollicitations répétées | `sollicitations_log` (clé + dernier envoi) | la fenêtre de silence doit tenir — sinon redéployer et ouvrir une issue |
+| Récap > 6 min sans réponse | timeout du job < 400 s dans l'IHM | remonter le timeout, relancer le job |
+
+## 6. Troubleshooting
 
 | Symptôme | Première vérification | Suite |
 |---|---|---|
@@ -83,7 +132,7 @@ Sur **Telegram** (canal acté) :
 | Conseil en erreur « cascade LLM épuisée » | logs du container (log différencié config/quota/transitoire) | clés LLM valides ? quotas free tier ? la chaîne 5 maillons a tout refusé |
 | Réponse lente (> 1 min) | normal : cascade LLM sur free tiers | timeout Hermes ≥ 400 s |
 
-## 6. Repli : serveur stdio (si l'IHM changeait)
+## 7. Repli : serveur stdio (si l'IHM changeait)
 
 Le precedent Chronodrive (`stdio no-build`) reste le repli documenté : un proxy mince (un
 fichier Python lancé par Hermes en `command:`/`args:`, protocole stdio vers Hermes, appels HTTP
