@@ -149,11 +149,14 @@ def _etat_texte(
     return f"{plant.nom} : " + " ; ".join(parts) + "."
 
 
-def _etat_sollicitations(
+def etat_sollicitations(
     inventory: Inventory,
     thresholds: Thresholds,
-    latest: dict[str, tuple[str, str, dict[str, Any]]],
+    latest: dict[str, tuple[str, str, dict[str, Any]]] | None,
 ) -> list[Sollicitation]:
+    """Out-of-zone plants as ready-to-relay pushes (recap reuses it)."""
+    if not latest:
+        return []
     out: list[Sollicitation] = []
     for plant in inventory.plants:
         row = latest.get(plant.piece)
@@ -185,7 +188,8 @@ def _etat_sollicitations(
     return out
 
 
-def _retard_texte(retard: Retard) -> str:
+def retard_texte(retard: Retard) -> str:
+    """One overdue care as a ready-to-relay French line (recap reuses it)."""
     if retard.type_ == ARROSAGE:
         return (
             f"{retard.plant.nom} : arrosage en retard ({retard.jours} jours depuis"
@@ -216,7 +220,7 @@ def _retard_sollicitations(
                     type_="retard",
                     plante=plant.nom,
                     cle=f"retard:{plant.id}:{retard.type_}",
-                    texte=_retard_texte(retard),
+                    texte=retard_texte(retard),
                 )
             )
     return out
@@ -351,7 +355,7 @@ def _saison_guidance(
     )
 
 
-def _guidance_sollicitations(
+def guidance_sollicitations(
     inventory: Inventory, calendar: Calendar, now: datetime
 ) -> list[Sollicitation]:
     """Open windows x the CURRENT inventory, one Sollicitation per key.
@@ -403,12 +407,12 @@ def pending_sollicitations(
     latest = store.latest_per_entity()
     if not latest:
         return []
-    out = _etat_sollicitations(inventory, thresholds, latest)
+    out = etat_sollicitations(inventory, thresholds, latest)
     out += _retard_sollicitations(inventory, calendar, store, now)
     meteo = _meteo_sollicitation(inventory, thresholds, latest)
     if meteo is not None:
         out.append(meteo)
-    out += _guidance_sollicitations(inventory, calendar, now)
+    out += guidance_sollicitations(inventory, calendar, now)
     return out
 
 

@@ -1,4 +1,4 @@
-"""MCP surface: six tools over the same stores/rules (issues #12 and #14).
+"""MCP surface: seven tools over the same stores/rules (issues #12, #14, #25).
 
 Zero network: the streamable-HTTP transport runs in-process through
 TestClient (stateless JSON mode, lifespan entered), the LLM is
@@ -166,7 +166,7 @@ def test_requires_bearer(harness):
     assert response.status_code == 401
 
 
-def test_six_tools_with_inventory_driven_descriptions(harness):
+def test_seven_tools_with_inventory_driven_descriptions(harness):
     _store, _spy, client = harness
     response = _rpc_post(client, "tools/list")
     assert response.status_code == 200
@@ -179,6 +179,7 @@ def test_six_tools_with_inventory_driven_descriptions(harness):
         "get_advice",
         "declare_care",
         "get_history",
+        "get_recap",
     }
     by_name = {tool["name"]: tool for tool in tools}
     # Descriptions guide the Hermes LLM toward canonical plant names.
@@ -188,6 +189,8 @@ def test_six_tools_with_inventory_driven_descriptions(harness):
     # The trigger tool documents its side effect (verdict #14).
     assert "EFFET DE BORD" in by_name["get_pending_alerts"]["description"]
     assert "get_alerts" in by_name["get_pending_alerts"]["description"]
+    # The recap tool states its LLM latency for the job timeout (#25).
+    assert "400 s" in by_name["get_recap"]["description"]
 
 
 def test_get_states_mirrors_the_http_surface(harness):
@@ -274,3 +277,15 @@ def test_get_advice_unknown_plant_is_an_explicit_error(harness):
     _store, _spy, client = harness
     payload = _call(client, "get_advice", {"plante": "ficus_imaginaire"})
     assert "hors Inventaire" in payload["erreur"]
+
+
+def test_get_recap_returns_the_weekly_text(harness):
+    store, spy, client = harness
+    payload = _call(client, "get_recap")
+    assert payload["texte"].startswith("Récap hebdo des plantes du ")
+    assert payload["conseil_inclus"] is True
+    assert spy.calls == 1  # the recap's own conseil call (verdict #25)
+    assert "relaye le texte du récap tel quel" in payload["note"]
+    assert store.last_sollicitation_by_key(
+        f"recap:{datetime.now(UTC).date().isoformat()}"
+    ) is not None
