@@ -21,7 +21,13 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, SecretStr, field_validator
 
 from agentjardinier import __version__
+from agentjardinier.advice import (
+    AdviceNoSnapshots,
+    AdviceUnknownPlant,
+    generate_advice,
+)
 from agentjardinier.inventory import Inventory
+from agentjardinier.llm import LlmError
 from agentjardinier.polling import PollingLoop
 from agentjardinier.rules import (
     STATE_LABELS,
@@ -153,22 +159,10 @@ def create_app(
         thresholds = app.state.thresholds
         if store is None or thresholds is None:
             raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL)
-        latest = store.latest_per_entity()
-        if not latest:
+        payload = states_payload(store, thresholds)
+        if payload is None:
             raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL)
-
-        rooms = []
-        for source in SOURCES:
-            if source.kind != "climate":
-                continue
-            rooms.append(
-                _room_payload(source.entity_id, source.label, latest, thresholds)
-            )
-        return {
-            "generated_at": datetime.now(UTC).isoformat(),
-            "rooms": rooms,
-            "weather": _weather_payload(latest),
-        }
+        return payload
 
     @app.post(
         "/declarations",
@@ -183,35 +177,116 @@ def create_app(
     )
     def create_declaration(payload: DeclarationInput) -> dict[str, object]:
         store = app.state.snapshot_store
-        if store is None:
+        try:
+            return register_declaration(
+                store,
+                app.state.inventory,
+                payload.plante,
+                payload.type,
+                payload.date,
+                payload.note,
+            )
+        except ValueError as exc:
             raise HTTPException(
                 status_code=503, detail="No persistence available yet."
-            )
-        # Canonical resolution (issue #9): an exact case-insensitive match on
-        # the inventory 'nom' canonicalizes the label; anything else is stored
-        # as declared - the label stays a free-form truth (PRD F3, no FK).
+            ) from exc
+
+    @app.get(
+        "/advice",
+        dependencies=[Depends(guard)],
+        description=(
+            "Le Conseil (glossaire) : États par plante + Inventaire + dernière"
+            " Déclaration par type + météo + date, formulés par le LLM (ADR"
+            " 0002, borné à la formulation). Paramètre plante optionnel"
+            " (nom/id d'Inventaire). Chaque Conseil généré est stocké"
+            " (advice_log), jamais supprimé."
+        ),
+    )
+    def advice(plante: str | None = None) -> dict[str, object]:
+        store = app.state.snapshot_store
         inventory: Inventory | None = app.state.inventory
-        declared = (
-            inventory.resolve_nom(payload.plante)
-            if inventory is not None
-            else payload.plante
-        )
-        declared_at = payload.date or datetime.now(UTC).isoformat()
-        declaration_id = store.create_declaration(
-            plante=declared,
-            type_=payload.type,
-            date_declaree=declared_at,
-            note=payload.note,
-        )
-        return {
-            "id": declaration_id,
-            "plante": declared,
-            "type": payload.type,
-            "date_declaree": declared_at,
-            "note": payload.note,
-        }
+        thresholds = app.state.thresholds
+        if store is None or thresholds is None or inventory is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Advice surface unavailable until inventory, thresholds"
+                    " and store are loaded."
+                ),
+            )
+        try:
+            return generate_advice(
+                settings=app.state.settings,
+                inventory=inventory,
+                store=store,
+                thresholds=thresholds,
+                plant_id=plante,
+            )
+        except AdviceUnknownPlant as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except AdviceNoSnapshots as exc:
+            raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL) from exc
+        except LlmError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return app
+
+
+def states_payload(store: Any, thresholds: Thresholds) -> dict[str, object] | None:
+    """The /states body (issue #4 arbitrage 5), shared by HTTP and MCP (#12).
+
+    ``None`` means no snapshot exists yet: the polling loop has not run.
+    """
+    latest = store.latest_per_entity()
+    if not latest:
+        return None
+    rooms = []
+    for source in SOURCES:
+        if source.kind != "climate":
+            continue
+        rooms.append(_room_payload(source.entity_id, source.label, latest, thresholds))
+    return {
+        "generated_at": datetime.now(UTC).isoformat(),
+        "rooms": rooms,
+        "weather": _weather_payload(latest),
+    }
+
+
+def register_declaration(
+    store: Any,
+    inventory: Inventory | None,
+    plante: str,
+    declaration_type: str,
+    date: str | None = None,
+    note: str | None = None,
+) -> dict[str, object]:
+    """Validate, canonicalize and persist one Declaration (issue #8, #9).
+
+    Shared by ``POST /declarations`` and the MCP tool ``declare_care``: one
+    store, one canonicalization policy, no duplication.
+    """
+    if store is None:
+        raise ValueError("No persistence available yet.")
+    payload = DeclarationInput(plante=plante, type=declaration_type, date=date, note=note)
+    inventory_resolved = (
+        inventory.resolve_nom(payload.plante)
+        if inventory is not None
+        else payload.plante
+    )
+    declared_at = payload.date or datetime.now(UTC).isoformat()
+    declaration_id = store.create_declaration(
+        plante=inventory_resolved,
+        type_=payload.type,
+        date_declaree=declared_at,
+        note=payload.note,
+    )
+    return {
+        "id": declaration_id,
+        "plante": inventory_resolved,
+        "type": payload.type,
+        "date_declaree": declared_at,
+        "note": payload.note,
+    }
 
 
 def _room_payload(
