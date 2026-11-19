@@ -56,6 +56,20 @@ class Window:
 
 
 @dataclass(frozen=True)
+class Note:
+    """One species' punctual guidance: a window + the ready-to-relay text.
+
+    The text lives in the data (French, sourced from the knowledge doc) -
+    the guidance rule never composes prose, it picks the sourced sentence.
+    """
+
+    espece: str
+    fenetre: tuple[int, ...]
+    texte: str
+    fragile: bool = False
+
+
+@dataclass(frozen=True)
 class Calendar:
     """The loaded calendar with the lookups the rules and alerts consume."""
 
@@ -64,6 +78,7 @@ class Calendar:
     engrais_fenetre: tuple[int, ...]
     engrais_frequence_jours: dict[str, int]
     arrosage_frequence_jours: dict[str, dict[str, int]]  # saison -> group -> days
+    notes: dict[str, Note]
 
     def saison_for(self, month: int) -> str:
         for saison in _SAISONS:
@@ -146,8 +161,29 @@ def _window(action: str, value: Any) -> Window:
     )
 
 
+def _note(espece: str, value: Any) -> Note:
+    context = f"notes[{espece}]"
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be a mapping")
+    unknown = set(value) - {"fenetre", "texte", "fragile"}
+    if unknown:
+        raise ValueError(f"{context}: unknown keys {sorted(unknown)}")
+    fragile = value.get("fragile", False)
+    if not isinstance(fragile, bool):
+        raise ValueError(f"{context}.fragile must be a boolean")
+    texte = value.get("texte")
+    if not isinstance(texte, str) or not texte.strip():
+        raise ValueError(f"{context}.texte must be a non-empty string")
+    return Note(
+        espece=espece,
+        fenetre=_months(value.get("fenetre"), f"{context}.fenetre"),
+        texte=texte.strip(),
+        fragile=fragile,
+    )
+
+
 def _calendar(raw: dict[str, Any]) -> Calendar:
-    unknown = set(raw) - {"saisons", "fenetres", "engrais", "arrosage"}
+    unknown = set(raw) - {"saisons", "fenetres", "engrais", "arrosage", "notes"}
     if unknown:
         raise ValueError(f"unknown top-level keys {sorted(unknown)}")
 
@@ -219,6 +255,11 @@ def _calendar(raw: dict[str, Any]) -> Calendar:
         for saison in _FREQUENCE_SAISONS
     }
 
+    notes_raw = raw.get("notes") or {}
+    if not isinstance(notes_raw, dict):
+        raise ValueError("'notes' must be a mapping of species to note")
+    notes = {espece: _note(espece, value) for espece, value in notes_raw.items()}
+
     return Calendar(
         saisons=saisons,
         fenetres=fenetres,
@@ -227,6 +268,7 @@ def _calendar(raw: dict[str, Any]) -> Calendar:
             engrais_raw.get("frequence_jours"), "engrais.frequence_jours"
         ),
         arrosage_frequence_jours=arrosage_frequencies,
+        notes=notes,
     )
 
 

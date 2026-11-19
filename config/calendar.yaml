@@ -91,3 +91,16 @@ arrosage:
       E: 10                        # réduit (÷2)
   # La saison transition (octobre) applique le rythme repos : la diminution
   # commence en octobre (§ 2) — résolu dans le loader, pas dans les données.
+
+notes:
+  # Guidance ponctuelle par espèce (verdict #26 : exceptions par espèce
+  # documentées) — fenêtre en mois + texte prêt à relayer. La .md reste la
+  # source première : chaque note cite sa fiche § 1.2 ; une espèce non
+  # documentée est refusée par le test de couverture (protocole verdict #26).
+  Kalanchoe blossfeldiana:
+    fenetre: [11, 12, 1]           # ≥ 6 semaines en automne-hiver (NC, fiche § 1.2)
+    fragile: true                  # calendrier photopériodique, à observer
+    texte: >-
+      floraison pilotée par la photopériode (14 h d'obscurité par jour,
+      au moins 6 semaines) => pas de lumière artificielle la nuit pendant
+      cette fenêtre

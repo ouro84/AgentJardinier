@@ -212,19 +212,25 @@ def test_get_pending_alerts_records_and_silences(harness):
     payload = _call(client, "get_pending_alerts")
     # Salon 35 % HR: the pothos is dry. Its arrosage is 14 days old - the
     # exact repos frequency of group A: no retard. Weather 12.3 °C: no
-    # consigne. The kalanchoe has no declaration: demande for the recap
-    # only, never a push (#14/#25).
-    assert [s["type"] for s in payload["sollicitations"]] == ["alerte_etat"]
+    # consigne. November guidance: repos season (both plants), the pothos
+    # all-year bouturage window, the kalanchoe photoperiod note (#26).
+    assert [s["type"] for s in payload["sollicitations"]] == [
+        "alerte_etat",
+        "guidance",
+        "guidance",
+        "guidance",
+        "guidance",
+    ]
     assert payload["sollicitations"][0]["plante"] == "Grand Pothos"
     assert "un message par Sollicitation" in payload["note"]
-    # Second call: the silence window started at the first push.
+    # Second call: silences run and the guidance keys are "already told".
     second = _call(client, "get_pending_alerts")
     assert second["sollicitations"] == []
     with store._engine.connect() as connection:
-        rows = connection.execute(
-            text("SELECT type, plante, cle FROM sollicitations_log")
-        ).fetchall()
-    assert rows == [("alerte_etat", "Grand Pothos", "alerte_etat:grand_pothos")]
+        count = connection.execute(
+            text("SELECT COUNT(*) FROM sollicitations_log")
+        ).scalar_one()
+    assert count == 5
 
 
 def test_declare_care_persists_canonically(harness):

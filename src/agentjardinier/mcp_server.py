@@ -188,13 +188,13 @@ def mount_mcp(app: FastAPI) -> None:
     @mcp.tool(
         description=(
             "Sollicitations à pousser maintenant (polling horaire M2b,"
-            " verdict #14) : plantes hors zone, entretiens en retard,"
-            " consignes météo. EFFET DE BORD : chaque appel journalise"
-            " l'envoi dans sollicitations_log et démarre la fenêtre de"
-            " silence anti-spam - réservé au job de polling ; pour une"
-            " consultation sans effet de bord, utiliser get_alerts."
-            " Relaye chaque Sollicitation telle quelle : un message par"
-            " Sollicitation, jamais fusionnées ni résumées."
+            " verdicts #14/#26) : plantes hors zone, entretiens en retard,"
+            " consignes météo, guidance saisonnière. EFFET DE BORD : chaque"
+            " appel journalise l'envoi dans sollicitations_log et démarre la"
+            " fenêtre de silence anti-spam - réservé au job de polling ;"
+            " pour une consultation sans effet de bord, utiliser"
+            " get_alerts. Relaye chaque Sollicitation telle quelle : un"
+            " message par Sollicitation, jamais fusionnées ni résumées."
         )
     )
     def get_pending_alerts() -> dict:

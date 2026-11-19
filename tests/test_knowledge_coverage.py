@@ -76,3 +76,8 @@ def test_calendar_window_exceptions_are_documented_species():
                 f"{espece} cited in calendar.yaml is not documented in the"
                 " knowledge doc (enrich the doc or drop the exception)"
             )
+    for espece in calendar.notes:
+        assert f"*{espece}*" in KNOWLEDGE_TEXT, (
+            f"{espece} cited in calendar.yaml notes is not documented in the"
+            " knowledge doc (enrich the doc or drop the note)"
+        )
