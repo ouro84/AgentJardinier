@@ -36,6 +36,7 @@ def test_health_is_open_and_healthy(client):
     assert body["database"] == "unknown"
     assert body["thresholds"] == "unknown"
     assert body["inventory"] == "unknown"
+    assert body["calendar"] == "unknown"
 
 
 def test_health_never_leaks_secrets(client):

@@ -59,3 +59,20 @@ def test_partial_species_names_do_not_count_as_documented():
     # The signal is the exact italic latin name, not a substring.
     gaps = coverage_gaps([_plant(espece="Epipremnum aureum varius")], KNOWLEDGE_TEXT)
     assert len(gaps) == 1
+
+
+def test_calendar_window_exceptions_are_documented_species():
+    """The calendar cites only species the knowledge doc actually describes.
+
+    The .md is the primary source (verdict #26): an exception naming an
+    undocumented species would be an invented value, repo-law violation.
+    """
+    from agentjardinier.calendar import load_calendar
+
+    calendar = load_calendar(REPO_ROOT / "config" / "calendar.yaml")
+    for window in calendar.fenetres.values():
+        for espece in window.exceptions:
+            assert f"*{espece}*" in KNOWLEDGE_TEXT, (
+                f"{espece} cited in calendar.yaml is not documented in the"
+                " knowledge doc (enrich the doc or drop the exception)"
+            )

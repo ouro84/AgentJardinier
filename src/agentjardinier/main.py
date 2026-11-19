@@ -16,6 +16,7 @@ from agentjardinier.thresholds import load_thresholds
 DATABASE_PATH = Path("data/agentjardinier.db")  # compose mounts ./data at /app/data
 THRESHOLDS_PATH = Path("config/thresholds.yaml")  # compose mounts ./config read-only
 INVENTORY_PATH = Path("config/inventory.yaml")  # same read-only mount (issue #9)
+CALENDAR_PATH = Path("config/calendar.yaml")  # same read-only mount (issue #26)
 
 
 def main() -> None:
@@ -43,6 +44,11 @@ def main() -> None:
     inventory = load_inventory(INVENTORY_PATH)
     runtime.inventory = "loaded"
 
+    # The calendar is data (issue #26, verdict 2026-11-19): same read-once,
+    # fail-fast pattern; a revision applies on docker restart.
+    calendar = load_calendar(CALENDAR_PATH)
+    runtime.calendar = "loaded"
+
     client = HaClient(settings.ha_base_url, settings.ha_token)
     polling_loop = PollingLoop(
         client=client,
@@ -51,7 +57,7 @@ def main() -> None:
         retention_days=settings.retention_days,
     )
     uvicorn.run(
-        create_app(settings, runtime, polling_loop, store, thresholds, inventory),
+        create_app(settings, runtime, polling_loop, store, thresholds, inventory, calendar),
         host="0.0.0.0",
         port=8000,
     )

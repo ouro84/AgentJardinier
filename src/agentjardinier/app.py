@@ -26,6 +26,7 @@ from agentjardinier.advice import (
     AdviceUnknownPlant,
     generate_advice,
 )
+from agentjardinier.calendar import Calendar
 from agentjardinier.inventory import Inventory
 from agentjardinier.llm import LlmError
 from agentjardinier.polling import PollingLoop
@@ -106,6 +107,7 @@ def create_app(
     snapshot_store: Any | None = None,
     thresholds: Thresholds | None = None,
     inventory: Inventory | None = None,
+    calendar: Calendar | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
@@ -139,6 +141,7 @@ def create_app(
     app.state.snapshot_store = snapshot_store
     app.state.thresholds = thresholds
     app.state.inventory = inventory
+    app.state.calendar = calendar
 
     @app.get("/health")
     def health() -> dict[str, object]:
@@ -158,6 +161,10 @@ def create_app(
             # actually holds, falling back to the runtime's boot value.
             "inventory": (
                 "loaded" if app.state.inventory is not None else runtime.inventory
+            ),
+            # Loaded calendar indicator (issue #26), same convention.
+            "calendar": (
+                "loaded" if app.state.calendar is not None else runtime.calendar
             ),
         }
 

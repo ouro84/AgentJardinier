@@ -1,0 +1,30 @@
+{
+  "entity_id": "weather.forecast_maison",
+  "state": "sunny",
+  "attributes": {
+    "temperature": 34.1,
+    "dew_point": 18.2,
+    "temperature_unit": "°C",
+    "humidity": 42,
+    "cloud_coverage": 10.0,
+    "uv_index": 8.5,
+    "pressure": 1014.8,
+    "pressure_unit": "hPa",
+    "wind_bearing": 180.0,
+    "wind_speed": 6.5,
+    "wind_speed_unit": "km/h",
+    "visibility_unit": "km",
+    "precipitation_unit": "mm",
+    "attribution": "Weather forecast from met.no, delivered by the Norwegian Meteorological Institute.",
+    "friendly_name": "Forecast Maison",
+    "supported_features": 3
+  },
+  "last_changed": "2026-07-22T15:00:00.000000+00:00",
+  "last_reported": "2026-07-22T15:00:00.000000+00:00",
+  "last_updated": "2026-07-22T15:00:00.000000+00:00",
+  "context": {
+    "id": "01JZF1X8BW9CDRT4UVX2YLMNP",
+    "parent_id": null,
+    "user_id": null
+  }
+}

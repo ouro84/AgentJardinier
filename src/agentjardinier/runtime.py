@@ -26,6 +26,7 @@ class RuntimeStatus:
         self.database: str = "unknown"
         self.thresholds: str = "unknown"
         self.inventory: str = "unknown"
+        self.calendar: str = "unknown"
 
     def record_cycle(self, state: CycleState, at: datetime | None = None) -> None:
         self.last_cycle_state = state

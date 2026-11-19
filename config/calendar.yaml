@@ -1,0 +1,93 @@
+# Calendrier saisonnier et fréquences d'entretien — AgentJardinier (M2b, #26)
+# Verdicts arbitrage (grilling du 2026-11-19, commentaires d'issue #26) :
+#
+# - Emplacement : même pattern que thresholds.yaml / inventory.yaml (git
+#   canonique, copie du host montée read-only, loader strict au boot,
+#   docker restart pour appliquer une révision).
+# - docs/knowledge/entretien-plantes-interieures.md reste la source première :
+#   ce fichier en est l'extraction typée, chaque bloc cite sa section (§ N).
+#   Le parsing du .md est refusé (verdict #26).
+# - Zones fragiles (§ 3.2.3 : « le signal prime ») : fragile: true sur les
+#   fréquences — ordres de grandeur à confronter aux Déclarations réelles ;
+#   le wording des Sollicitations porte la consigne signal (verdict #26).
+# - Les fréquences vivent par GROUPE (§ 3), les fenêtres par ACTION (§ 2),
+#   exceptions par espèce uniquement là où le doc l'énonce (fiches § 1.2).
+# - Pas de récurrences en M2b (rempotage « tous les 2-3 ans », orchidée
+#   « après floraison » — pas de type « floraison » dans les Déclarations) :
+#   les actions ponctuelles s'expriment par fenêtres ; le retard se calcule
+#   sur arrosage (toute saison) et engrais (fenêtre ouverte seulement).
+
+saisons:
+  # source: § 2 (arrosage) — la saison pilote les fréquences et, en #26,
+  # la guidance (une entrée en saison est une fenêtre guidable).
+  croissance: [4, 5, 6, 7, 8, 9]   # avril-septembre
+  transition: [10]                  # octobre : la diminution commence
+  repos: [11, 12, 1, 2, 3]          # novembre-mars
+
+fenetres:
+  # source: § 2 (calendrier consolidé) + fiches § 1.2 pour les exceptions.
+  # Mois 1-12. Une espèce absente des exceptions suit le défaut.
+  rempotage:
+    defaut: [3, 4, 5]              # mars-mai, pic mars-avril (§ 2)
+    exceptions:
+      # « repot overcrowded plants at any season » (Clemson HGIC 1509)
+      Philodendron hederaceum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    # Phalaenopsis : « tous les ~2 ans, après floraison » — récurrence non
+    # encodée en M2b (verdict #26) ; le défaut s'applique, nudge à relativiser.
+  taille:
+    defaut: [3, 4]                 # mars-avril, démarrage de croissance (§ 2)
+    exceptions:
+      Hedera helix: [4]            # « trim back any excess growth in mid-spring » (RHS)
+    # La taille légère d'entretien reste possible toute l'année (§ 2) :
+    # la fenêtre porte la taille structurante, pas l'entretien courant.
+  bouturage:
+    defaut: [4, 5, 6]              # avril-juin, boutures herbacées (§ 2)
+    fragile: true                  # § 3.2.6 : consensus de rendement, pas une
+                                   # contrainte physiologique stricte
+    exceptions:
+      # « possible toute l'année », meilleur rendement avril-juin
+      # (Clemson HGIC 1509 pour philodendron ; NC pour pothos)
+      Epipremnum aureum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      Philodendron hederaceum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      # Rejets enracinés dans l'eau ou la terre toute l'année (NC)
+      Chlorophytum comosum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      # Boutures semi-aoûtées de pousses grimpantes, fin d'été (RHS)
+      Hedera helix: [8, 9]
+
+engrais:
+  # source: § 2 (avril-septembre, arrêt en octobre ; « jamais d'engrais
+  # pendant le repos hivernal », Clemson HGIC 1450) + synthèse par groupe
+  # de la colonne fertilisation § 1.1 (divergence ZZ tranchée § 1.3 :
+  # suivre NC, la famille C reçoit peu ou pas d'engrais).
+  fenetre: [4, 5, 6, 7, 8, 9]
+  fragile: true                    # ordres de grandeur, à affiner par observation
+  # Jours entre deux apports, par groupe (croissance).
+  frequence_jours:
+    A: 30                          # mensuel dilué (§ 1.1)
+    B: 30                          # mensuel dilué (§ 1.1)
+    C: 150                         # 1-2×/an (§ 1.3) ≈ une fois par fenêtre
+    D: 15                          # orchidée : dilué régulier en croissance (RHS/NC)
+    E: 30                          # léger avril-août (§ 1.1)
+
+arrosage:
+  # Pas de fenêtre : deux rythmes par groupe (source: § 3 + colonnes
+  # freq_croissance/freq_repos § 1.1 ; règle ÷2 en repos, Rustica § 2).
+  # Exception au ÷2 : groupe B « jamais totalement sec » (§ 2) — rythme
+  # repos ramené à ~10 jours pour ne pas laisser sécher.
+  fragile: true                    # § 3.2.3 : le signal (sensoriel) prime TOUJOURS
+                                   # sur le calendrier ; consigne imposée au wording.
+  frequence_jours:
+    croissance:
+      A: 7                         # ~1×/sem
+      B: 7                         # ~1×/sem
+      C: 14                        # sec complet entre deux arrosages (1×/2 sem)
+      D: 7                         # substrat aéré partiellement sec (RHS/NC)
+      E: 5                         # 1-2×/sem (milieu de plage)
+    repos:
+      A: 14                        # ÷2 (Rustica)
+      B: 10                        # réduit mais jamais totalement sec (§ 2)
+      C: 30                        # quasi-sec novembre-février (NC)
+      D: 10                        # légèrement réduit (RHS)
+      E: 10                        # réduit (÷2)
+  # La saison transition (octobre) applique le rythme repos : la diminution
+  # commence en octobre (§ 2) — résolu dans le loader, pas dans les données.

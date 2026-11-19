@@ -64,6 +64,25 @@ class AdviceLog(Base):
     horodatage: Mapped[str] = mapped_column(sa.Text)
 
 
+class SollicitationLog(Base):
+    """Every pushed Sollicitation (issue #14): silence windows + M5 journal.
+
+    Append-only, like declarations and advice_log. The silence window of a
+    dedup key (``cle``) is its latest ``envoyee_le``; the ``type``/``plante``
+    columns keep the M5 journal readable per family (PRD F19).
+    """
+
+    __tablename__ = "sollicitations_log"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    type: Mapped[str] = mapped_column(sa.Text)
+    # Nullable: global consignes (weather) have no single plant.
+    plante: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    cle: Mapped[str] = mapped_column(sa.Text)
+    texte: Mapped[str] = mapped_column(sa.Text)
+    envoyee_le: Mapped[str] = mapped_column(sa.Text)
+
+
 def _utc_iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
@@ -217,3 +236,39 @@ class SqliteSnapshotStore:
             session.add(row)
             session.flush()
             return int(row.id)
+
+    def create_sollicitation(
+        self,
+        type_: str,
+        plante: str | None,
+        cle: str,
+        texte: str,
+        envoyee_le: str,
+    ) -> int:
+        """Persist one pushed Sollicitation; there is no deletion, ever (#14)."""
+        with self._session_factory() as session, session.begin():
+            row = SollicitationLog(
+                type=type_,
+                plante=plante,
+                cle=cle,
+                texte=texte,
+                envoyee_le=envoyee_le,
+            )
+            session.add(row)
+            session.flush()
+            return int(row.id)
+
+    def last_sollicitation_by_key(self, cle: str) -> str | None:
+        """Latest ``envoyee_le`` for a dedup key: the silence window anchor.
+
+        ISO8601 strings compare chronologically (same convention as the
+        declaration lookups); no deletion exists to break the ordering.
+        """
+        with self._session_factory() as session:
+            row = session.execute(
+                sa.select(SollicitationLog)
+                .where(SollicitationLog.cle == cle)
+                .order_by(SollicitationLog.id.desc())
+                .limit(1)
+            ).scalar_one_or_none()
+            return row.envoyee_le if row is not None else None
