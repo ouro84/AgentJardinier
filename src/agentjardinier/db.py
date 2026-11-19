@@ -272,3 +272,25 @@ class SqliteSnapshotStore:
                 .limit(1)
             ).scalar_one_or_none()
             return row.envoyee_le if row is not None else None
+
+    def count_declarations_since(self, cutoff: str) -> int:
+        """Declarations received on/after the cutoff ISO instant (#25 recap)."""
+        with self._session_factory() as session:
+            return int(
+                session.execute(
+                    sa.select(sa.func.count())
+                    .select_from(Declaration)
+                    .where(Declaration.recu_le >= cutoff)
+                ).scalar_one()
+            )
+
+    def count_advice_since(self, cutoff: str) -> int:
+        """Conseils generated on/after the cutoff ISO instant (#25 recap)."""
+        with self._session_factory() as session:
+            return int(
+                session.execute(
+                    sa.select(sa.func.count())
+                    .select_from(AdviceLog)
+                    .where(AdviceLog.horodatage >= cutoff)
+                ).scalar_one()
+            )

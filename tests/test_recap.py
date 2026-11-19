@@ -1,0 +1,187 @@
+"""Weekly recap: sections, conseil de la semaine, closing action (#25)."""
+
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from agentjardinier.calendar import load_calendar
+from agentjardinier.db import SqliteSnapshotStore
+from agentjardinier.ha_client import HaState
+from agentjardinier.inventory import Inventory, Plant, PlantRequirements
+from agentjardinier.llm import LlmError
+from agentjardinier.recap import recap_payload
+from agentjardinier.settings import load_settings
+from agentjardinier.thresholds import load_thresholds
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+NOW = datetime.now(UTC)
+
+
+def _inventory() -> Inventory:
+    return Inventory(
+        [
+            Plant(
+                id="grand_pothos",
+                nom="Grand Pothos",
+                espece="Epipremnum aureum",
+                piece="climate.salon",
+                exigences=PlantRequirements(
+                    froid=13, chaud=30, air_sec=40, air_humide=60
+                ),
+                lumiere="moyen",
+                groupe="A",
+                arrosage="sec sur 2-3 cm",
+                saisonnalite="repos d'hiver",
+            ),
+            Plant(
+                id="kalanchoe",
+                nom="Kalanchoé",
+                espece="Kalanchoe blossfeldiana",
+                piece="climate.salon",
+                exigences=PlantRequirements(froid=10, air_sec=25),
+                lumiere="vif indirect",
+                groupe="C",
+                arrosage="sec complet",
+                saisonnalite="hiver sec",
+            ),
+        ]
+    )
+
+
+class _Spy:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.text = "Conseil de test : une seule action, datée du jour."
+        self.link = "openrouter:test"
+        self.error = error
+        self.calls = 0
+
+    def __call__(self, system, prompt, settings, *, transport=None):
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        from agentjardinier.llm import LlmResult
+
+        return LlmResult(text=self.text, link=self.link)
+
+
+def _store(tmp_path, humidity: float = 35.0) -> SqliteSnapshotStore:
+    store = SqliteSnapshotStore(tmp_path / "agentjardinier.db")
+    store.migrate()
+    store.save_cycle(
+        NOW,
+        [
+            HaState(
+                entity_id="climate.salon",
+                state="idle",
+                attributes={"current_temperature": 21.5, "current_humidity": humidity},
+            ),
+            HaState(
+                entity_id="weather.forecast_maison",
+                state="cloudy",
+                attributes={"temperature": 12.3, "humidity": 82},
+            ),
+        ],
+    )
+    return store
+
+
+def _payload(tmp_path, humidity: float = 35.0, **kwargs):
+    store = kwargs.pop("store", None) or _store(tmp_path, humidity)
+    settings = load_settings(env_file=None)
+    return recap_payload(
+        _inventory(),
+        load_thresholds(REPO_ROOT / "config" / "thresholds.yaml"),
+        load_calendar(REPO_ROOT / "config" / "calendar.yaml"),
+        store,
+        NOW,
+        settings,
+        transport=None,
+    ), store
+
+
+def test_recap_sections_in_locked_order_and_closing_action(tmp_path, monkeypatch, clean_env):
+    clean_env.setenv("HA_BASE_URL", "http://192.0.2.10:8123")
+    clean_env.setenv("HA_TOKEN", "ha-token-value")
+    clean_env.setenv("API_BEARER_TOKEN", "api-token-value")
+    clean_env.setenv("OPENROUTER_API_KEY", "k1")
+    clean_env.setenv("ZAI_API_KEY", "k2")
+    clean_env.setenv("GOOGLE_API_KEY", "k3")
+    spy = _Spy()
+    monkeypatch.setattr("agentjardinier.llm.generate", spy)
+    store = _store(tmp_path)
+    store.create_declaration(
+        plante="Grand Pothos",
+        type_="arrosage",
+        date_declaree=(NOW - timedelta(days=40)).isoformat(),
+    )
+    payload, store = _payload(tmp_path, store=store)
+    texte = payload["texte"]
+    assert texte.startswith("Récap hebdo des plantes du ")
+    # Locked section order (verdict #25).
+    positions = [
+        texte.index("Entretiens dus :"),
+        texte.index("Plantes hors zone :"),
+        texte.index("Guidance :"),
+        texte.index("La semaine :"),
+        texte.index("Conseil de la semaine :"),
+    ]
+    assert positions == sorted(positions)
+    # Opener: the retard + the missing declaration (verdict #25 demande).
+    assert "arrosage en retard (40 jours" in texte
+    assert "dernier arrosage inconnu => dis-le-moi" in texte
+    # Week counts taken BEFORE the recap's own conseil call.
+    assert "La semaine : 1 Déclaration(s) reçue(s), 0 Conseil(s) servi(s)." in texte
+    # A real conseil call for the most concerning plant (S3).
+    assert payload["conseil_inclus"] is True
+    assert spy.calls == 1
+    assert "Conseil de test" in texte
+    # The deterministic closing action: the worst retard first.
+    assert texte.index("Action de la semaine") > texte.index("Conseil de la semaine")
+    assert (
+        "Action de la semaine : Grand Pothos, arrosage en retard de 26 jour(s)"
+        in texte
+    )
+    # Journaled for M5 (type recap, no silence window).
+    assert store.last_sollicitation_by_key(f"recap:{NOW.date().isoformat()}") is not None
+
+
+def test_recap_counts_count_what_was_before_it(tmp_path, monkeypatch, clean_env):
+    clean_env.setenv("HA_BASE_URL", "http://192.0.2.10:8123")
+    clean_env.setenv("HA_TOKEN", "ha-token-value")
+    clean_env.setenv("API_BEARER_TOKEN", "api-token-value")
+    clean_env.setenv("OPENROUTER_API_KEY", "k1")
+    clean_env.setenv("ZAI_API_KEY", "k2")
+    clean_env.setenv("GOOGLE_API_KEY", "k3")
+    spy = _Spy()
+    monkeypatch.setattr("agentjardinier.llm.generate", spy)
+    store = _store(tmp_path, humidity=50.0)  # no out-of-zone state
+    store.create_declaration(
+        plante="Grand Pothos",
+        type_="arrosage",
+        date_declaree=(NOW - timedelta(days=3)).isoformat(),
+    )
+    payload, _ = _payload(tmp_path, store=store)
+    # The recap's own conseil call is not counted in the week's numbers.
+    assert "La semaine : 1 Déclaration(s) reçue(s), 0 Conseil(s) servi(s)." in payload["texte"]
+    # Demandes-first action when nothing is late: ask for the missing one.
+    assert (
+        "Action de la semaine : dis-moi ton dernier arrosage (Kalanchoé), je le note."
+        in payload["texte"]
+    )
+
+
+def test_cascade_failure_degrades_without_killing_the_recap(tmp_path, monkeypatch, clean_env):
+    clean_env.setenv("HA_BASE_URL", "http://192.0.2.10:8123")
+    clean_env.setenv("HA_TOKEN", "ha-token-value")
+    clean_env.setenv("API_BEARER_TOKEN", "api-token-value")
+    clean_env.setenv("OPENROUTER_API_KEY", "k1")
+    clean_env.setenv("ZAI_API_KEY", "k2")
+    clean_env.setenv("GOOGLE_API_KEY", "k3")
+    spy = _Spy(error=LlmError("cascade LLM épuisée"))
+    monkeypatch.setattr("agentjardinier.llm.generate", spy)
+    payload, store = _payload(tmp_path)
+    assert payload["conseil_inclus"] is False
+    assert "cascade LLM épuisée" in payload["conseil_erreur"]
+    assert "Conseil de la semaine : indisponible" in payload["texte"]
+    # The recap still goes out and is still journaled (verdict #25).
+    assert "Action de la semaine :" in payload["texte"]
+    assert store.last_sollicitation_by_key(f"recap:{NOW.date().isoformat()}") is not None

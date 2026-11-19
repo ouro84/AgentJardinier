@@ -1,17 +1,19 @@
-"""MCP server surface (issues #12 and #14, ADR 0004): six tools, streamable HTTP.
+"""MCP server surface (issues #12, #14, #25, ADR 0004): seven tools.
 
 Locked verdicts (grillings 2026-11-18 and 2026-11-19, traced on the issues):
 
 - Mounted on the same FastAPI app (one container, ADR 0003) at ``POST
   /mcp``, behind the same ``API_BEARER_TOKEN`` - zero new secret (decision
   of Arnaud; the token lives in the Hermes IHM config, Arnaud's gesture).
-- Six tools over the same stores/rules: ``get_states`` (mirror of GET
+- Seven tools over the same stores/rules: ``get_states`` (mirror of GET
   /states), ``get_alerts`` (consultation of plants out of zone, no side
   effect), ``get_advice`` (mirror of GET /advice), ``declare_care`` (same
   store + canonical resolution as POST /declarations), ``get_history``
-  (last 20 + latest per type), and ``get_pending_alerts`` (#14: the PUSHED
+  (last 20 + latest per type), ``get_pending_alerts`` (#14: the PUSHED
   side - returns the Sollicitations due now and journals them, which
-  starts the silence windows; the hourly Hermes job is its caller).
+  starts the silence windows; the hourly Hermes job is its caller), and
+  ``get_recap`` (#25: the weekly recap text, journal too; the Sunday job
+  is its caller).
 - Tool descriptions carry the canonical plant names and the five care
   types, generated from the inventory at startup - that is what guides
   the Hermes LLM toward exact names instead of "le pothos".
@@ -212,6 +214,38 @@ def mount_mcp(app: FastAPI) -> None:
 
         return pending_payload(
             inventory, thresholds, calendar, store, datetime.now(UTC)
+        )
+
+    @mcp.tool(
+        description=(
+            "Le récap hebdomadaire (job du dimanche 19h, verdict #25) :"
+            " entretiens dus, plantes hors zone, guidance saisonnière, la"
+            " semaine écoulée, un Conseil de la semaine et l'action qui"
+            " compte. Appel LLM inclus (timeout du job >= 400 s) ;"
+            " journalise l'envoi (sollicitations_log). Relaye le texte tel"
+            " quel : c'est le récap hebdomadaire."
+        )
+    )
+    def get_recap() -> dict:
+        store = app.state.snapshot_store
+        thresholds = app.state.thresholds
+        calendar = app.state.calendar
+        if (
+            store is None
+            or thresholds is None
+            or inventory is None
+            or calendar is None
+        ):
+            return {"erreur": "surfaces non chargées"}
+        from agentjardinier.recap import recap_payload
+
+        return recap_payload(
+            inventory,
+            thresholds,
+            calendar,
+            store,
+            datetime.now(UTC),
+            app.state.settings,
         )
 
     @mcp.tool(
