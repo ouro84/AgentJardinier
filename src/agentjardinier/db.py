@@ -51,6 +51,19 @@ class Declaration(Base):
     recu_le: Mapped[str] = mapped_column(sa.Text)
 
 
+class AdviceLog(Base):
+    """Every generated Conseil (issue #11): material for M5 and F14 (M3)."""
+
+    __tablename__ = "advice_log"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    # Nullable: a Conseil over the whole inventory has no single plant.
+    plante: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    maillon: Mapped[str] = mapped_column(sa.Text)
+    texte: Mapped[str] = mapped_column(sa.Text)
+    horodatage: Mapped[str] = mapped_column(sa.Text)
+
+
 def _utc_iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
@@ -147,3 +160,60 @@ class SqliteSnapshotStore:
             entity_id: (row.horodatage, row.state, json.loads(row.attributes))
             for entity_id, row in latest.items()
         }
+
+    def last_declaration_per_type(self, plante: str) -> dict[str, tuple[str, str | None]]:
+        """{type: (date_declaree, note)} - the latest declaration of each type.
+
+        Canonical matching on the plant label (issue #9): declarations
+        written before canonicalization simply never match, which is the
+        tolerated behavior (stored as declared).
+        """
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(Declaration).where(Declaration.plante == plante)
+            ).scalars()
+            latest: dict[str, Declaration] = {}
+            for row in rows:
+                current = latest.get(row.type)
+                # ISO8601 strings: lexicographic order == chronological.
+                if current is None or row.date_declaree > current.date_declaree:
+                    latest[row.type] = row
+        return {
+            row.type: (row.date_declaree, row.note) for row in latest.values()
+        }
+
+    def recent_declarations(
+        self, plante: str | None = None, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        """The most recent declarations, optionally for one plant (#12)."""
+        with self._session_factory() as session:
+            query = sa.select(Declaration).order_by(Declaration.id.desc())
+            if plante is not None:
+                query = query.where(Declaration.plante == plante)
+            rows = session.execute(query.limit(limit)).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "plante": row.plante,
+                    "type": row.type,
+                    "date_declaree": row.date_declaree,
+                    "note": row.note,
+                    "recu_le": row.recu_le,
+                }
+                for row in rows
+            ]
+
+    def create_advice(
+        self, plante: str | None, maillon: str, texte: str, horodatage: str
+    ) -> int:
+        """Persist a generated Conseil; there is no deletion, ever."""
+        with self._session_factory() as session, session.begin():
+            row = AdviceLog(
+                plante=plante,
+                maillon=maillon,
+                texte=texte,
+                horodatage=horodatage,
+            )
+            session.add(row)
+            session.flush()
+            return int(row.id)
