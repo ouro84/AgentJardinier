@@ -15,6 +15,7 @@ import { Onglets } from "@/components/Onglets";
 import { apiFetch } from "@/lib/api";
 import { estAuthentifie } from "@/lib/auth";
 import { dateCourte, nombreFr } from "@/lib/format";
+import { majuscule, motDeclaration } from "@/lib/mots";
 import type { Fiche } from "@/lib/types";
 
 const PRIORITE_FOND = ["air_sec", "air_humide", "froid", "chaud"];
@@ -90,7 +91,11 @@ function FichePageInterne() {
             <span className="texte">
               <p className="etat">
                 <span className="point" />
-                {plante.etats.labels.length === 0 ? "Ok" : plante.etats.labels.join(" · ")}
+                {plante.etats.labels.length === 0
+                  ? "Ok"
+                  : plante.etats.labels
+                      .map((mot, i) => (i === 0 ? majuscule(mot) : mot))
+                      .join(" · ")}
                 {plante.retards.map((retard) => (
                   <span key={retard.type} className="badge badge--retard">
                     Retard {retard.type} · {retard.jours} j
@@ -176,7 +181,9 @@ function FichePageInterne() {
                 <li className="descriptif" key={`${entree.date}-${index}`}>
                   <strong>{dateCourte(entree.date)}</strong> —{" "}
                   {entree.type === "declaration"
-                    ? `Déclaration : ${entree.declaration_type}${entree.note !== null ? ` (${entree.note})` : ""}`
+                    ? `Déclaration : ${motDeclaration(entree.declaration_type ?? "")}${
+                        entree.note !== null ? ` (${entree.note})` : ""
+                      }`
                     : `Conseil : ${entree.texte}`}
                 </li>
               ))}

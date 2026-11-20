@@ -61,6 +61,24 @@ body {
   scrollbar-color: var(--trait) var(--blanc);
 }
 
+/* --- Liens thémés (jamais le bleu navigateur) ---------------------------- */
+
+a {
+  color: var(--trait);
+}
+
+.ligne a {
+  text-decoration: underline;
+  text-decoration-color: var(--jaune);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.ligne a:hover {
+  background: var(--jaune);
+  text-decoration: none;
+}
+
 /* --- La planche (page) : un changement de planche, pas un fade ---------- */
 
 .planche {
@@ -113,6 +131,9 @@ body {
 /* --- Boutons : carrés bordés, aplats francs ------------------------------ */
 
 .bouton-karre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 48px;
   height: 48px;
   flex: none;
@@ -123,6 +144,7 @@ body {
   font-weight: 700;
   line-height: 1;
   color: var(--trait);
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -140,6 +162,7 @@ body {
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--trait);
+  text-decoration: none;
   padding: 12px 16px;
   cursor: pointer;
 }
@@ -354,6 +377,7 @@ body {
 
 .phylactere {
   position: relative;
+  display: block;
   margin-top: 8px;
   max-width: 100%;
   border: var(--trait-2);
@@ -673,12 +697,17 @@ body {
 
 /* --- Desktop ≥1024 : une planche, deux colonnes + observatoire vis-à-vis -- */
 
+/* E2 est un cadre fixe à toutes les largeurs : la liste scrolle à
+   l'intérieur, cartouche et nav épinglés (l'esquisse 390×844). */
+.planche-accueil {
+  height: 100dvh;
+}
+
 @media (min-width: 1024px) {
   .planche-accueil {
     flex-direction: row;
     gap: 16px;
     align-items: stretch;
-    height: 100dvh;
   }
 
   .colonne-inventaire {
@@ -730,6 +759,16 @@ body {
 .notation .bouton {
   flex: 1;
   padding: 9px 12px;
+}
+
+/* La note choisie reste en inversé (aplat trait), mot du bouton en clair. */
+.notation .bouton[aria-pressed="true"] {
+  background: var(--trait);
+  color: var(--jaune);
+}
+
+.notation .bouton--rouge[aria-pressed="true"] {
+  color: var(--rouge);
 }
 
 /* --- Retour (fiche, formulaires, journal) ----------------------------------- */

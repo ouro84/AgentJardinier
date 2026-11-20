@@ -26,6 +26,13 @@ export default function InventairePage() {
     return donnees.plants;
   }, [donnees, filtre]);
 
+  // La première case hors zone porte le phylactère (voix de l'agent) ;
+  // à défaut de plante hors zone, la première case de la planche.
+  const indexPremiereHorsZone = useMemo(() => {
+    const dansFiltre = plantesFiltrees.findIndex((p) => p.etats.ids.length > 0);
+    return dansFiltre === -1 ? 0 : dansFiltre;
+  }, [plantesFiltrees]);
+
   if (erreur !== null) {
     return (
       <main className="planche">
@@ -61,8 +68,14 @@ export default function InventairePage() {
               </button>
             </div>
             <div className="liste">
-              {plantesFiltrees.map((plante) => (
-                <CasePlante plante={plante} key={plante.id} />
+              {plantesFiltrees.map((plante, index) => (
+                <CasePlante
+                  plante={plante}
+                  // Le contrat de composition : un phylactère, sur la
+                  // première case hors zone de la planche.
+                  phylactere={index === indexPremiereHorsZone}
+                  key={plante.id}
+                />
               ))}
               {plantesFiltrees.length === 0 && (
                 <PlancheAttente vide="Aucune plante dans ce filtre." />

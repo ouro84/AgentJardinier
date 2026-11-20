@@ -256,7 +256,7 @@ export function FormulairePlante({
           id="arrosage"
           value={arrosage}
           onChange={(e) => setArrosage(e.target.value)}
-          placeholder="Le geste et le signal (ce que le LLM relit)"
+          placeholder="Le geste et le signal (ce que l'agent relit)"
           required
         />
       </div>

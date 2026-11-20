@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { PlancheAttente } from "./PlancheAttente";
 import { ageCourt, dateCourte } from "@/lib/format";
+import { motDeclaration, motSollicitation } from "@/lib/mots";
 import type { Activite, Inventaire } from "@/lib/types";
 
 function pointSource(ok: boolean): string {
@@ -98,17 +99,26 @@ export function BouclePanel({
             <ul style={{ listStyle: "none" }}>
               {activite.entrees.map((entree, index) => (
                 <li className="descriptif" key={`${entree.type}-${entree.date}-${index}`}>
-                  <span className="point" style={{ background: couleurEntree(entree.type), display: "inline-block" }} />{" "}
-                  <strong>{dateCourte(entree.date)}</strong> — {entree.label}
+                  <span
+                    className="point"
+                    style={{ background: couleurEntree(entree.type), display: "inline-block" }}
+                  />{" "}
+                  <strong>{dateCourte(entree.date)}</strong> — {motEntree(entree)}
                   {entree.plante !== null && ` · ${entree.plante}`}
-                  {entree.texte !== null && (
-                    <span className="phylactere" style={{ display: "block", marginTop: 4 }}>
-                      {entree.texte}
-                    </span>
-                  )}
+                  {entree.texte !== null &&
+                    /* Le phylactère est la voix de l'agent : les textes des
+                       Sollicitations et des Conseils y vivent, jamais les
+                       notes d'Arnaud (ses Déclarations). */
+                    (entree.type === "declaration" ? (
+                      <span style={{ display: "block", opacity: 0.75 }}>« {entree.texte} »</span>
+                    ) : (
+                      <span className="phylactere">{entree.texte}</span>
+                    ))}
                 </li>
               ))}
-              {activite.entrees.length === 0 && <li className="descriptif">Pas encore d&apos;activité.</li>}
+              {activite.entrees.length === 0 && (
+                <li className="descriptif">Pas encore d&apos;activité.</li>
+              )}
             </ul>
           </section>
 
@@ -127,4 +137,10 @@ function couleurEntree(type: string): string {
   if (type === "declaration") return "var(--vert)";
   if (type === "conseil") return "var(--ciel)";
   return "var(--jaune)";
+}
+
+function motEntree(entree: { type: string; label: string }): string {
+  if (entree.type === "declaration") return motDeclaration(entree.label);
+  if (entree.type === "conseil") return "Conseil";
+  return motSollicitation(entree.label);
 }

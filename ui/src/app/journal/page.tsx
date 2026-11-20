@@ -82,7 +82,7 @@ export default function JournalPage() {
             {journal === null
               ? "…"
               : journal.stats.part_pertinents !== null
-                ? `Pertinent : ${nombreFr(journal.stats.part_pertinents * 100)} % · ${journal.stats.notees} notées · ${journal.stats.proactives_ce_mois} ce mois`
+                ? `Pertinent : ${nombreFr(journal.stats.part_pertinents * 100)} % · ${journal.stats.notees} notée${journal.stats.notees > 1 ? "s" : ""} · ${journal.stats.proactives_ce_mois} ce mois`
                 : `${journal.stats.proactives_ce_mois} Sollicitations ce mois · rien de noté`}
           </p>
         </div>
