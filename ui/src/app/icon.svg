@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- La Ligne claire : une feuille au trait, fond papier planche. -->
+  <rect width="32" height="32" fill="#F7F3E8"/>
+  <path d="M16 26V10" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M16 16C11 15 8 11 8 5C13 7 16 11 16 16Z" fill="#4C9F70" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M16 16C21 15 24 11 24 5C19 7 16 11 16 16Z" fill="#4C9F70" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M12 26H20L18.5 30H13.5Z" fill="#E9B44C" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+</svg>

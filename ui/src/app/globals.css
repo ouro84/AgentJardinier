@@ -1,0 +1,773 @@
+/* La Ligne claire (contract: .impeccable/surfaces/ui.md).
+   Papier planche, trait noir uniforme 2px, aplats francs, zéro dégradé,
+   zéro ombre portée. Coins nets (rayon 0 sur les bordures de trait),
+   arrondis réservés aux bulles (phylactères). */
+
+:root {
+  --papier: #f7f3e8;
+  --trait: #1a1a1a;
+  --blanc: #ffffff;
+  --vert: #4c9f70;
+  --rouge: #d64545;
+  --jaune: #e9b44c;
+  --ciel: #bfe3f0;
+  /* Aplats de fond de case : l'aplat EST l'État (4 États du contrat). */
+  --fond-ok: #dcebe0;
+  --fond-air-sec: #f3d9d6;
+  --fond-air-humide: #d9e7ee;
+  --fond-froid: #dde6f0;
+  --fond-chaud: #f6e4cb;
+  /* Badges secondaires : gel / canicule / retard (jamais fond de case). */
+  --fond-gel: #cdd8ea;
+  --fond-canicule: #f2d9bd;
+  --fond-retard: #f5e7c6;
+  --trait-2: 2px solid var(--trait);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--papier);
+  color: var(--trait);
+  font-family: var(--font-rubik), sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- Surfaces navigateur thémées (le trait partout) ---------------------- */
+
+::selection {
+  background: var(--jaune);
+  color: var(--trait);
+}
+
+:focus-visible {
+  outline: 2px solid var(--trait);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--trait) var(--blanc);
+}
+
+/* --- La planche (page) : un changement de planche, pas un fade ---------- */
+
+.planche {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .planche-entre {
+    animation: planche-entre 160ms linear both;
+  }
+}
+
+@keyframes planche-entre {
+  from {
+    transform: translateX(48px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* --- Cartouche + sous-ligne ---------------------------------------------- */
+
+.cartouche {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.cartouche h1 {
+  border: var(--trait-2);
+  background: var(--blanc);
+  padding: 5px 12px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.sous-ligne {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+/* --- Boutons : carrés bordés, aplats francs ------------------------------ */
+
+.bouton-karre {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: var(--trait-2);
+  background: var(--jaune);
+  font: inherit;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--trait);
+  cursor: pointer;
+}
+
+.bouton-karre:active {
+  background: var(--trait);
+  color: var(--jaune);
+}
+
+.bouton {
+  border: var(--trait-2);
+  background: var(--jaune);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--trait);
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+.bouton:disabled {
+  background: var(--papier);
+  color: var(--trait);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bouton:enabled:hover {
+  background: var(--trait);
+  color: var(--jaune);
+}
+
+.bouton--blanc {
+  background: var(--blanc);
+}
+
+.bouton--blanc:enabled:hover {
+  background: var(--trait);
+  color: var(--blanc);
+}
+
+.bouton--rouge {
+  background: var(--rouge);
+  color: var(--blanc);
+}
+
+.bouton--rouge:enabled:hover {
+  background: var(--trait);
+  color: var(--rouge);
+}
+
+/* --- Filtres (chips) ------------------------------------------------------ */
+
+.filtres {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+
+.puce {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border: var(--trait-2);
+  background: var(--blanc);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.puce[aria-pressed="true"] {
+  background: var(--jaune);
+}
+
+.puce--horszone[aria-pressed="true"] {
+  background: var(--rouge);
+  color: var(--blanc);
+}
+
+/* --- La liste : gouttière blanche ---------------------------------------- */
+
+.liste {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  margin: 0 -12px;
+  padding: 10px 12px;
+  background: var(--blanc);
+}
+
+/* --- La case de planche --------------------------------------------------- */
+
+.case {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: var(--trait-2);
+  background: var(--fond-ok);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+.case:enabled:hover {
+  border-color: var(--trait);
+  box-shadow: inset 0 0 0 1px var(--trait);
+}
+
+.case--ok {
+  background: var(--fond-ok);
+}
+
+.case--air_sec {
+  background: var(--fond-air-sec);
+}
+
+.case--air_humide {
+  background: var(--fond-air-humide);
+}
+
+.case--froid {
+  background: var(--fond-froid);
+}
+
+.case--chaud {
+  background: var(--fond-chaud);
+}
+
+/* Couleur de feuille (miniature + point) : l'État porte la teinte. */
+.case {
+  --feuille: var(--vert);
+}
+
+.case--air_sec {
+  --feuille: var(--rouge);
+}
+
+.case--air_humide {
+  --feuille: #3d7ea6;
+}
+
+.case--froid {
+  --feuille: #3d6ea6;
+}
+
+.case--chaud {
+  --feuille: #c07a2e;
+}
+
+.mini {
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+
+.texte {
+  min-width: 0;
+  flex: 1;
+}
+
+.case h2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.latin {
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.etat {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+
+.point {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  background: var(--feuille, var(--vert));
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border: var(--trait-2);
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: var(--blanc);
+}
+
+.badge--retard {
+  background: var(--fond-retard);
+}
+
+.badge--gel {
+  background: var(--fond-gel);
+}
+
+.badge--canicule {
+  background: var(--fond-canicule);
+}
+
+/* --- Le phylactère : la voix de l'agent ---------------------------------- */
+
+.phylactere {
+  position: relative;
+  margin-top: 8px;
+  max-width: 100%;
+  border: var(--trait-2);
+  border-radius: 12px;
+  background: var(--blanc);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.phylactere::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: var(--blanc);
+  border-right: var(--trait-2);
+  border-bottom: var(--trait-2);
+  transform: rotate(45deg);
+}
+
+/* --- Sections de planche : filets + capitales ---------------------------- */
+
+.section {
+  margin-top: 14px;
+}
+
+.titre-section {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-bottom: 4px;
+  border-bottom: var(--trait-2);
+}
+
+.ligne {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--trait);
+}
+
+.ligne:last-child {
+  border-bottom: 0;
+}
+
+.ligne dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ligne dd {
+  font-size: 13px;
+  text-align: right;
+  min-width: 0;
+}
+
+.source-mot {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+/* --- Descriptifs (fiche) : texte au trait -------------------------------- */
+
+.descriptif {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.descriptif b {
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+/* --- Actions rapides (5 Déclarations) ------------------------------------ */
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.action {
+  border: var(--trait-2);
+  background: var(--blanc);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 14px 6px;
+  cursor: pointer;
+}
+
+.action:enabled:hover {
+  background: var(--jaune);
+}
+
+/* --- Modal de Déclaration ------------------------------------------------- */
+
+.modal-fond {
+  position: fixed;
+  inset: 0;
+  background: var(--papier);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 40;
+}
+
+.modal {
+  width: 100%;
+  max-width: 340px;
+  border: var(--trait-2);
+  background: var(--papier);
+  padding: 16px;
+}
+
+.modal h2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding-bottom: 8px;
+  border-bottom: var(--trait-2);
+}
+
+.modal-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* --- Formulaires ----------------------------------------------------------- */
+
+.champ {
+  margin-top: 12px;
+}
+
+.etiquette {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.champ input,
+.champ select,
+.champ textarea {
+  width: 100%;
+  border: var(--trait-2);
+  background: var(--blanc);
+  font: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  color: var(--trait);
+}
+
+.champ textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+.champ input::placeholder,
+.champ textarea::placeholder {
+  color: var(--trait);
+  opacity: 0.45;
+}
+
+.aide {
+  font-size: 11px;
+  margin-top: 3px;
+  opacity: 0.65;
+}
+
+.champs-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.erreur {
+  border: var(--trait-2);
+  background: var(--fond-air-sec);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 12px;
+  margin-top: 12px;
+}
+
+.confirmation {
+  border: var(--trait-2);
+  background: var(--fond-ok);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 12px;
+  margin-top: 12px;
+}
+
+/* --- E1 : le clavier -------------------------------------------------------- */
+
+.connexion {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.connexion h1 {
+  border: var(--trait-2);
+  background: var(--blanc);
+  padding: 6px 14px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.pin-cellules {
+  display: flex;
+  gap: 10px;
+}
+
+.pin-cellule {
+  width: 44px;
+  height: 54px;
+  border: var(--trait-2);
+  background: var(--blanc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.clavier {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 10px;
+}
+
+.touche {
+  height: 56px;
+  border: var(--trait-2);
+  background: var(--blanc);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.touche:active {
+  background: var(--jaune);
+}
+
+.pied {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+/* --- Onglets (nav mobile) --------------------------------------------------- */
+
+.onglets {
+  position: sticky;
+  bottom: -12px;
+  display: flex;
+  border-top: var(--trait-2);
+  margin: 10px -12px -12px;
+}
+
+.onglet {
+  flex: 1;
+  height: 56px;
+  border: var(--trait-2);
+  border-top: 0;
+  border-right: 0;
+  background: var(--papier);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--trait);
+  text-decoration: none;
+}
+
+.onglet:last-child {
+  border-right: 0;
+}
+
+.onglet[aria-current="page"] {
+  background: var(--jaune);
+}
+
+/* --- Desktop ≥1024 : une planche, deux colonnes + observatoire vis-à-vis -- */
+
+@media (min-width: 1024px) {
+  .planche-accueil {
+    flex-direction: row;
+    gap: 16px;
+    align-items: stretch;
+    height: 100dvh;
+  }
+
+  .colonne-inventaire {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .liste {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+  }
+
+  .onglets {
+    display: none;
+  }
+
+  .panneau {
+    width: 400px;
+    flex: none;
+    border: var(--trait-2);
+    background: var(--papier);
+    padding: 14px;
+    overflow-y: auto;
+  }
+
+  .panneau .cartouche h1 {
+    font-size: 16px;
+    padding: 4px 10px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .panneau {
+    display: none;
+  }
+}
+
+/* --- Journal : notation ------------------------------------------------------ */
+
+.notation {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.notation .bouton {
+  flex: 1;
+  padding: 9px 12px;
+}
+
+/* --- Retour (fiche, formulaires, journal) ----------------------------------- */
+
+.retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: var(--trait-2);
+  background: var(--blanc);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 9px 12px;
+  cursor: pointer;
+  color: var(--trait);
+  text-decoration: none;
+}
+
+.retour:enabled:hover {
+  background: var(--jaune);
+}
+
+/* --- États vides / chargement / erreur -------------------------------------- */
+
+.planche-attente {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: var(--trait-2);
+  background: var(--ciel);
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
