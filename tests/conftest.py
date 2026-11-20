@@ -18,6 +18,8 @@ def clean_env(monkeypatch):
         "OPENROUTER_MODELS",
         "ZAI_MODELS",
         "GOOGLE_MODEL",
+        "STATIC_DIR",
+        "UI_DEV_ORIGIN",
     ):
         monkeypatch.delenv(key, raising=False)
     return monkeypatch

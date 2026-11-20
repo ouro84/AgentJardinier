@@ -8,16 +8,26 @@
   with an explicit detail until the polling loop has stored snapshots.
 - The polling loop (#5) runs as a background task started by the app lifespan;
   cancellation on shutdown.
+- The UI static export (M3, ADR 0003): when ``STATIC_DIR`` points at the
+  Next.js export, a GET catch-all serves its files (page.html per fixed
+  route, exact paths for assets). Declared BEFORE the MCP mount and
+  GET-only, so explicit API routes match first and ``POST /mcp`` still
+  lands on the transport.
 """
 
 import asyncio
 import hmac
+import re
+import unicodedata
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, SecretStr, field_validator
 
 from agentjardinier import __version__
@@ -26,8 +36,11 @@ from agentjardinier.advice import (
     AdviceUnknownPlant,
     generate_advice,
 )
+from agentjardinier.alerts import alerts_payload, meteo_payload
 from agentjardinier.calendar import Calendar
-from agentjardinier.inventory import Inventory
+from agentjardinier.care import due_care
+from agentjardinier.inventory import Inventory, Plant, plant_from_raw
+from agentjardinier.inventory_writer import write_inventory
 from agentjardinier.llm import LlmError
 from agentjardinier.polling import PollingLoop
 from agentjardinier.rules import (
@@ -43,6 +56,8 @@ from agentjardinier.thresholds import Thresholds
 _NO_SNAPSHOT_DETAIL = (
     "No snapshot available yet: the polling loop has not stored any snapshot."
 )
+
+_DECLARATION_TYPES = ("arrosage", "rempotage", "taille", "bouturage", "engrais")
 
 
 class DeclarationInput(BaseModel):
@@ -79,6 +94,41 @@ class DeclarationInput(BaseModel):
         return value
 
 
+class PlantInput(BaseModel):
+    """Payload of the inventory write endpoints (M3, F13, grilling Q1).
+
+    The five care types live in the UI as closed buttons, but ``type``-like
+    freedom is not needed here: the inventory contract itself (field set,
+    slug ids, threshold relations) is enforced by ``plant_from_raw``, the
+    exact validation the YAML load uses - one contract, one implementation.
+    """
+
+    nom: str
+    espece: str
+    piece: str
+    exigences: dict[str, float]
+    lumiere: str
+    groupe: str
+    arrosage: str
+    saisonnalite: str
+    pot: str | None = None
+    note: str | None = None
+
+    @field_validator("nom", "espece", "lumiere", "groupe", "arrosage", "saisonnalite")
+    @classmethod
+    def _non_empty(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("must be a non-empty string")
+        return stripped
+
+
+class RatingInput(BaseModel):
+    """One relevance note (E7, grilling Q8): UI-only channel in M3."""
+
+    pertinent: bool
+
+
 def bearer_guard(api_bearer_token: SecretStr) -> Callable[..., Awaitable[None]]:
     """Build the bearer dependency; constant-time compare, 401, no echoes."""
 
@@ -108,6 +158,7 @@ def create_app(
     thresholds: Thresholds | None = None,
     inventory: Inventory | None = None,
     calendar: Calendar | None = None,
+    inventory_path: Path | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
@@ -134,7 +185,17 @@ def create_app(
                         await task
 
     app = FastAPI(title="AgentJardinier", version=__version__, lifespan=lifespan)
+    if settings.ui_dev_origin:
+        # Dev only (UI_DEV_ORIGIN, empty by default): one fixed origin, the
+        # production UI is served same-origin by this very app (ADR 0003).
+        app.add_middleware(  # type: ignore[arg-type]
+            CORSMiddleware,
+            allow_origins=[settings.ui_dev_origin],
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
     app.state.settings = settings
+    app.state.inventory_path = inventory_path
     app.state.runtime = runtime
     app.state.polling_loop = polling_loop
     app.state.poll_interval_seconds = settings.poll_interval_minutes * 60
@@ -244,6 +305,320 @@ def create_app(
         except LlmError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    @app.get(
+        "/inventory",
+        dependencies=[Depends(guard)],
+        description=(
+            "L'Inventaire fusionné (M3, E2) : plantes avec États calculés"
+            " par plante (seuils résolus espèce > pièce > défaut), dernière"
+            " Déclaration par type, retards (care), dernier Conseil"
+            " (phylactère), mesures par pièce et consigne météo."
+            " Lecture seule : un seul round-trip pour la planche."
+        ),
+    )
+    def inventory_read() -> dict[str, object]:
+        surfaces = _read_surfaces()
+        if surfaces is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Inventory surface unavailable until inventory, thresholds"
+                    " and store are loaded."
+                ),
+            )
+        store, thresholds, inventory, calendar = surfaces
+        latest = store.latest_per_entity()
+        if not latest:
+            raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL)
+        now = datetime.now(UTC)
+        plants = [
+            _plant_payload(plant, inventory, thresholds, store, calendar, now, latest)
+            for plant in inventory.plants
+        ]
+        return {
+            "generated_at": now.isoformat(),
+            "compteurs": {
+                "plantes": len(plants),
+                "hors_zone": sum(1 for p in plants if p["etats"]["ids"]),
+            },
+            "pieces": [
+                _piece_measures(source, latest) for source in SOURCES
+                if source.kind == "climate"
+            ],
+            "meteo": meteo_payload(inventory, thresholds, latest),
+            "plants": plants,
+        }
+
+    def _read_surfaces() -> tuple[Any, Thresholds, Inventory, Calendar] | None:
+        """The four loaded surfaces the UI read endpoints need, or None."""
+        store = app.state.snapshot_store
+        thresholds = app.state.thresholds
+        inventory = app.state.inventory
+        calendar = app.state.calendar
+        if any(s is None for s in (store, thresholds, inventory, calendar)):
+            return None
+        return store, thresholds, inventory, calendar
+
+    def _writable_inventory() -> Inventory:
+        """The live inventory + a writable path, or a 503 (M3 write path)."""
+        inventory = app.state.inventory
+        if inventory is None or app.state.inventory_path is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Inventory write surface unavailable: no loaded "
+                "inventory or no INVENTORY_PATH wired.",
+            )
+        return inventory
+    @app.get(
+        "/inventory/plants/{plant_id}",
+        dependencies=[Depends(guard)],
+        description=(
+            "La fiche plante (M3, E3) : identité, exigences résolues avec"
+            " la source de chaque clé (plante / pièce / défaut), et"
+            " historique fusionné Déclarations + Conseils,"
+            " antichronologique, paginé (limit, offset)."
+        ),
+    )
+    def plant_read(
+        plant_id: str, limit: int = 30, offset: int = 0
+    ) -> dict[str, object]:
+        surfaces = _read_surfaces()
+        if surfaces is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Inventory surface unavailable until inventory, thresholds"
+                    " and store are loaded."
+                ),
+            )
+        store, thresholds, inventory, calendar = surfaces
+        plant = inventory.get(plant_id)
+        if plant is None:
+            raise HTTPException(status_code=404, detail="Unknown plant")
+        latest = store.latest_per_entity()
+        historique = _historique_fusionnee(plant, store)
+        total = store.count_declarations_for(plant.nom) + store.count_advice_for(
+            plant.nom
+        )
+        return {
+            "plante": _plant_payload(
+                plant,
+                inventory,
+                thresholds,
+                store,
+                calendar,
+                datetime.now(UTC),
+                latest,
+            ),
+            "historique": historique[max(offset, 0) : max(offset, 0) + max(limit, 0)],
+            "total": total,
+        }
+
+    @app.post(
+        "/inventory/plants",
+        status_code=201,
+        dependencies=[Depends(guard)],
+        description=(
+            "Ajoute une plante à l'Inventaire (M3, E4, F13) : validation"
+            " complète AVANT écriture, écriture atomique du YAML monté en"
+            " volume, rechargement immédiat en mémoire (grilling Q1,"
+            " 2026-11-20). La version git reste canonique (ADR 0007)."
+        ),
+    )
+    def plant_create(payload: PlantInput) -> dict[str, str]:
+        inventory = _writable_inventory()
+        plants = list(inventory.plants)
+        plant = _plant_from_input(payload, plants, plant_id=None)
+        write_inventory(app.state.inventory_path, [*plants, plant])
+        app.state.inventory = Inventory([*plants, plant])
+        return {"id": plant.id, "nom": plant.nom}
+
+    @app.put(
+        "/inventory/plants/{plant_id}",
+        dependencies=[Depends(guard)],
+        description=(
+            "Édite une plante de l'Inventaire (M3, E4) : même contrat que"
+            " la création - validation avant écriture, écriture atomique,"
+            " rechargement immédiat. L'id est stable ; le nom doit rester"
+            " unique (clé canonique des Déclarations)."
+        ),
+    )
+    def plant_update(plant_id: str, payload: PlantInput) -> dict[str, str]:
+        inventory = _writable_inventory()
+        plant = inventory.get(plant_id)
+        if plant is None:
+            raise HTTPException(status_code=404, detail="Unknown plant")
+        plants = list(inventory.plants)
+        updated = _plant_from_input(payload, plants, plant_id=plant_id)
+        replaced = [updated if p.id == plant_id else p for p in plants]
+        write_inventory(app.state.inventory_path, replaced)
+        app.state.inventory = Inventory(replaced)
+        return {"id": plant_id, "nom": updated.nom}
+
+    @app.delete(
+        "/inventory/plants/{plant_id}",
+        status_code=204,
+        dependencies=[Depends(guard)],
+        description=(
+            "Retire une plante de l'Inventaire (M3, grilling Q9) :"
+            " l'historique (Déclarations, Conseils) n'est jamais touché -"
+            " c'est une vérité (PRD F3). Écriture atomique + rechargement."
+        ),
+    )
+    def plant_delete(plant_id: str) -> None:
+        inventory = _writable_inventory()
+        if inventory.get(plant_id) is None:
+            raise HTTPException(status_code=404, detail="Unknown plant")
+        plants = [p for p in inventory.plants if p.id != plant_id]
+        if not plants:
+            raise HTTPException(
+                status_code=422,
+                detail="The inventory must keep at least one plant.",
+            )
+        write_inventory(app.state.inventory_path, plants)
+        app.state.inventory = Inventory(plants)
+
+    @app.get(
+        "/alerts",
+        dependencies=[Depends(guard)],
+        description=(
+            "Plantes hors zone (M3, E6) : consultation pure, miroir HTTP du"
+            " tool MCP get_alerts - les alertes poussées restent côté Hermes"
+            " (get_pending_alerts), l'UI reflète et ne pousse pas."
+        ),
+    )
+    def alerts_read() -> dict[str, object]:
+        surfaces = _read_surfaces()
+        if surfaces is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Inventory surface unavailable until inventory, thresholds"
+                    " and store are loaded."
+                ),
+            )
+        store, thresholds, inventory, _calendar = surfaces
+        return alerts_payload(store, inventory, thresholds)
+
+    @app.get(
+        "/activity",
+        dependencies=[Depends(guard)],
+        description=(
+            "L'observatoire en un appel (M3, E6) : Sources vives (dernier"
+            " polling = la Boucle tourne) et activité récente fusionnée"
+            " (Déclarations, Sollicitations poussées, Conseils),"
+            " antichronologique. Lecture seule."
+        ),
+    )
+    def activity_read(limit: int = 30) -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(status_code=503, detail="No persistence available yet.")
+        now = datetime.now(UTC)
+        sources = [_source_status(source, store) for source in SOURCES]
+        dernier_polling = max(
+            (s["last_snapshot"] for s in sources if s["last_snapshot"] is not None),
+            default=None,
+        )
+        entrees = _activite_fusionnee(store, limit)
+        return {
+            "generated_at": now.isoformat(),
+            "sources": sources,
+            "dernier_polling": dernier_polling,
+            "entrees": entrees,
+        }
+
+    @app.get(
+        "/journal",
+        dependencies=[Depends(guard)],
+        description=(
+            "Le journal de pertinence (M3, E7, P9) : les Sollicitations"
+            " poussées avec leur notation (la plus récente par"
+            " Sollicitation) et les comptages du critère S1."
+        ),
+    )
+    def journal_read() -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(status_code=503, detail="No persistence available yet.")
+        sollicitations = store.recent_sollicitations(limit=50)
+        notations = store.latest_ratings([s["id"] for s in sollicitations])
+        items = []
+        for s in sollicitations:
+            note = notations.get(s["id"])
+            items.append(
+                {
+                    "id": s["id"],
+                    "type": s["type"],
+                    "plante": s["plante"],
+                    "texte": s["texte"],
+                    "envoyee_le": s["envoyee_le"],
+                    "notation": (
+                        {"pertinent": note[0], "rated_at": note[1]}
+                        if note is not None
+                        else None
+                    ),
+                }
+            )
+        notees = sum(1 for item in items if item["notation"] is not None)
+        pertinents = sum(
+            1 for item in items if item["notation"] is not None and item["notation"]["pertinent"]
+        )
+        debut_mois = datetime.now(UTC).replace(
+            day=1, hour=0, minute=0, second=0, microsecond=0
+        )
+        return {
+            "generated_at": datetime.now(UTC).isoformat(),
+            "sollicitations": items,
+            "stats": {
+                "notees": notees,
+                "pertinents": pertinents,
+                "part_pertinents": (pertinents / notees) if notees else None,
+                "proactives_ce_mois": sum(
+                    1
+                    for item in items
+                    if item["envoyee_le"] >= debut_mois.isoformat()
+                ),
+            },
+        }
+
+    @app.post(
+        "/solicitations/{sollicitation_id}/rating",
+        status_code=201,
+        dependencies=[Depends(guard)],
+        description=(
+            "Note une Sollicitation (M3, E7) : append-only - re-noter"
+            " insère une nouvelle ligne, la lecture garde la plus récente."
+            " Canal UI-only en M3 ; un canal Hermes écrirait la même table"
+            " (décision M5)."
+        ),
+    )
+    def rating_create(sollicitation_id: int, payload: RatingInput) -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(status_code=503, detail="No persistence available yet.")
+        if not store.sollicitation_exists(sollicitation_id):
+            raise HTTPException(status_code=404, detail="Unknown sollicitation")
+        rated_at = datetime.now(UTC).isoformat()
+        rating_id = store.create_rating(sollicitation_id, payload.pertinent, rated_at)
+        return {
+            "id": rating_id,
+            "sollicitation_id": sollicitation_id,
+            "pertinent": payload.pertinent,
+            "rated_at": rated_at,
+        }
+
+    # The UI static export (M3, #15): a GET catch-all declared BEFORE the
+    # MCP mount. Explicit API routes above match first; POST /mcp falls
+    # through to the transport (this catch-all is GET-only). GET /mcp now
+    # answers 404 here instead of reaching the transport - its GET/SSE
+    # surface is unused in the stateless JSON mode Hermes consumes.
+    if settings.static_dir is not None and Path(settings.static_dir).is_dir():
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_ui(full_path: str) -> FileResponse:
+            return _serve_static(Path(settings.static_dir), full_path)
+
     # The MCP surface (#12): five tools over the same stores/rules, mounted
     # LAST at "/" so FastAPI routes match first and the exact POST /mcp
     # lands on the transport with no redirect. Function-local import (this
@@ -253,6 +628,32 @@ def create_app(
     mount_mcp(app)
 
     return app
+
+
+def _serve_static(static_dir: Path, full_path: str) -> FileResponse:
+    """Resolve one UI export file: exact path, then page.html, then dir index.
+
+    Next.js static export writes one ``<page>.html`` per fixed route (the
+    M3 routing decision): ``/plante`` resolves to ``plante.html``. Assets
+    (``_next/...``, fonts) resolve as exact files. Traversal attempts are
+    rejected by containment check before any read.
+    """
+    root = static_dir.resolve()
+    relative = Path(full_path)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise HTTPException(status_code=404, detail="Not found")
+    candidates = (
+        (root / relative,),
+        (root / f"{relative}.html",),
+        (root / relative / "index.html",),
+    )
+    for (candidate,) in candidates:
+        resolved = candidate.resolve()
+        if root != resolved and root not in resolved.parents:
+            continue  # containment check, never trust the request path
+        if resolved.is_file():
+            return FileResponse(resolved)
+    raise HTTPException(status_code=404, detail="Not found")
 
 
 def states_payload(store: Any, thresholds: Thresholds) -> dict[str, object] | None:
@@ -381,3 +782,259 @@ def _number_or_none(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return float(value)
+
+
+def _jours_depuis(value: str, now: datetime) -> int | None:
+    """Whole days since an ISO instant; None if unparsable (never invented)."""
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return max((now - parsed).days, 0)
+
+
+def _slugify(nom: str) -> str:
+    """A snake_case slug from a plant name (inventory id contract)."""
+    decomposed = unicodedata.normalize("NFD", nom)
+    ascii_only = "".join(c for c in decomposed if not unicodedata.combining(c))
+    slug = re.sub(r"[^a-z0-9]+", "_", ascii_only.lower()).strip("_")
+    return slug or "plante"
+
+
+def _unique_slug(base: str, taken: set[str]) -> str:
+    if base not in taken:
+        return base
+    suffix = 2
+    while f"{base}_{suffix}" in taken:
+        suffix += 1
+    return f"{base}_{suffix}"
+
+
+def _plant_from_input(
+    payload: PlantInput, plants: list[Plant], plant_id: str | None
+) -> Plant:
+    """Validate a form payload into a Plant (same rules as the YAML load).
+
+    ``plant_id`` None = creation: the slug is derived from the nom and made
+    unique; otherwise it is kept stable (edition). The nom must stay unique
+    case-insensitively across the OTHER plants - it is the canonical key of
+    the Déclarations.
+    """
+    others = [p for p in plants if p.id != plant_id]
+    if payload.nom.casefold() in {p.nom.casefold() for p in others}:
+        raise HTTPException(
+            status_code=409,
+            detail="Duplicate plant nom (case-insensitive): the nom is the "
+            "canonical key of the declarations.",
+        )
+    raw = {
+        "id": plant_id or _unique_slug(_slugify(payload.nom), {p.id for p in plants}),
+        "nom": payload.nom.strip(),
+        "espece": payload.espece.strip(),
+        "piece": payload.piece.strip(),
+        "exigences": payload.exigences,
+        "lumiere": payload.lumiere.strip(),
+        "groupe": payload.groupe.strip(),
+        "arrosage": payload.arrosage.strip(),
+        "saisonnalite": payload.saisonnalite.strip(),
+        "pot": payload.pot,
+        "note": payload.note,
+    }
+    try:
+        return plant_from_raw(raw, len(plants))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _piece_measures(source: Any, latest: dict[str, tuple[str, str, dict[str, Any]]]) -> dict[str, object]:
+    """One climate room: raw measures only (no states - plants carry theirs)."""
+    row = latest.get(source.entity_id)
+    if row is None:
+        return {
+            "entity_id": source.entity_id,
+            "label": source.label,
+            "last_snapshot": None,
+            "measured": False,
+            "measures": {"temperature": None, "humidity": None},
+        }
+    horodatage, raw_state, attributes = row
+    temperature, humidity = measures_from_attributes(raw_state, attributes)
+    return {
+        "entity_id": source.entity_id,
+        "label": source.label,
+        "last_snapshot": horodatage,
+        "measured": temperature is not None or humidity is not None,
+        "measures": {"temperature": temperature, "humidity": humidity},
+    }
+
+
+def _source_status(source: Any, store: Any) -> dict[str, object]:
+    """One Source's liveness: last snapshot + raw-state health (E6)."""
+    row = store.latest_per_entity().get(source.entity_id)
+    return {
+        "entity_id": source.entity_id,
+        "label": source.label,
+        "kind": source.kind,
+        "last_snapshot": row[0] if row is not None else None,
+        "ok": row is not None and row[1] not in ("unavailable", "unknown"),
+    }
+
+
+def _plant_payload(
+    plant: Plant,
+    inventory: Inventory,
+    thresholds: Thresholds,
+    store: Any,
+    calendar: Calendar,
+    now: datetime,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+) -> dict[str, object]:
+    """One plant as the UI reads it (E2/E3): states, declarations, retards.
+
+    States are computed per plant with the resolved thresholds (species >
+    room > defaults) - two plants in one room can differ, that IS the
+    dégradé mode. Every threshold key carries its source (plante / pièce /
+    défaut) so the fiche can show the inheritance honestly.
+    """
+    row = latest.get(plant.piece)
+    if row is None:
+        horodatage = None
+        temperature = None
+        humidity = None
+    else:
+        horodatage, raw_state, attributes = row
+        temperature, humidity = measures_from_attributes(raw_state, attributes)
+    resolved = inventory.resolved_thresholds(plant, thresholds)
+    room_states = compute_room_states(
+        plant.piece, plant.nom, horodatage, temperature, humidity, resolved
+    )
+
+    room = thresholds.for_entity(plant.piece)
+    defaults = thresholds.defaults
+    exigences: dict[str, dict[str, object]] = {}
+    for key in ("air_sec", "air_humide", "froid", "chaud"):
+        value = getattr(plant.exigences, key)
+        if value is not None:
+            source = "plante"
+        elif getattr(room, key) != getattr(defaults, key):
+            source = "piece"
+        else:
+            source = "defaut"
+        exigences[key] = {"valeur": value, "source": source}
+
+    last_declarations = store.last_declaration_per_type(plant.nom)
+    declarations: dict[str, object] = {}
+    for declaration_type in _DECLARATION_TYPES:
+        record = last_declarations.get(declaration_type)
+        if record is None:
+            declarations[declaration_type] = None
+        else:
+            declarations[declaration_type] = {
+                "date": record[0],
+                "jours": _jours_depuis(record[0], now),
+            }
+    retards = [
+        {"type": retard.type_, "jours": retard.jours}
+        for retard in due_care(plant, last_declarations, calendar, now).retards
+    ]
+    conseil = store.latest_advice(plant.nom)
+
+    return {
+        "id": plant.id,
+        "nom": plant.nom,
+        "espece": plant.espece,
+        "piece": plant.piece,
+        "pot": plant.pot,
+        "note": plant.note,
+        "a_documenter": plant.a_documenter,
+        "lumiere": plant.lumiere,
+        "groupe": plant.groupe,
+        "arrosage": plant.arrosage,
+        "saisonnalite": plant.saisonnalite,
+        "exigences": exigences,
+        "resolved": {
+            "air_sec": resolved.air_sec,
+            "air_humide": resolved.air_humide,
+            "froid": resolved.froid,
+            "chaud": resolved.chaud,
+        },
+        "etats": {
+            "ids": sorted(room_states.states),
+            "labels": [
+                STATE_LABELS[state_id] for state_id in sorted(room_states.states)
+            ],
+        },
+        "declarations": declarations,
+        "retards": retards,
+        "conseil": (
+            {"texte": conseil["texte"], "horodatage": conseil["horodatage"]}
+            if conseil is not None
+            else None
+        ),
+    }
+
+
+def _historique_fusionnee(plant: Plant, store: Any) -> list[dict[str, object]]:
+    """Declarations + Conseils merged, antichronological (E3), page size 50."""
+    entrees: list[dict[str, object]] = []
+    for declaration in store.recent_declarations(plante=plant.nom, limit=50):
+        entrees.append(
+            {
+                "type": "declaration",
+                "date": declaration["date_declaree"],
+                "declaration_type": declaration["type"],
+                "note": declaration["note"],
+                "texte": None,
+            }
+        )
+    for conseil in store.recent_advice(plante=plant.nom, limit=50):
+        entrees.append(
+            {
+                "type": "conseil",
+                "date": conseil["horodatage"],
+                "declaration_type": None,
+                "note": None,
+                "texte": conseil["texte"],
+            }
+        )
+    entrees.sort(key=lambda entree: str(entree["date"]), reverse=True)
+    return entrees
+
+
+def _activite_fusionnee(store: Any, limit: int) -> list[dict[str, object]]:
+    """Declarations + Sollicitations + Conseils merged, antichrono (E6)."""
+    entrees: list[dict[str, object]] = []
+    for declaration in store.recent_declarations(limit=limit):
+        entrees.append(
+            {
+                "type": "declaration",
+                "date": declaration["date_declaree"],
+                "label": declaration["type"],
+                "plante": declaration["plante"],
+                "texte": declaration["note"],
+            }
+        )
+    for sollicitation in store.recent_sollicitations(limit=limit):
+        entrees.append(
+            {
+                "type": "sollicitation",
+                "date": sollicitation["envoyee_le"],
+                "label": sollicitation["type"],
+                "plante": sollicitation["plante"],
+                "texte": sollicitation["texte"],
+            }
+        )
+    for conseil in store.recent_advice(limit=limit):
+        entrees.append(
+            {
+                "type": "conseil",
+                "date": conseil["horodatage"],
+                "label": "conseil",
+                "plante": conseil["plante"],
+                "texte": conseil["texte"],
+            }
+        )
+    entrees.sort(key=lambda entree: str(entree["date"]), reverse=True)
+    return entrees[:limit]

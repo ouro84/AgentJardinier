@@ -22,3 +22,10 @@ data/
 
 # Graphe de connaissance graphify (artefact régénérable via /graphify)
 graphify-out/
+
+# UI Next.js (M3) : build artifacts
+ui/node_modules/
+ui/.next/
+ui/out/
+ui/*.tsbuildinfo
+ui/next-env.d.ts

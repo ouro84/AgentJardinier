@@ -73,51 +73,6 @@ def bearer_protected(asgi_app, api_bearer_token: SecretStr):
     return wrapped
 
 
-def alerts_payload(store, inventory, thresholds) -> dict:
-    """Plants with at least one active state - a consultation, not pushes."""
-    latest = store.latest_per_entity()
-    if not latest:
-        return {"erreur": "aucun snapshot disponible"}
-    from agentjardinier.rules import (
-        STATE_LABELS,
-        compute_room_states,
-        measures_from_attributes,
-    )
-
-    plantes = []
-    for plant in inventory.plants:
-        row = latest.get(plant.piece)
-        if row is None:
-            continue
-        horodatage, raw_state, attributes = row
-        temperature, humidity = measures_from_attributes(raw_state, attributes)
-        resolved = inventory.resolved_thresholds(plant, thresholds)
-        room_states = compute_room_states(
-            plant.piece, plant.nom, horodatage, temperature, humidity, resolved
-        )
-        if not room_states.states:
-            continue
-        plantes.append(
-            {
-                "id": plant.id,
-                "nom": plant.nom,
-                "espece": plant.espece,
-                "piece": plant.piece,
-                "etats": {
-                    "ids": sorted(room_states.states),
-                    "labels": [
-                        STATE_LABELS[state_id]
-                        for state_id in sorted(room_states.states)
-                    ],
-                },
-            }
-        )
-    return {
-        "plantes": plantes,
-        "note": "consultation ; les alertes poussées passent par get_pending_alerts (#14)",
-    }
-
-
 def history_payload(store, plante: str | None) -> dict:
     """Last 20 declarations (plant optional) + latest per type when targeted."""
     payload: dict = {
@@ -140,7 +95,6 @@ def mount_mcp(app: FastAPI) -> None:
         if inventory is not None
         else "(Inventaire non chargé)"
     )
-
     mcp = FastMCP(
         "agentjardinier",
         instructions=(
@@ -181,8 +135,13 @@ def mount_mcp(app: FastAPI) -> None:
         )
     )
     def get_alerts() -> dict:
+        from agentjardinier.alerts import alerts_payload
+
         store = app.state.snapshot_store
         thresholds = app.state.thresholds
+        # Read at call time: the UI write path (M3) swaps app.state.inventory
+        # on every validated write - tools must never serve a stale inventory.
+        inventory = app.state.inventory
         if store is None or thresholds is None or inventory is None:
             return {"erreur": "surfaces non chargées"}
         return alerts_payload(store, inventory, thresholds)
@@ -203,6 +162,7 @@ def mount_mcp(app: FastAPI) -> None:
         store = app.state.snapshot_store
         thresholds = app.state.thresholds
         calendar = app.state.calendar
+        inventory = app.state.inventory
         if (
             store is None
             or thresholds is None
@@ -230,6 +190,7 @@ def mount_mcp(app: FastAPI) -> None:
         store = app.state.snapshot_store
         thresholds = app.state.thresholds
         calendar = app.state.calendar
+        inventory = app.state.inventory
         if (
             store is None
             or thresholds is None
@@ -264,6 +225,7 @@ def mount_mcp(app: FastAPI) -> None:
 
         store = app.state.snapshot_store
         thresholds = app.state.thresholds
+        inventory = app.state.inventory
         if store is None or thresholds is None or inventory is None:
             return {"erreur": "surfaces non chargées"}
         try:
@@ -300,7 +262,7 @@ def mount_mcp(app: FastAPI) -> None:
         try:
             return register_declaration(
                 app.state.snapshot_store,
-                inventory,
+                app.state.inventory,
                 plante,
                 type,
                 date,

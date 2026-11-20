@@ -17,6 +17,17 @@ Locked M2a decisions (issue #10, grilling 2026-11-18):
   coding-plan key stays excluded (ADR 0006).
 - ``OPENROUTER_MODELS``, ``ZAI_MODELS``, ``GOOGLE_MODEL`` are optional with
   arbitrated defaults: the engine changes with one env line (ADR 0006).
+
+M3 decisions (grilling 2026-11-20):
+
+- ``STATIC_DIR`` is optional: when set to an existing directory, the app
+  serves the Next.js static export from it (ADR 0003). Unset in dev: the
+  UI runs under ``next dev`` and only calls the API.
+- ``UI_DEV_ORIGIN`` is optional: when set (e.g. http://localhost:3000),
+  CORS allows that one origin so the dev UI reaches this API. Empty in
+  production: same-origin only, no CORS surface at all.
+- No UI secret: the E1 PIN IS ``API_BEARER_TOKEN`` (issue #18, one secret
+  total). The UI verifies it against an authenticated endpoint.
 """
 
 from pathlib import Path
@@ -37,6 +48,8 @@ _ENV_KEYS = {
     "openrouter_models": "OPENROUTER_MODELS",
     "zai_models": "ZAI_MODELS",
     "google_model": "GOOGLE_MODEL",
+    "static_dir": "STATIC_DIR",
+    "ui_dev_origin": "UI_DEV_ORIGIN",
 }
 
 
@@ -56,6 +69,8 @@ class Settings(BaseSettings):
     )
     zai_models: str = "glm-4.7-flash,glm-4.5-flash"
     google_model: str = "gemini-flash-latest"
+    static_dir: Path | None = None
+    ui_dev_origin: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

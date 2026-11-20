@@ -9,7 +9,11 @@ services:
       - "8125:8000"
     volumes:
       - ./data:/app/data
-      - ./config:/app/config:ro
+      # Writable since M3 (grilling Q1, 2026-11-20): the UI writes
+      # inventory.yaml in volume and the service reloads it in memory -
+      # validated before writing, atomic rename, no docker restart.
+      # thresholds.yaml and calendar.yaml keep no write path in code.
+      - ./config:/app/config
     healthcheck:
       # /health is the open surface (issue #4, arbitrage 5); urllib raises on
       # any HTTP >= 400, which fails the check.

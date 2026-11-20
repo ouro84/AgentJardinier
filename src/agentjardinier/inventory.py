@@ -1,9 +1,11 @@
 """Inventory: the truth about the followed plants (issue #9, ADR 0007).
 
-- ``config/inventory.yaml`` lives in the repo (git canonique) and is mounted
-  read-only into the container - same pattern as ``thresholds.yaml``.
-- Read ONCE at startup, never reloaded: adding a plant = ``docker restart``.
-  Missing or invalid file = clear boot failure.
+- ``config/inventory.yaml`` lives in the repo (git canonique) and is
+  mounted into the container - writable since M3 (grilling Q1, 2026-11-20):
+  the UI writes it in volume and the service reloads in memory.
+- Loaded once at startup, then reloaded ONLY through the validated write
+  path (``inventory_writer``). Missing or invalid file = clear boot
+  failure.
 - Structural validation only: the inventory is self-carried (ADR 0007) and is
   NEVER validated against ``docs/knowledge/`` at boot - that link is a repo
   surface (``agentjardinier.knowledge`` + coverage test), not a runtime one.
@@ -160,7 +162,12 @@ def _requirement(values: Any, context: str) -> PlantRequirements:
     return PlantRequirements(**numbers)
 
 
-def _plant(raw: Any, index: int) -> Plant:
+def plant_from_raw(raw: Any, index: int) -> Plant:
+    """Validate one raw plant mapping into a Plant; ValueError on any fault.
+
+    Public since M3: the UI write endpoints (F13) reuse the exact same
+    validation as the YAML load - one contract, one implementation.
+    """
     context = f"plants[{index}]"
     if not isinstance(raw, dict):
         raise ValueError(f"{context} must be a mapping")
@@ -206,43 +213,55 @@ def _plant(raw: Any, index: int) -> Plant:
     )
 
 
+def inventory_from_yaml(text: str) -> Inventory:
+    """Parse and validate inventory YAML text; ValueError on any fault.
+
+    Text-in, Inventory-out: the load path (file + SystemExit wrap) and the
+    UI write path (candidate validation BEFORE any disk change, grilling
+    Q1 2026-11-20) share this single implementation.
+    """
+    raw = yaml.safe_load(text)
+    if not isinstance(raw, dict):
+        raise ValueError("inventory must contain a mapping")
+
+    plants_raw = raw.get("plants")
+    if not isinstance(plants_raw, list):
+        raise ValueError("a 'plants' list is required")
+    if not plants_raw:
+        raise ValueError("'plants' must contain at least one plant")
+    plants = [plant_from_raw(item, index) for index, item in enumerate(plants_raw)]
+
+    seen_ids: set[str] = set()
+    seen_noms: set[str] = set()
+    for plant in plants:
+        if plant.id in seen_ids:
+            raise ValueError(f"duplicate plant id '{plant.id}'")
+        seen_ids.add(plant.id)
+        nom_key = plant.nom.casefold()
+        if nom_key in seen_noms:
+            raise ValueError(f"duplicate plant nom '{plant.nom}' (case-insensitive)")
+        seen_noms.add(nom_key)
+    return Inventory(plants)
+
+
 def load_inventory(path: Path = DEFAULT_INVENTORY_PATH) -> Inventory:
     """Load and validate the inventory file; SystemExit with a clear message.
 
-    Same spirit as ``load_thresholds``: data-only, read once, loud failures.
+    Same spirit as ``load_thresholds``: data-only, read once at startup,
+    loud failures. Runtime reloads happen through the UI write path
+    (grilling Q1 2026-11-20): every write revalidates and swaps the live
+    object - no restart anymore, no silent reload either.
     """
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
     except FileNotFoundError as exc:
         raise SystemExit(
             f"Inventory file not found: {path} - the inventory is data "
             "(ADR 0007), the service refuses to start without it."
         ) from exc
+    try:
+        return inventory_from_yaml(text)
     except yaml.YAMLError as exc:
         raise SystemExit(f"Inventory file {path} is not valid YAML: {exc}") from exc
-    if not isinstance(raw, dict):
-        raise SystemExit(f"Inventory file {path} must contain a mapping.")
-
-    try:
-        plants_raw = raw.get("plants")
-        if not isinstance(plants_raw, list):
-            raise ValueError("a 'plants' list is required")
-        if not plants_raw:
-            raise ValueError("'plants' must contain at least one plant")
-        plants = [_plant(item, index) for index, item in enumerate(plants_raw)]
-
-        seen_ids: set[str] = set()
-        seen_noms: set[str] = set()
-        for plant in plants:
-            if plant.id in seen_ids:
-                raise ValueError(f"duplicate plant id '{plant.id}'")
-            seen_ids.add(plant.id)
-            nom_key = plant.nom.casefold()
-            if nom_key in seen_noms:
-                raise ValueError(
-                    f"duplicate plant nom '{plant.nom}' (case-insensitive)"
-                )
-            seen_noms.add(nom_key)
-        return Inventory(plants)
     except ValueError as exc:
         raise SystemExit(f"Inventory file {path} is invalid: {exc}") from exc

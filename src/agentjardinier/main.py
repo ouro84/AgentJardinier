@@ -15,9 +15,9 @@ from agentjardinier.settings import load_settings
 from agentjardinier.thresholds import load_thresholds
 
 DATABASE_PATH = Path("data/agentjardinier.db")  # compose mounts ./data at /app/data
-THRESHOLDS_PATH = Path("config/thresholds.yaml")  # compose mounts ./config read-only
-INVENTORY_PATH = Path("config/inventory.yaml")  # same read-only mount (issue #9)
-CALENDAR_PATH = Path("config/calendar.yaml")  # same read-only mount (issue #26)
+THRESHOLDS_PATH = Path("config/thresholds.yaml")  # compose mounts ./config
+INVENTORY_PATH = Path("config/inventory.yaml")  # writable since M3 (grilling Q1)
+CALENDAR_PATH = Path("config/calendar.yaml")  # same mount (issue #26)
 
 
 def main() -> None:
@@ -41,7 +41,9 @@ def main() -> None:
     runtime.thresholds = "loaded"
 
     # The inventory is data too (ADR 0007, issue #9): read once at startup,
-    # fail-fast with a clear message; same pattern as the thresholds.
+    # fail-fast with a clear message. Since M3 (grilling Q1, 2026-11-20)
+    # reloads happen through the UI write path: the form validates, writes
+    # the mounted file atomically and swaps the live object - no restart.
     inventory = load_inventory(INVENTORY_PATH)
     runtime.inventory = "loaded"
 
@@ -58,7 +60,16 @@ def main() -> None:
         retention_days=settings.retention_days,
     )
     uvicorn.run(
-        create_app(settings, runtime, polling_loop, store, thresholds, inventory, calendar),
+        create_app(
+            settings,
+            runtime,
+            polling_loop,
+            store,
+            thresholds,
+            inventory,
+            calendar,
+            inventory_path=INVENTORY_PATH,
+        ),
         host="0.0.0.0",
         port=8000,
     )

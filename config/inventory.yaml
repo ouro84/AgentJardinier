@@ -1,10 +1,13 @@
 # Inventaire — la vérité sur les plantes suivies (M2a, ADR 0007)
-# Verdict arbitrage (issue #9, grilling du 2026-11-18).
+# Verdict arbitrage (issue #9, grilling du 2026-11-18) ; écriture UI depuis
+# M3 : grilling du 2026-11-20 (Q1) — le formulaire écrit ce fichier en
+# volume, validation avant écriture + rechargement immédiat en mémoire,
+# plus de docker restart. La version git reste canonique : pensez à
+# committer après une modification depuis l'UI.
 #
-# Données révisables : la version git reste canonique ; la copie du host est
-# montée read-only dans le container (même montage que thresholds.yaml).
-# Modifier = docker restart (lecture au démarrage uniquement, échec clair si
-# absent ou invalide).
+# Données révisables : la copie du host est montée dans le container
+# (désormais en écriture pour ce fichier ; thresholds et calendar restent
+# sans chemin d'écriture).
 #
 # Champs par plante :
 #   id          slug snake_case stable, unique — clé des tools MCP et de l'UI M3

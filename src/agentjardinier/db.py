@@ -83,6 +83,22 @@ class SollicitationLog(Base):
     envoyee_le: Mapped[str] = mapped_column(sa.Text)
 
 
+class Rating(Base):
+    """One relevance note over a Sollicitation (M3, E7 - grilling Q8).
+
+    Append-only: re-rating inserts; reads keep the latest row per
+    ``sollicitation_id``. UI-only in M3, a Hermes channel would write the
+    same table in M5.
+    """
+
+    __tablename__ = "ratings"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    sollicitation_id: Mapped[int] = mapped_column(sa.Integer, index=True)
+    pertinent: Mapped[bool] = mapped_column(sa.Boolean)
+    rated_at: Mapped[str] = mapped_column(sa.Text)
+
+
 def _utc_iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
@@ -294,3 +310,127 @@ class SqliteSnapshotStore:
                     .where(AdviceLog.horodatage >= cutoff)
                 ).scalar_one()
             )
+
+    def count_declarations_for(self, plante: str) -> int:
+        """All declarations ever stored for one canonical plant name (M3 fiche)."""
+        with self._session_factory() as session:
+            return int(
+                session.execute(
+                    sa.select(sa.func.count())
+                    .select_from(Declaration)
+                    .where(Declaration.plante == plante)
+                ).scalar_one()
+            )
+
+    def count_advice_for(self, plante: str) -> int:
+        """All Conseils ever stored for one canonical plant name (M3 fiche)."""
+        with self._session_factory() as session:
+            return int(
+                session.execute(
+                    sa.select(sa.func.count())
+                    .select_from(AdviceLog)
+                    .where(AdviceLog.plante == plante)
+                ).scalar_one()
+            )
+
+    def recent_advice(
+        self, plante: str | None = None, limit: int = 50
+    ) -> list[dict[str, Any]]:
+        """The most recent Conseils, optionally for one plant (M3 fiche/E6)."""
+        with self._session_factory() as session:
+            query = sa.select(AdviceLog).order_by(AdviceLog.id.desc())
+            if plante is not None:
+                query = query.where(AdviceLog.plante == plante)
+            rows = session.execute(query.limit(limit)).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "plante": row.plante,
+                    "maillon": row.maillon,
+                    "texte": row.texte,
+                    "horodatage": row.horodatage,
+                }
+                for row in rows
+            ]
+
+    def latest_advice(self, plante: str) -> dict[str, Any] | None:
+        """The plant's latest Conseil: the phylactère material (M3 E2/E3)."""
+        with self._session_factory() as session:
+            row = session.execute(
+                sa.select(AdviceLog)
+                .where(AdviceLog.plante == plante)
+                .order_by(AdviceLog.id.desc())
+                .limit(1)
+            ).scalar_one_or_none()
+            if row is None:
+                return None
+            return {
+                "id": row.id,
+                "plante": row.plante,
+                "maillon": row.maillon,
+                "texte": row.texte,
+                "horodatage": row.horodatage,
+            }
+
+    def recent_sollicitations(self, limit: int = 50) -> list[dict[str, Any]]:
+        """The most recent pushed Sollicitations (M3 E6/E7)."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(SollicitationLog)
+                .order_by(SollicitationLog.id.desc())
+                .limit(limit)
+            ).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "type": row.type,
+                    "plante": row.plante,
+                    "cle": row.cle,
+                    "texte": row.texte,
+                    "envoyee_le": row.envoyee_le,
+                }
+                for row in rows
+            ]
+
+    def create_rating(self, sollicitation_id: int, pertinent: bool, rated_at: str) -> int:
+        """Append one relevance note; no update, no deletion (E7, grilling Q8)."""
+        with self._session_factory() as session, session.begin():
+            row = Rating(
+                sollicitation_id=sollicitation_id,
+                pertinent=pertinent,
+                rated_at=rated_at,
+            )
+            session.add(row)
+            session.flush()
+            return int(row.id)
+
+    def sollicitation_exists(self, sollicitation_id: int) -> bool:
+        """Existence check for the rating endpoint (404 on unknown ids)."""
+        with self._session_factory() as session:
+            return (
+                session.execute(
+                    sa.select(SollicitationLog.id).where(
+                        SollicitationLog.id == sollicitation_id
+                    )
+                ).scalar_one_or_none()
+                is not None
+            )
+
+    def latest_ratings(
+        self, sollicitation_ids: list[int]
+    ) -> dict[int, tuple[bool, str]]:
+        """Latest rating per Sollicitation id, newest row wins (E7)."""
+        if not sollicitation_ids:
+            return {}
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(Rating)
+                .where(Rating.sollicitation_id.in_(sollicitation_ids))
+                .order_by(Rating.id)
+            ).scalars()
+            latest: dict[int, Rating] = {}
+            for row in rows:
+                latest[row.sollicitation_id] = row
+            return {
+                sid: (row.pertinent, row.rated_at) for sid, row in latest.items()
+            }

@@ -427,6 +427,73 @@ def in_silence(store: Any, sollicitation: Sollicitation, now: datetime) -> bool:
     return (now - parsed) < timedelta(hours=SILENCE_HOURS[sollicitation.type_])
 
 
+def alerts_payload(store, inventory, thresholds) -> dict:
+    """Plants with at least one active state - a consultation, not pushes."""
+    latest = store.latest_per_entity()
+    if not latest:
+        return {"erreur": "aucun snapshot disponible"}
+    plantes = []
+    for plant in inventory.plants:
+        row = latest.get(plant.piece)
+        if row is None:
+            continue
+        horodatage, raw_state, attributes = row
+        temperature, humidity = measures_from_attributes(raw_state, attributes)
+        resolved = inventory.resolved_thresholds(plant, thresholds)
+        room_states = compute_room_states(
+            plant.piece, plant.nom, horodatage, temperature, humidity, resolved
+        )
+        if not room_states.states:
+            continue
+        plantes.append(
+            {
+                "id": plant.id,
+                "nom": plant.nom,
+                "espece": plant.espece,
+                "piece": plant.piece,
+                "etats": {
+                    "ids": sorted(room_states.states),
+                    "labels": [
+                        STATE_LABELS[state_id] for state_id in sorted(room_states.states)
+                    ],
+                },
+            }
+        )
+    return {
+        "plantes": plantes,
+        "note": "consultation ; les alertes poussées passent par get_pending_alerts (#14)",
+    }
+
+
+def meteo_payload(
+    inventory: Inventory,
+    thresholds: Thresholds,
+    latest: dict[str, tuple[str, str, dict[str, Any]]] | None,
+) -> dict[str, Any]:
+    """The weather consigne as structured data for the UI badges (M3, Q4).
+
+    Pure: reuses the exact consigne logic (gel/canicule thresholds) and
+    returns the family id (``gel``/``canicule``/None) with the reading -
+    never the French text as data. No measure invents nothing.
+    """
+    consigne = (
+        _meteo_sollicitation(inventory, thresholds, latest)
+        if latest
+        else None
+    )
+    row = latest.get(_WEATHER_ENTITY_ID) if latest else None
+    horodatage = row[0] if row is not None else None
+    temperature: Any = None
+    if row is not None:
+        value = row[2].get("temperature")
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            temperature = float(value)
+    type_: str | None = None
+    if consigne is not None:
+        type_ = consigne.cle.split(":")[1]  # consigne_meteo:gel|canicule
+    return {"type": type_, "temperature": temperature, "last_snapshot": horodatage}
+
+
 def record_sollicitations(store: Any, sollicitations: list[Sollicitation], now: datetime) -> None:
     """Append each push to ``sollicitations_log``; no deletion, ever."""
     for sollicitation in sollicitations:
