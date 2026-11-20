@@ -23,6 +23,8 @@ def export_dir(tmp_path):
     (out / "_next" / "static" / "chunk.js").write_text("console.log(1)")
     (out / "index.html").write_text("<html>inventaire</html>")
     (out / "plante.html").write_text("<html>fiche</html>")
+    for page in ("journal", "boucle", "nouvelle", "modifier", "connexion"):
+        (out / f"{page}.html").write_text(f"<html>{page}</html>")
     return out
 
 
@@ -76,6 +78,16 @@ def test_api_routes_match_before_catch_all(static_client):
     response = static_client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_page_paths_never_collide_with_api_routes(static_client):
+    # Regression (M3 session): a UI page path (/journal) that an API route
+    # would shadow answers 401 JSON instead of the page HTML. The API read
+    # lives at /solicitations; every fixed page path resolves to its .html.
+    for page in ("journal", "boucle", "plante", "nouvelle", "modifier", "connexion"):
+        response = static_client.get(f"/{page}")
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/html")
 
 
 def test_post_mcp_still_reaches_transport(static_client):

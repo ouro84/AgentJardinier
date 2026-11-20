@@ -411,7 +411,7 @@ def test_journal_stats_and_rating_flow(harness):
         texte="Air sec au salon.",
         envoyee_le="2026-01-15T09:00:00+00:00",
     )
-    vide = client.get("/journal", headers=HEADERS).json()
+    vide = client.get("/solicitations", headers=HEADERS).json()
     assert vide["stats"]["notees"] == 0
     assert vide["stats"]["part_pertinents"] is None
     assert vide["stats"]["proactives_ce_mois"] >= 0
@@ -420,13 +420,13 @@ def test_journal_stats_and_rating_flow(harness):
         f"/solicitations/{sid}/rating", json={"pertinent": True}, headers=HEADERS
     )
     assert rated.status_code == 201
-    lu = client.get("/journal", headers=HEADERS).json()
+    lu = client.get("/solicitations", headers=HEADERS).json()
     assert lu["sollicitations"][0]["notation"]["pertinent"] is True
     assert lu["stats"]["notees"] == 1
     assert lu["stats"]["part_pertinents"] == 1.0
     # Re-rating inserts; the latest wins (append-only).
     client.post(f"/solicitations/{sid}/rating", json={"pertinent": False}, headers=HEADERS)
-    lu = client.get("/journal", headers=HEADERS).json()
+    lu = client.get("/solicitations", headers=HEADERS).json()
     assert lu["sollicitations"][0]["notation"]["pertinent"] is False
     assert lu["stats"]["part_pertinents"] == 0.0
 

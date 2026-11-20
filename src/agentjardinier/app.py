@@ -529,12 +529,15 @@ def create_app(
         }
 
     @app.get(
-        "/journal",
+        "/solicitations",
         dependencies=[Depends(guard)],
         description=(
             "Le journal de pertinence (M3, E7, P9) : les Sollicitations"
             " poussées avec leur notation (la plus récente par"
-            " Sollicitation) et les comptages du critère S1."
+            " Sollicitation) et les comptages du critère S1. Le chemin est"
+            " /solicitations (et non /journal) : la page UI /journal est"
+            " servie par le catch-all statique, et les routes API"
+            " explicites passent avant lui."
         ),
     )
     def journal_read() -> dict[str, object]:

@@ -30,7 +30,7 @@ export default function JournalPage() {
   const [envoiId, setEnvoiId] = useState<number | null>(null);
 
   const recharger = useCallback(() => {
-    apiFetch<Journal>("/journal")
+    apiFetch<Journal>("/solicitations")
       .then((corps) => {
         setJournal(corps);
         setChargement(false);
