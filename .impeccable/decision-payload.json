@@ -1,0 +1,182 @@
+{
+  "title": "AgentJardinier — choisir le monde visuel (M3)",
+  "question": "La passe design M3 : garde la direction tirée au sort, prends une alternative, ou relance. La maquette Stitch est dans la main comme candidate, pas comme arbitre.",
+  "options": [
+    {
+      "id": "serre-hiver",
+      "kind": "assigned",
+      "label": "La Serre d'hiver",
+      "kicker": "THE ROLL",
+      "lineage": "orangerie et serre victorienne — verrières, barlotières, lumière humide",
+      "thesis": "L'appartement vu comme une serre : chaque pièce est un pan de verre dont la teinte porte le climat réel, et la plante vit dans sa lumière.",
+      "palette": ["#EAF0EA", "#1C2A24", "#2E5D46", "#B85D3B", "#6E8CA0"],
+      "materials": ["barres de vitrage en filet de fer (hairlines)", "pannes de verre teintées par l'état"],
+      "viewport": "L'Inventaire en panneaux de vitrage : un pan par plante, teinte = État (verre clair teinté de vert = ok, wash chaud + remplissage hachuré = air sec), valeur mesurée en mono au coin du pan.",
+      "risk": "Se lit décoratif/romantique si le filet de fer n'est pas strict — la grille vitrine doit rester une grille de travail.",
+      "raised": [
+        {
+          "from": "partition",
+          "raise": "De La Partition : la sévérité d'un État s'encodera dans le remplissage du panneau — plein, hachuré, pointillé — pas seulement dans sa teinte."
+        },
+        {
+          "from": "catalogue",
+          "raise": "De Le Catalogue : chaque panneau portera une adresse stable (SALON·01) — toute vue est deep-linkable depuis Hermes."
+        },
+        {
+          "from": "specimen",
+          "raise": "De Le Spécimen : chaque panneau ouvre sur une mesure monumentale vivante (38 %) suivie de son relevé mono — le chiffre est le héros."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/serre-hiver.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/serre-hiver.png"
+    },
+    {
+      "id": "registre-climatique",
+      "kind": "pick",
+      "label": "Le Registre climatique",
+      "kicker": "IMPECCABLE'S PICK",
+      "lineage": "station météo amateur, registre de relevés, bulletin Météo-France",
+      "thesis": "Le produit EST une station de relevés : chaque plante a sa colonne, chaque mesure sa trace d'encre, chaque État son tampon.",
+      "palette": ["#FAFAF7", "#1B2430", "#B4231F", "#2F6B3C", "#D6D3CB"],
+      "materials": ["tableaux réglés", "courbes d'encre 72 h", "tampons d'état"],
+      "viewport": "Trace d'encre 72 h de l'humidité du salon en tête, puis relevé réglé : une ligne par plante, tampon AIR SEC au vermillon ou OK à l'encre verte, dernière Déclaration en mono.",
+      "risk": "Le tableau de bord télémétrique dense, c'est là où l'app d'ingénieur atterrit par défaut — familiarité assumée.",
+      "html": ".impeccable/mocks/decision/registre-climatique.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/registre-climatique.png"
+    },
+    {
+      "id": "herbier-stitch",
+      "kind": "grounded",
+      "label": "L'Herbier contemporain (Stitch)",
+      "kicker": "LA MAQUETTE STITCH",
+      "lineage": "carnet de botanique d'intérieur × rigueur domotique — la maquette Google Stitch d'Arnaud",
+      "thesis": "Cartes minérales douces, serif d'apparat Crimson Pro et terracotta : l'app carnet de botanique chaleureux que la maquette Stitch a déjà dessiné.",
+      "palette": ["#FBFBF9", "#1B4332", "#2D6A4F", "#B85D3B", "#F0F3EF"],
+      "materials": ["cartes crème arrondies", "serif Crimson Pro", "mono Source Code Pro"],
+      "viewport": "L'Inventaire en cartes douces : serif pour les noms, badge d'État ambré ou sauge, chip de filtre par pièce, bottom nav arrondie.",
+      "risk": "Crème + serif + terracotta est le look le plus prédvisible qu'un LLM produise pour une app de plantes ; la chaleur dilue le côté observatoire métrologique.",
+      "html": ".impeccable/mocks/decision/herbier-stitch.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/herbier-stitch.png"
+    },
+    {
+      "id": "kiosque",
+      "kind": "challenger",
+      "catalogId": "japanese-high-density-web",
+      "verdict": "competitive",
+      "label": "Le Kiosque",
+      "lineage": "site japonais contemporain haute densité — mosaïque de modules réglés au filet",
+      "thesis": "Six plantes, zéro pixel gaspillé : une mosaïque de modules au filet de fer où chaque module porte son onglet d'état et sa mesure au mono.",
+      "palette": ["#FFFFFF", "#111111", "#D92B2B", "#9AA0A6", "#F5F5F5"],
+      "materials": ["mosaïque au filet", "onglets d'en-tête", "rouge utilitaire"],
+      "viewport": "Mosaïque dense de modules bordés au filet, onglet rouge sur les plantes hors zone, gris sur les ok, mesures en mono tassé.",
+      "case": "Fusionne net : l'œil d'ingénieur d'Arnaud adore la densité réglée ; garde la clarté à condition que les cibles tactiles restent à 48 px malgré la petite taille.",
+      "risk": "La grammaire petite-taille se heurte aux planchers tactiles du mobile ; lire « ventilateur » si le rouge signale trop de choses.",
+      "hero": "https://impeccable.style/worlds/cards/japanese-high-density-web-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/japanese-high-density-web.webp",
+      "html": ".impeccable/mocks/decision/kiosque.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/kiosque.png"
+    },
+    {
+      "id": "lexique",
+      "kind": "challenger",
+      "catalogId": "rw-lexicon-shoulder-and-plate",
+      "verdict": "competitive",
+      "label": "Le Lexique",
+      "lineage": "page de lexique du XIXe — texte noir à mesure fixe, marge d'épaule, planches encadrées",
+      "thesis": "L'Inventaire comme entrées de dictionnaire : noms noirs à la mesure fixe, mots-guides en tête, toute la couleur confinée dans des planches encadrées.",
+      "palette": ["#F3EEE2", "#141210", "#7A1E1E", "#1D4E3B", "#8A8578"],
+      "materials": ["planches encadrées", "remploi d'épaule", "filet de tête"],
+      "viewport": "Filet de tête avec mots-guides (première et dernière plante visibles), entrées serif noires rangées par rang d'appareil, État en petite planche encadrée vermillon ou neutre.",
+      "case": "Fusionne avec le produit : les binômes latins sont déjà canoniques dans le YAML ; le lexique documentaire épouse la vérité terrain, au prix d'un appareil de lecture un peu savant pour 6 entrées.",
+      "risk": "Machinerie de lecture (mots-guides, réemploi) surdimensionnée pour un Inventaire d'une pièce ; reads bookish avant de reads app.",
+      "hero": "https://impeccable.style/worlds/cards/rw-lexicon-shoulder-and-plate-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/rw-lexicon-shoulder-and-plate.webp",
+      "html": ".impeccable/mocks/decision/lexique.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/lexique.png"
+    },
+    {
+      "id": "plan-jardin",
+      "kind": "challenger",
+      "catalogId": "aww2-zoo-gardens-guide-map",
+      "verdict": "competitive",
+      "label": "Le Plan du jardin",
+      "lineage": "plan guide de zoo et jardins — lobes de couleur plate, capsules, côte dessinée",
+      "thesis": "L'appartement dessiné comme un plan de jardin : chaque pièce un lobe de couleur plate teinté par son climat, chaque plante une capsule épinglée.",
+      "palette": ["#F5F1E4", "#8ED462", "#FF705D", "#F5E211", "#2C2E2A"],
+      "materials": ["lobes plats sans grain", "capsules couleur", "traits de côte"],
+      "viewport": "Un grand lobe vert (le salon) occupe le premier écran, capsules jaunes pour les plantes ok, anneaux corail pour air sec, la côte en bas ouvre sur la liste.",
+      "case": "Fusionne en jouant : le plan guide de jardin est littéralement le monde de l'audience, mais l'Inventaire réel tient dans une seule pièce — la promesse du plan s'aplatit.",
+      "risk": "Une seule pièce réelle (climate.salon) réduit la carte à un seul lobe ; risque d'affiche sur un écran de travail.",
+      "hero": "https://impeccable.style/worlds/cards/aww2-zoo-gardens-guide-map-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/aww2-zoo-gardens-guide-map.webp",
+      "html": ".impeccable/mocks/decision/plan-jardin.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/plan-jardin.png"
+    }
+  ],
+  "declined": [
+    {
+      "id": "partition",
+      "kind": "challenger",
+      "catalogId": "notation-diagram-systems-labanotation",
+      "verdict": "declined",
+      "label": "La Partition",
+      "lineage": "partition Laban — portée centrale verticale, le temps monte",
+      "palette": ["#FFFFFF", "#111111", "#9CA3AF"],
+      "materials": ["portée verticale", "remplissages codés"],
+      "thesis": "L'historique d'entretien comme partition : chaque Déclaration un bloc dont la longueur est la durée.",
+      "case": "Fusionne mal : notation de danse étrangère au monde d'Arnaud, coût d'apprentissage sur un outil quotidien.",
+      "kept": "La discipline d'encoder la sévérité dans le remplissage (plein/hachuré/pointillé), offerte à La Serre d'hiver.",
+      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-labanotation-hero.webp"
+    },
+    {
+      "id": "catalogue",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-doujin-event-catalog",
+      "verdict": "declined",
+      "label": "Le Catalogue",
+      "lineage": "catalogue d'événement sur papier journal — grille numérotée de vignettes",
+      "palette": ["#E8E4DA", "#1A1A1A", "#1D4ED8"],
+      "materials": ["grille de vignettes timbrées", "marquage au stylo"],
+      "thesis": "L'Inventaire comme grille numérotée de timbres, la tournée hebdo planifiée au biro.",
+      "case": "Fusionne mal : la culture du catalogue de convention est étrangère ; la grille de timbres n'ajoute pas de clarté aux 6 plantes.",
+      "kept": "La discipline d'adresser chaque cellule d'un code stable, offerte à La Serre d'hiver (deep-links Hermes).",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-doujin-event-catalog-hero.webp"
+    },
+    {
+      "id": "specimen",
+      "kind": "challenger",
+      "catalogId": "variable-font-specimen",
+      "verdict": "declined",
+      "label": "Le Spécimen",
+      "lineage": "spécimen de fonte variable — axe glissé, glyphes qui respirent",
+      "palette": ["#FAFAFA", "#0A0A0A", "#E11D48"],
+      "materials": ["mesure monumentale", "readout mono"],
+      "thesis": "Une lettre géante : la mesure du jour en plein écran, manipulable à l'axe.",
+      "case": "Fusionne mal : le spécimen typographique est un monde de designer, sans ancrage jardin ni domotique.",
+      "kept": "La discipline du readout monumental vivant, offerte à La Serre d'hiver (mesure héros par panneau).",
+      "hero": "https://impeccable.style/worlds/cards/variable-font-specimen-hero.webp"
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": true },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "L'application plantes standard",
+    "thesis": "Ce que la catégorie livre, exécuté impeccablement : cartes blanches douces, vert pastel, avatars ronds.",
+    "palette": ["#FFFFFF", "#111827", "#16A34A"],
+    "materials": ["grille propre", "ombres douces"],
+    "viewport": "L'arrangement attendu — liste de cartes, badge vert, FAB vert — à la qualité maximale.",
+    "risk": "Indiscernable de la concurrence par construction.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "htmlFrame": "390x844",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

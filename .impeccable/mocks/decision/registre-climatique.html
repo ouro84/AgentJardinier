@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>AgentJardinier — Inventaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Libre+Franklin:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;background:#FAFAF7;color:#1B2430;
+  font:400 13px/1.4 "Libre Franklin","Segoe UI",sans-serif;display:flex;flex-direction:column;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:#FAFAF7;border:none;cursor:pointer;border-radius:2px}
+button:focus-visible,a:focus-visible{outline:2px solid #1B2430;outline-offset:2px}
+
+header{padding:18px 20px 12px;border-bottom:1px solid #D6D3CB}
+.head-row{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:15px;font-weight:600;letter-spacing:.24em;text-transform:uppercase}
+.add{width:48px;height:48px;border:1px solid #1B2430;font-size:22px;font-weight:400;line-height:1}
+.sub{margin-top:4px;font-size:12px;color:rgba(27,36,48,.62)}
+.hz{font-style:normal;color:#B4231F}
+
+.spark{padding:14px 20px 16px;border-bottom:1px solid #D6D3CB}
+.spark-head{display:flex;justify-content:space-between;margin-bottom:8px;
+  font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(27,36,48,.55)}
+.spark svg{display:block;width:100%;height:auto}
+
+.chips{display:flex;gap:8px;padding:14px 20px 12px}
+.chip{min-height:48px;padding:0 15px;border:1px solid #D6D3CB;
+  font-size:12px;font-weight:500;letter-spacing:.02em;color:rgba(27,36,48,.62)}
+.chip[aria-pressed="true"]{border:1.5px solid #1B2430;padding:0 14.5px;color:#1B2430}
+
+table{width:calc(100% - 40px);margin:0 20px;border-collapse:collapse}
+th{font-size:9px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+  color:rgba(27,36,48,.55);text-align:left;padding:6px 0 8px;border-bottom:1px solid #1B2430}
+th:nth-child(2),th:nth-child(3),td:nth-child(2),td:nth-child(3){text-align:right}
+td{border-top:1px solid #D6D3CB;padding:13px 0;vertical-align:middle}
+tr:first-child td{border-top:none}
+.name{font-size:13px;font-weight:500}
+.latin{font-size:11px;font-style:italic;color:rgba(27,36,48,.62)}
+.decl{font-family:"Fragment Mono",monospace;font-size:12px;white-space:nowrap;padding-left:8px}
+.stamp{display:inline-block;border:1px solid currentColor;border-radius:2px;background:#FAFAF7;
+  padding:5px 9px;font-family:"Fragment Mono",monospace;font-size:9.5px;
+  letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.sec{color:#B4231F}
+.ok{color:#2F6B3C}
+
+nav{margin-top:auto;display:flex;border-top:1px solid #D6D3CB}
+nav a{flex:1;display:flex;align-items:center;justify-content:center;height:56px;
+  font-size:11px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;
+  text-decoration:none;color:rgba(27,36,48,.5)}
+nav a.on{color:#1B2430;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-row">
+    <h1>Inventaire</h1>
+    <button class="add" type="button" aria-label="Ajouter une plante">+</button>
+  </div>
+  <p class="sub">Relevé du jour · Salon · 6 plantes · <em class="hz">4 hors zone</em></p>
+</header>
+
+<section class="spark" aria-label="Humidité du salon">
+  <div class="spark-head"><span>Humidité · Salon</span><span>72 h</span></div>
+  <svg viewBox="0 0 350 96" role="img"
+       aria-label="Courbe d'encre sur 72 heures : l'humidité du salon descend à 38 % à 08:40, sous le seuil de 40 %">
+    <line x1="0" y1="61.3" x2="350" y2="61.3" stroke="#B4231F" stroke-width="1" stroke-dasharray="5 4"/>
+    <text x="2" y="57" font-family="'Fragment Mono',monospace" font-size="9" fill="#B4231F">40 %</text>
+    <path d="M0 42.7C11 40 22 37.3 33 37.3C44 37.3 56 43 67 45.3C78 47.6 95 47 107 48C118 48.9 129 50.4 140 52C151 53.6 162 54.9 173 56C184 57.1 196 57.9 207 58.7C218 59.5 232 62 240 64"
+          fill="none" stroke="#1B2430" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="240" cy="64" r="2.6" fill="#1B2430"/>
+    <line x1="243.5" y1="61.5" x2="247" y2="57.5" stroke="#1B2430" stroke-width="1"/>
+    <text x="249" y="55" font-family="'Fragment Mono',monospace" font-size="11" fill="#1B2430">38 % · 08:40</text>
+  </svg>
+</section>
+
+<div class="chips" role="group" aria-label="Filtrer l'inventaire">
+  <button class="chip" type="button" aria-pressed="true">Toutes (6)</button>
+  <button class="chip" type="button" aria-pressed="false">Hors zone (4)</button>
+</div>
+
+<table>
+  <thead>
+    <tr><th scope="col">Plante</th><th scope="col">Déclaration</th><th scope="col">État</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><div class="name">Bastien</div><div class="latin">Phlebodium aureum</div></td>
+      <td class="decl">A−6j</td>
+      <td><span class="stamp sec">Air sec</span></td>
+    </tr>
+    <tr>
+      <td><div class="name">Croton</div><div class="latin">Codiaeum variegatum</div></td>
+      <td class="decl">A−3j</td>
+      <td><span class="stamp sec">Air sec</span></td>
+    </tr>
+    <tr>
+      <td><div class="name">Grand Pothos</div><div class="latin">Epipremnum aureum</div></td>
+      <td class="decl">A−6j</td>
+      <td><span class="stamp sec">Air sec</span></td>
+    </tr>
+    <tr>
+      <td><div class="name">Petit Pothos</div><div class="latin">Epipremnum aureum</div></td>
+      <td class="decl">A−6j</td>
+      <td><span class="stamp sec">Air sec</span></td>
+    </tr>
+    <tr>
+      <td><div class="name">Plante ZZ</div><div class="latin">Zamioculcas zamiifolia</div></td>
+      <td class="decl">A−12j</td>
+      <td><span class="stamp ok">OK</span></td>
+    </tr>
+    <tr>
+      <td><div class="name">Kalanchoé</div><div class="latin">Kalanchoe blossfeldiana</div></td>
+      <td class="decl">A−9j</td>
+      <td><span class="stamp ok">OK</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<nav aria-label="Navigation principale">
+  <a href="#" class="on" aria-current="page">Inventaire</a>
+  <a href="#">Boucle</a>
+</nav>
+
+</body>
+</html>

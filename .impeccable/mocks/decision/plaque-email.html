@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390,initial-scale=1">
+<title>AgentJardinier · Inventaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;1,400&amp;family=Barlow+Semi+Condensed:wght@600&amp;family=Overpass+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:390px;height:844px;overflow:hidden}
+body{background:#EDEBE2;color:#1F2937;font-family:'Barlow',sans-serif;font-size:14px}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+main{height:100%;display:flex;flex-direction:column}
+header{padding:18px 20px 12px}
+.titlerow{display:flex;align-items:center;justify-content:space-between}
+h1{font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:27px;letter-spacing:.05em;text-transform:uppercase}
+.plus{width:48px;height:48px;background:#1A5632;color:#F7F4EA;border-radius:4px;font-size:26px;line-height:1;position:relative}
+.plus::before{content:"";position:absolute;inset:3px;border:1px solid #F7F4EA;border-radius:2px}
+.meta{margin-top:6px;font-size:13px;letter-spacing:.01em}
+.meta b{font-family:'Overpass Mono',monospace;font-weight:600;font-size:12px}
+.chips{display:flex;gap:8px;padding:0 20px 14px}
+.chip{height:48px;padding:0 18px;border-radius:4px;color:#F7F4EA;font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:13.5px;letter-spacing:.06em;text-transform:uppercase;position:relative}
+.chip::before{content:"";position:absolute;inset:3px;border:1px solid rgba(247,244,234,.65);border-radius:2px}
+.vert{background:#1A5632}
+.rouge{background:#A8262C}
+.plaques{list-style:none;flex:1;min-height:0;padding:0 16px;display:flex;flex-direction:column;gap:10px}
+.plaque{width:100%;min-height:70px;text-align:left;color:#F7F4EA;background:#1A5632;border-radius:4px;padding:12px 18px;position:relative;overflow:hidden;display:block}
+.rouge.plaque{background:#A8262C}
+.plaque::before{content:"";position:absolute;inset:4px;border:2px solid #F7F4EA;border-radius:2px;pointer-events:none}
+.plaque::after{content:"";position:absolute;inset:8px;border:1px solid #F7F4EA;border-radius:1px;pointer-events:none}
+.focus{outline:2px solid #F7F4EA;outline-offset:3px}
+.rang{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rang .txt{min-width:0}
+.nom{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+.id{display:block;margin-top:1px;font-size:12px;font-style:italic;opacity:.85}
+.mesure{flex-shrink:0;text-align:right}
+.mesure small{display:block;font-size:9.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.mesure b{font-family:'Overpass Mono',monospace;font-weight:600;font-size:14px}
+.sous{display:block;margin-top:9px;padding-top:8px;border-top:1px solid rgba(247,244,234,.55)}
+.latin2{display:block;font-size:13px;font-style:italic}
+.sous .mono{display:block;margin-top:3px;font-family:'Overpass Mono',monospace;font-size:12px}
+.bande{position:relative;display:block;margin:10px -18px -12px;padding:6px 18px 7px;background:#A8262C;border-top:2px solid #F7F4EA;text-align:center;font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.bande::before{content:"";position:absolute;top:3px;left:18px;right:18px;border-top:1px solid #F7F4EA}
+.onglets{display:flex;gap:8px;padding:6px 16px 14px;border-top:1px solid rgba(31,41,55,.22)}
+.onglet{flex:1;height:48px;display:flex;align-items:center;justify-content:center;font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:rgba(31,41,55,.5)}
+.mini{display:block;padding:9px 24px;background:#1A5632;color:#F7F4EA;border-radius:4px;position:relative}
+.mini::before{content:"";position:absolute;inset:2px;border:1px solid rgba(247,244,234,.65);border-radius:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="titlerow">
+    <h1>Inventaire</h1>
+    <button class="plus" aria-label="Ajouter une plante">+</button>
+  </div>
+  <p class="meta"><b>6</b> plantes · <b>4</b> hors zone · Salon <b>38&nbsp;%</b> · <b>19,8&nbsp;°C</b></p>
+</header>
+<nav class="chips" aria-label="Filtres">
+  <button class="chip vert">Toutes (6)</button>
+  <button class="chip rouge">Hors zone (4)</button>
+</nav>
+<ul class="plaques">
+  <li><button class="plaque rouge focus">
+    <span class="rang"><span class="txt"><span class="nom">Bastien</span></span><span class="mesure"><small>HR</small><b>38&nbsp;%</b></span></span>
+    <span class="sous"><span class="latin2">Phlebodium aureum</span><span class="mono">Arrosé il y a 6&nbsp;j · HR 38&nbsp;% &lt; seuil 40</span></span>
+  </button></li>
+  <li><button class="plaque rouge">
+    <span class="rang"><span class="txt"><span class="nom">Croton</span><span class="id">Codiaeum variegatum · air sec</span></span><span class="mesure"><small>HR</small><b>36&nbsp;%</b></span></span>
+    <span class="bande">Air sec · À arroser</span>
+  </button></li>
+  <li><button class="plaque rouge">
+    <span class="rang"><span class="txt"><span class="nom">Grand Pothos</span><span class="id">Epipremnum aureum · air sec</span></span><span class="mesure"><small>HR</small><b>37&nbsp;%</b></span></span>
+  </button></li>
+  <li><button class="plaque rouge">
+    <span class="rang"><span class="txt"><span class="nom">Petit Pothos</span><span class="id">Epipremnum aureum · air sec</span></span><span class="mesure"><small>HR</small><b>36&nbsp;%</b></span></span>
+  </button></li>
+  <li><button class="plaque vert">
+    <span class="rang"><span class="txt"><span class="nom">Plante ZZ</span><span class="id">Zamioculcas zamiifolia · ok</span></span><span class="mesure"><small>Arrosé</small><b>12&nbsp;j</b></span></span>
+  </button></li>
+  <li><button class="plaque vert">
+    <span class="rang"><span class="txt"><span class="nom">Kalanchoé</span><span class="id">Kalanchoe blossfeldiana · ok</span></span><span class="mesure"><small>Arrosé</small><b>9&nbsp;j</b></span></span>
+  </button></li>
+</ul>
+<nav class="onglets" aria-label="Navigation">
+  <button class="onglet"><span class="mini">Inventaire</span></button>
+  <button class="onglet">Boucle</button>
+</nav>
+</main>
+</body>
+</html>

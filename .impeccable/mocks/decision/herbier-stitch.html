@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Inventaire — AgentJardinier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,600;1,500&family=Commissioner:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+body{width:390px;height:844px;overflow:hidden;background:#FBFBF9;color:#1B4332;font-family:'Commissioner',sans-serif;display:flex;flex-direction:column}
+header{padding:18px 20px 6px}
+.compteur{font-size:13px;font-weight:500;color:#52796F;display:flex;align-items:center;gap:7px}
+.compteur::before{content:"";width:8px;height:8px;border-radius:50%;background:#2D6A4F}
+.titre-ligne{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+h1{font-family:'Crimson Pro',serif;font-weight:600;font-size:32px;letter-spacing:-.3px}
+.btn-plus{width:48px;height:48px;border-radius:50%;background:#1B4332;color:#FBFBF9;font-size:28px;font-weight:400;display:flex;align-items:center;justify-content:center;line-height:1}
+.chips{display:flex;gap:10px;padding:10px 20px 12px}
+.chip{min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;font-size:14px;font-weight:600;background:#fff;border:1.5px solid #E2E8E2}
+.chip.active{background:#1B4332;border-color:#1B4332;color:#fff}
+.chip.hors{color:#B85D3B;border-color:#EBDCD4}
+.liste{flex:1;overflow-y:auto;scrollbar-width:none;padding:2px 20px 8px;display:flex;flex-direction:column;gap:10px}
+.liste::-webkit-scrollbar{display:none}
+.carte{background:#F0F3EF;border:1px solid #E3E9E3;border-radius:14px;padding:11px 4px 11px 16px;display:flex;align-items:center}
+.carte-main{flex:1;min-width:0}
+.ligne-nom{display:flex;align-items:center;gap:8px}
+h2{font-size:16px;font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.sec{background:#FEF3C7;color:#B85D3B}
+.badge.ok{background:#DCEAE0;color:#2D6A4F}
+.latin{font-family:'Crimson Pro',serif;font-style:italic;font-weight:500;font-size:14px;color:#52796F;margin-top:2px}
+.meta{display:flex;align-items:center;gap:8px;margin-top:7px}
+.piece{font-size:10px;font-weight:700;letter-spacing:.8px;color:#2D6A4F;background:#fff;border:1px solid #D3DED6;border-radius:6px;padding:3px 7px}
+.mesure{font-family:'Source Code Pro',monospace;font-size:12px;color:#52796F}
+.fiche{min-height:48px;display:flex;align-items:center;padding:0 12px 0 10px;font-size:13px;font-weight:700;color:#2D6A4F;text-decoration:none}
+nav{margin:8px 14px 14px;background:#fff;border:1px solid #E3E9E3;border-radius:22px;box-shadow:0 4px 14px rgba(27,67,50,.08);display:flex}
+.tab{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:#52796F;text-decoration:none}
+.tab.active{color:#1B4332;font-weight:700}
+.tab svg{width:22px;height:22px}
+</style>
+</head>
+<body>
+<header>
+  <p class="compteur">6 plantes enregistrées</p>
+  <div class="titre-ligne">
+    <h1>Inventaire</h1>
+    <button class="btn-plus" aria-label="Ajouter une plante">+</button>
+  </div>
+</header>
+<div class="chips">
+  <button class="chip active" aria-pressed="true">Toutes (6)</button>
+  <button class="chip hors">Hors zone (4)</button>
+</div>
+<main class="liste">
+  <article class="carte">
+    <div class="carte-main">
+      <div class="ligne-nom"><h2>Bastien</h2><span class="badge sec">air sec</span></div>
+      <p class="latin">Phlebodium aureum</p>
+      <p class="meta"><span class="piece">SALON</span><span class="mesure">Arrosé il y a 6 j</span></p>
+    </div>
+    <a class="fiche" href="#">Fiche ›</a>
+  </article>
+  <article class="carte">
+    <div class="carte-main">
+      <div class="ligne-nom"><h2>Croton</h2><span class="badge sec">air sec</span></div>
+      <p class="latin">Codiaeum variegatum</p>
+      <p class="meta"><span class="piece">SALON</span><span class="mesure">Arrosé il y a 3 j</span></p>
+    </div>
+    <a class="fiche" href="#">Fiche ›</a>
+  </article>
+  <article class="carte">
+    <div class="carte-main">
+      <div class="ligne-nom"><h2>Grand Pothos</h2><span class="badge sec">air sec</span></div>
+      <p class="latin">Epipremnum aureum</p>
+      <p class="meta"><span class="piece">SALON</span><span class="mesure">Arrosé il y a 6 j</span></p>
+    </div>
+    <a class="fiche" href="#">Fiche ›</a>
+  </article>
+  <article class="carte">
+    <div class="carte-main">
+      <div class="ligne-nom"><h2>Petit Pothos</h2><span class="badge sec">air sec</span></div>
+      <p class="latin">Epipremnum aureum</p>
+      <p class="meta"><span class="piece">SALON</span><span class="mesure">Arrosé il y a 6 j</span></p>
+    </div>
+    <a class="fiche" href="#">Fiche ›</a>
+  </article>
+  <article class="carte">
+    <div class="carte-main">
+      <div class="ligne-nom"><h2>Plante ZZ</h2><span class="badge ok">ok</span></div>
+      <p class="latin">Zamioculcas zamiifolia</p>
+      <p class="meta"><span class="piece">SALON</span><span class="mesure">Arrosé il y a 12 j</span></p>
+    </div>
+    <a class="fiche" href="#">Fiche ›</a>
+  </article>
+  <article class="carte">
+    <div class="carte-main">
+      <div class="ligne-nom"><h2>Kalanchoé</h2><span class="badge ok">ok</span></div>
+      <p class="latin">Kalanchoe blossfeldiana</p>
+      <p class="meta"><span class="piece">SALON</span><span class="mesure">Arrosé il y a 9 j</span></p>
+    </div>
+    <a class="fiche" href="#">Fiche ›</a>
+  </article>
+</main>
+<nav aria-label="Navigation principale">
+  <a class="tab" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>Boucle</a>
+  <a class="tab active" href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z"/></svg>Inventaire</a>
+</nav>
+</body>
+</html>

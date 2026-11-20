@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Archivo', sans-serif; font-weight: 500; }
+  body { width: 390px; height: 844px; overflow: hidden; background: #F5F1E4; color: #2C2E2A; position: relative; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 18px 10px; }
+  .head h1 { font-size: 34px; letter-spacing: -0.02em; line-height: 0.95; }
+  .head .sub { font-size: 13px; margin-top: 6px; }
+  .capsule { border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #2C2E2A; }
+  .add { width: 48px; height: 48px; background: #F5E211; font-size: 24px; }
+  .map { position: relative; height: 350px; margin-top: 4px; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pin { position: absolute; padding: 8px 14px; font-size: 13px; white-space: nowrap; }
+  .pin.ok { background: #F5E211; }
+  .pin.dry { background: #FF705D; box-shadow: 0 0 0 3px #F5F1E4, 0 0 0 5px #FF705D; }
+  .gate { position: absolute; left: 18px; bottom: 12px; background: #F5E211; padding: 8px 14px; font-size: 12px; box-shadow: 0 0 0 2px #2C2E2A; }
+  .coast { padding: 14px 18px 0; }
+  .coast h2 { font-size: 15px; letter-spacing: 0.04em; border-bottom: 2px solid #2C2E2A; padding-bottom: 8px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; padding: 13px 0; border-bottom: 1.5px solid #D8D2C0; }
+  .row .nm { font-size: 16px; }
+  .row .lt { font-style: italic; color: #6B6A60; font-size: 12.5px; margin-left: 8px; }
+  .row .ag { font-size: 12px; color: #6B6A60; }
+  .chiprow { display: flex; gap: 8px; padding: 10px 18px 0; }
+  .chip { padding: 9px 14px; font-size: 13px; background: #F5F1E4; }
+  .chip.on { background: #2C2E2A; color: #F5F1E4; border-color: #2C2E2A; }
+  .nav { position: absolute; bottom: 18px; left: 18px; right: 18px; display: flex; justify-content: center; gap: 10px; }
+  .nav .capsule { padding: 13px 26px; font-size: 14px; background: #F5F1E4; }
+  .nav .on { background: #FF705D; border-color: #2C2E2A; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Inventaire</h1>
+      <div class="sub">6 plantes &middot; 4 hors zone</div>
+    </div>
+    <div class="capsule add">+</div>
+  </div>
+
+  <div class="chiprow">
+    <span class="capsule chip on">Toutes (6)</span>
+    <span class="capsule chip">Hors zone (4)</span>
+  </div>
+
+  <div class="map">
+    <svg viewBox="0 0 390 350" preserveAspectRatio="none">
+      <path d="M -30 90 C 30 30, 120 10, 210 40 C 300 70, 380 60, 430 130 L 430 350 L 120 350 C 60 330, 10 260, -30 200 Z" fill="#8ED462"/>
+      <path d="M -30 200 C 40 240, 90 300, 120 350" fill="none" stroke="#2C2E2A" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round"/>
+    </svg>
+    <span class="capsule pin dry" style="top: 64px; left: 34px;">plante Bastien</span>
+    <span class="capsule pin dry" style="top: 130px; left: 150px;">Croton</span>
+    <span class="capsule pin dry" style="top: 58px; right: 30px;">Grand Pothos</span>
+    <span class="capsule pin dry" style="top: 196px; right: 54px;">Petit Pothos</span>
+    <span class="capsule pin ok" style="top: 236px; left: 120px;">Plante ZZ</span>
+    <span class="capsule pin ok" style="top: 168px; left: 46px;">Kalanchoé</span>
+    <span class="gate">Salon &middot; 38&nbsp;% &middot; 19,8&nbsp;°C</span>
+  </div>
+
+  <div class="coast">
+    <h2>HORS ZONE — AIR SEC</h2>
+    <div class="row"><span><span class="nm">plante Bastien</span><span class="lt">Phlebodium aureum</span></span><span class="ag">Arrosé il y a 6 j</span></div>
+    <div class="row"><span><span class="nm">Croton</span><span class="lt">Codiaeum variegatum</span></span><span class="ag">Arrosé il y a 3 j</span></div>
+    <div class="row"><span><span class="nm">Grand Pothos</span><span class="lt">Epipremnum aureum</span></span><span class="ag">Arrosé il y a 6 j</span></div>
+    <div class="row"><span><span class="nm">Petit Pothos</span><span class="lt">Epipremnum aureum</span></span><span class="ag">Arrosé il y a 6 j</span></div>
+  </div>
+
+  <div class="nav">
+    <span class="capsule on">Inventaire</span>
+    <span class="capsule">Boucle</span>
+  </div>
+</body>
+</html>

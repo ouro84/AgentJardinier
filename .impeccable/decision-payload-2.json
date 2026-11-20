@@ -1,0 +1,150 @@
+{
+  "title": "AgentJardinier — monde visuel, 2e main",
+  "question": "Première main rejetée : voici une main entièrement nouvelle (aucune direction déjà montrée ne revient). Garde la direction tirée, prends une alternative, ou relance encore.",
+  "options": [
+    {
+      "id": "plaque-email",
+      "kind": "assigned",
+      "label": "La Plaque émaillée",
+      "kicker": "THE ROLL",
+      "lineage": "plaques émaillées françaises — signalétique de rue, plaques de cocher, numéros d'hôtel",
+      "thesis": "Chaque plante porte sa plaque d'émail : une couleur opaque cuite au four EST l'état, bordure blanche rapportée, capitales durables — rien ne s'efface.",
+      "palette": ["#EDEBE2", "#1A5632", "#A8262C", "#27548D", "#F7F4EA"],
+      "materials": ["émail vitrifié opaque (aucun dégradé, aucune ombre)", "liseré blanc rapporté", "capitales semi-condensées"],
+      "viewport": "L'Inventaire en plaques : fond crépi clair, une plaque opaque par plante (vert émail = ok, rouge émail = air sec), liseré blanc intérieur, nom en capitales blanches, mesure en mono.",
+      "risk": "La plaque qui décore au lieu de porter l'état devient une enseigne ; le rouge émail ne doit signaler que le hors zone.",
+      "raised": [
+        {
+          "from": "mur-affiches",
+          "raise": "Du Mur d'affiches : au focus, la plaque se lève et déplie ses détails pendant que les plaques voisines s'estompent — le focus révèle, il ne décore pas."
+        },
+        {
+          "from": "partition",
+          "raise": "De La Partition : la sévérité se tamponne sur la plaque (bande à double filet / trame d'émail), pas seulement dans la teinte."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/plaque-email.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/plaque-email.png"
+    },
+    {
+      "id": "ligne-claire",
+      "kind": "pick",
+      "label": "La Ligne claire",
+      "kicker": "IMPECCABLE'S PICK",
+      "lineage": "BD franco-belge — Hergé, planches à cases réglées, aplats et trait noir uniforme",
+      "thesis": "L'app comme planche de BD : chaque plante une case au trait noir uniforme, aplats francs, le Conseil en phylactère — la France native du produit.",
+      "palette": ["#F7F3E8", "#1A1A1A", "#4C9F70", "#D64545", "#E9B44C"],
+      "materials": ["trait noir uniforme 2px", "aplats plats sans dégradé", "gouttières blanches"],
+      "viewport": "Cases réglées : une case par plante (fond vert plat = ok, fond rouge plat = air sec), nom en lettres capitales de BD, phylactère du dernier Conseil, gouttières blanches.",
+      "risk": "Familiarité — la ligne claire est le réflexe « France + propre » ; les cases peuvent lire gadget BD sur un écran de travail si le trait ne reste pas discipline.",
+      "html": ".impeccable/mocks/decision/ligne-claire.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/ligne-claire.png"
+    },
+    {
+      "id": "portefeuille",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-jet-age-ticket-wallet",
+      "verdict": "competitive",
+      "label": "Le Portefeuille de coupons",
+      "lineage": "éphéméride jet-age — billets d'avion, coupons carbone, souches de bagages",
+      "thesis": "Chaque Déclaration un coupon carbone : la numérotation frappe les champs fixes, l'état se tamponne (HORS ZONE), et rien ne disparaît — ça s'annule.",
+      "palette": ["#14213D", "#C1272D", "#F9F8F4", "#6B5B95", "#D9D6CC"],
+      "materials": ["papier coupon", "chiffres carbone (machine à écrire)", "tampons d'état"],
+      "viewport": "L'Inventaire en carnet de souches : un coupon par plante, cases réglées au filet, chiffres carbone pour la dernière Déclaration, tampon rouge HORS ZONE sur les 4.",
+      "case": "Fusionne net sur l'historique : « rien ne disparaît, ça s'annule » est exactement la règle des Déclarations (pas de suppression) ; tient la clarté tant que le coupon reste une liste standard.",
+      "risk": "Le voyage ne dit rien du jardin ; le folklore carbone peut lasser au quotidien.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-jet-age-ticket-wallet-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/vernacular-ephemera-jet-age-ticket-wallet.webp",
+      "html": ".impeccable/mocks/decision/portefeuille.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/portefeuille.png"
+    },
+    {
+      "id": "colonne-centrale",
+      "kind": "challenger",
+      "catalogId": "rw-centre-rail-reference-setting",
+      "verdict": "competitive",
+      "label": "La Colonne centrale",
+      "lineage": "composition de référence au traceur de filets — deux colonnes jumelles autour d'un rail de clés, appareil en marge",
+      "thesis": "Un rail central de clés vermillon traverse l'écran, les Conseils se rajustent en marge : la page de référence, réglée au pixel près.",
+      "palette": ["#EAE3D2", "#171512", "#C6362C", "#8A8478"],
+      "materials": ["filets au traceur (1px)", "clés vermillon", "os non blanchi"],
+      "viewport": "Bloc central réglé : colonnes de plantes autour du rail de clés vermillon (détentes carrées), Conseils et Sources en appareil de marge, serif à mesure fixe.",
+      "case": "Fusionne savant : le rail central est le seul élément mobile, les détentes marquent les changements de pied ; sur 390px le rail passe outboard — la clarté tient si les contrôles restent standards.",
+      "risk": "La machinerie de marges est pensée pour le grand format ; sur téléphone elle doit céder ou devenir costume.",
+      "hero": "https://impeccable.style/worlds/cards/rw-centre-rail-reference-setting-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/rw-centre-rail-reference-setting.webp",
+      "html": ".impeccable/mocks/decision/colonne-centrale.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/colonne-centrale.png"
+    },
+    {
+      "id": "champ-donnees",
+      "kind": "challenger",
+      "catalogId": "ikeda-datamatics",
+      "verdict": "competitive",
+      "label": "Le Champ de données",
+      "lineage": "data-sublime d'Ikeda — champs de codes-barres, lattice de sinus, noir et blanc purs",
+      "thesis": "Le pur noir et blanc : chaque plante une colonne de barres, son id en vrai code-barres, l'état dans la densité du motif — le sublime des données.",
+      "palette": ["#000000", "#FFFFFF"],
+      "materials": ["barres hairline pixel-crisp", "numériques monospace denses", "inversion plein cadre"],
+      "viewport": "Champ noir/blanc : une colonne de barres par plante (densité = état), id en code-barres réel (Libre Barcode), mesures en mono tassé, inversion au changement d'état.",
+      "case": "Fusionne radical : l'œil d'ingénieur reconnait la densité honnête ; mais la couleur d'état est de la vraie info produit — le noir et blanc doit la ré-encoder en motif pour tenir la clarté.",
+      "risk": "Sans couleur, la lecture « air sec vs ok » passe par l'apprentissage ; le sublime peut coûter la tâche.",
+      "hero": "https://impeccable.style/worlds/cards/ikeda-datamatics-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/ikeda-datamatics.webp",
+      "html": ".impeccable/mocks/decision/champ-donnees.html",
+      "htmlFrame": "390x844",
+      "comp": ".impeccable/mocks/decision/champ-donnees.png"
+    }
+  ],
+  "declined": [
+    {
+      "id": "mur-affiches",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-streaming-title-card-wall",
+      "verdict": "declined",
+      "label": "Le Mur d'affiches",
+      "lineage": "mur de catalogues streaming — rangées défilantes, tuile qui se déplie au focus",
+      "palette": ["#101014", "#1F6FEB", "#F5F5F5"],
+      "materials": ["tuiles affiches", "focus qui déplie"],
+      "thesis": "Chaque plante une affiche, le focus déplie la fiche pendant que le reste s'estompe.",
+      "case": "Fusionne mal : le mur d'affiches réclame de l'œuvre d'art, or M3 vit sans photo (placeholder neutre acté) ; et la culture streaming est étrangère au jardin.",
+      "kept": "La discipline du focus-expansion, offerte à La Plaque émaillée.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-streaming-title-card-wall-hero.webp"
+    },
+    {
+      "id": "partition",
+      "kind": "challenger",
+      "catalogId": "notation-diagram-systems-labanotation",
+      "verdict": "declined",
+      "label": "La Partition",
+      "lineage": "partition Laban — portée centrale verticale, le temps monte",
+      "palette": ["#FFFFFF", "#111111", "#9CA3AF"],
+      "materials": ["portée verticale", "remplissages codés"],
+      "thesis": "L'historique comme partition : chaque Déclaration un bloc dont la longueur est la durée.",
+      "case": "Fusionne mal (déjà pesée au premier tour) : notation étrangère au monde d'Arnaud, coût d'apprentissage.",
+      "kept": "La discipline d'encoder la sévérité dans la forme (bande, trame), offerte à La Plaque émaillée.",
+      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-labanotation-hero.webp"
+    }
+  ],
+  "rerollPool": "Le Spécimen bitmap (emigre-bitmap-specimen) tenait l'axe identification mais perdait sa place dans la main de trois — il attend dans le bassin de re-roll.",
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": true },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "L'application plantes standard",
+    "thesis": "Ce que la catégorie livre, exécuté impeccablement : cartes blanches douces, vert pastel, avatars ronds.",
+    "palette": ["#FFFFFF", "#111827", "#16A34A"],
+    "materials": ["grille propre", "ombres douces"],
+    "viewport": "L'arrangement attendu — liste de cartes, badge vert, FAB vert — à la qualité maximale.",
+    "risk": "Indiscernable de la concurrence par construction.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "htmlFrame": "390x844",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

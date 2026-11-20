@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>AgentJardinier — Inventaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,600;0,700;1,400&family=Kode+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:390px; height:844px; overflow:hidden; }
+  body {
+    display:flex; flex-direction:column; background:#fff; color:#111;
+    font-family:'Hanken Grotesk', sans-serif;
+  }
+  button { font-family:inherit; cursor:pointer; }
+
+  /* Bandeau supérieur dense */
+  .bande {
+    display:flex; align-items:center; gap:12px;
+    padding:6px 16px; border-bottom:1px solid #9AA0A6; flex:none;
+  }
+  .bande h1 { font-size:17px; font-weight:700; letter-spacing:-0.02em; line-height:1.1; white-space:nowrap; }
+  .bande h1 .separ { color:#9AA0A6; font-weight:400; }
+  .bande h1 .compteur { color:#D92B2B; }
+  .plus {
+    flex:none; width:48px; height:48px; background:#fff;
+    border:1px solid #111; font-size:26px; font-weight:600; color:#111;
+  }
+
+  /* Chips filtre = onglets boxés */
+  .filtres {
+    display:flex; gap:8px; padding:6px 16px;
+    border-bottom:1px solid #9AA0A6; flex:none;
+  }
+  .filtres button {
+    min-height:48px; padding:0 16px; background:#fff;
+    font-size:13px; font-weight:600; letter-spacing:-0.01em;
+  }
+  .filtres .on { background:#111; color:#fff; border:1px solid #111; }
+  .filtres .hz { color:#D92B2B; border:1px solid #D92B2B; }
+
+  /* Mosaïque de modules — bord à bord, filet 1px partagé */
+  .mosaique {
+    flex:1; min-height:0; overflow:hidden;
+    display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:1px;
+    background:#9AA0A6; border-bottom:1px solid #9AA0A6;
+  }
+  .module { background:#F5F5F5; display:flex; flex-direction:column; min-height:0; }
+  .onglet {
+    flex:none; padding:8px 10px; white-space:nowrap; overflow:hidden;
+    font-family:'Kode Mono', monospace; font-size:10px; font-weight:600;
+    letter-spacing:0.05em; line-height:1;
+  }
+  .sec .onglet { background:#D92B2B; color:#fff; }
+  .ok  .onglet { background:#9AA0A6; color:#111; padding:6px 10px; }
+  .corps { flex:1; min-height:0; padding:10px 12px 12px; display:flex; flex-direction:column; }
+  .nom { font-size:16px; font-weight:700; letter-spacing:-0.01em; line-height:1.15; }
+  .ok .nom { font-size:15px; }
+  .latin { margin-top:2px; font-style:italic; font-size:13px; line-height:1.2; opacity:.72; }
+  .decl {
+    margin-top:auto; font-family:'Kode Mono', monospace;
+    font-size:11px; line-height:1; color:#111;
+  }
+  .decl .etiquette { color:#9AA0A6; }
+
+  /* Bottom nav = bande d'onglets boxés */
+  .nav { display:flex; flex:none; border-top:1px solid #9AA0A6; }
+  .nav button {
+    flex:1; min-height:56px; background:#fff; border:0;
+    font-size:14px; font-weight:600; letter-spacing:-0.01em;
+  }
+  .nav .on { background:#111; color:#fff; }
+  .nav .boucle { border-left:1px solid #9AA0A6; color:#111; }
+</style>
+</head>
+<body>
+
+  <header class="bande">
+    <h1>Inventaire <span class="separ">·</span> 6 plantes <span class="separ">·</span> <span class="compteur">4</span> hors zone</h1>
+    <button class="plus" type="button" aria-label="Ajouter une plante">+</button>
+  </header>
+
+  <div class="filtres" role="group" aria-label="Filtre de l'inventaire">
+    <button class="on" type="button" aria-pressed="true">Toutes (6)</button>
+    <button class="hz" type="button" aria-pressed="false">Hors zone (4)</button>
+  </div>
+
+  <main class="mosaique">
+
+    <article class="module sec">
+      <div class="onglet">AIR SEC · 38 &lt; 40</div>
+      <div class="corps">
+        <h2 class="nom">Bastien</h2>
+        <p class="latin">Phlebodium aureum</p>
+        <p class="decl"><span class="etiquette">Déclaration ·</span> A−6j</p>
+      </div>
+    </article>
+
+    <article class="module sec">
+      <div class="onglet">AIR SEC · 33 &lt; 40</div>
+      <div class="corps">
+        <h2 class="nom">Croton</h2>
+        <p class="latin">Codiaeum variegatum</p>
+        <p class="decl"><span class="etiquette">Déclaration ·</span> A−3j</p>
+      </div>
+    </article>
+
+    <article class="module sec">
+      <div class="onglet">AIR SEC · 35 &lt; 40</div>
+      <div class="corps">
+        <h2 class="nom">Grand Pothos</h2>
+        <p class="latin">Epipremnum aureum</p>
+        <p class="decl"><span class="etiquette">Déclaration ·</span> A−6j</p>
+      </div>
+    </article>
+
+    <article class="module ok">
+      <div class="onglet">OK · seuil 30</div>
+      <div class="corps">
+        <h2 class="nom">Petit Pothos</h2>
+        <p class="latin">Epipremnum aureum</p>
+        <p class="decl"><span class="etiquette">Déclaration ·</span> A−6j</p>
+      </div>
+    </article>
+
+    <article class="module ok">
+      <div class="onglet">OK · seuil 25</div>
+      <div class="corps">
+        <h2 class="nom">Plante ZZ</h2>
+        <p class="latin">Zamioculcas zamiifolia</p>
+        <p class="decl"><span class="etiquette">Déclaration ·</span> A−12j</p>
+      </div>
+    </article>
+
+    <article class="module sec">
+      <div class="onglet">AIR SEC · 31 &lt; 35</div>
+      <div class="corps">
+        <h2 class="nom">Kalanchoé</h2>
+        <p class="latin">Kalanchoe blossfeldiana</p>
+        <p class="decl"><span class="etiquette">Déclaration ·</span> A−9j</p>
+      </div>
+    </article>
+
+  </main>
+
+  <nav class="nav" aria-label="Navigation principale">
+    <button class="on" type="button" aria-current="page">Inventaire</button>
+    <button class="boucle" type="button">Boucle</button>
+  </nav>
+
+</body>
+</html>

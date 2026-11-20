@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>INVENTAIRE — AgentJardinier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--papier:#F7F3E8;--trait:#1A1A1A;--vert:#4C9F70;--rouge:#D64545;--jaune:#E9B44C}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:390px;height:844px;overflow:hidden}
+body{display:flex;flex-direction:column;padding:12px;background:var(--papier);color:var(--trait);font-family:Rubik,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.cartouche{display:flex;align-items:center;gap:10px}
+.cartouche h1{border:2px solid var(--trait);background:#fff;padding:5px 12px;font-size:20px;font-weight:700;letter-spacing:3px}
+.sous-ligne{margin-top:5px;font-size:11px;font-weight:600;letter-spacing:.4px}
+.ajout{width:48px;height:48px;margin-left:auto;flex:none;border:2px solid var(--trait);background:var(--jaune);font-size:28px;font-weight:700;line-height:1}
+.filtres{display:flex;gap:10px;margin:12px 0 10px}
+.puce{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:2px solid var(--trait);background:var(--jaune);font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.puce.horszone{background:var(--rouge);color:#fff}
+.liste{flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;margin:0 -12px;padding:10px 12px;background:#fff}
+.case{display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid var(--trait)}
+.case.air{--feuille:var(--rouge);background:#F3D9D6}
+.case.ok{--feuille:var(--vert);background:#DCEBE0}
+.mini{width:52px;height:52px;flex:none}
+.texte{min-width:0}
+.case h2{font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.latin{margin-top:1px;font-size:10px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;opacity:.72}
+.etat{margin-top:5px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.point{width:9px;height:9px;flex:none;background:var(--feuille)}
+.phylactere{position:relative;margin-top:8px;max-width:100%;border:2px solid var(--trait);border-radius:12px;background:#fff;padding:6px 10px;font-size:12px;font-weight:400}
+.phylactere::after{content:"";position:absolute;left:16px;bottom:-9px;width:14px;height:14px;background:#fff;border-right:2px solid var(--trait);border-bottom:2px solid var(--trait);transform:rotate(45deg)}
+.onglets{display:flex;border-top:2px solid var(--trait)}
+.onglet{flex:1;height:56px;border:2px solid var(--trait);font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.onglet + .onglet{border-left:0}
+.onglet.active{background:var(--jaune)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="plante" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round">
+      <path d="M24 34V12"/>
+      <path d="M24 20C17 19 12 14 12 6C20 8 24 13 24 20Z" style="fill:var(--feuille,#4C9F70)"/>
+      <path d="M24 20C31 19 36 14 36 6C28 8 24 13 24 20Z" style="fill:var(--feuille,#4C9F70)"/>
+      <path d="M13 34H35L31.5 46H16.5Z" fill="#E9B44C"/>
+    </g>
+  </defs>
+</svg>
+<header class="cartouche">
+  <div>
+    <h1>INVENTAIRE</h1>
+    <p class="sous-ligne">6 plantes · 4 hors zone · Salon 38 % · 19,8 °C</p>
+  </div>
+  <button class="ajout" aria-label="Ajouter une plante">+</button>
+</header>
+<nav class="filtres" aria-label="Filtres d'inventaire">
+  <button class="puce">Toutes (6)</button>
+  <button class="puce horszone">Hors zone (4)</button>
+</nav>
+<main class="liste">
+  <article class="case air">
+    <svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><use href="#plante"/></svg>
+    <div class="texte">
+      <h2>Bastien</h2>
+      <p class="latin">Phlebodium aureum</p>
+      <p class="etat"><span class="point"></span>Air sec · arrosé il y a 6 j</p>
+      <p class="phylactere">L'air du salon reste sec avec le chauffage.</p>
+    </div>
+  </article>
+  <article class="case air">
+    <svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><use href="#plante"/></svg>
+    <div class="texte">
+      <h2>Croton</h2>
+      <p class="latin">Codiaeum variegatum</p>
+      <p class="etat"><span class="point"></span>Air sec · arrosé il y a 3 j</p>
+    </div>
+  </article>
+  <article class="case air">
+    <svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><use href="#plante"/></svg>
+    <div class="texte">
+      <h2>Grand Pothos</h2>
+      <p class="latin">Epipremnum aureum</p>
+      <p class="etat"><span class="point"></span>Air sec · arrosé il y a 6 j</p>
+    </div>
+  </article>
+  <article class="case air">
+    <svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><use href="#plante"/></svg>
+    <div class="texte">
+      <h2>Petit Pothos</h2>
+      <p class="latin">Epipremnum aureum</p>
+      <p class="etat"><span class="point"></span>Air sec · arrosé il y a 6 j</p>
+    </div>
+  </article>
+  <article class="case ok">
+    <svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><use href="#plante"/></svg>
+    <div class="texte">
+      <h2>Plante ZZ</h2>
+      <p class="latin">Zamioculcas zamiifolia</p>
+      <p class="etat"><span class="point"></span>Ok · arrosé il y a 12 j</p>
+    </div>
+  </article>
+  <article class="case ok">
+    <svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><use href="#plante"/></svg>
+    <div class="texte">
+      <h2>Kalanchoé</h2>
+      <p class="latin">Kalanchoe blossfeldiana</p>
+      <p class="etat"><span class="point"></span>Ok · arrosé il y a 9 j</p>
+    </div>
+  </article>
+</main>
+<nav class="onglets" aria-label="Navigation principale">
+  <button class="onglet active" aria-current="page">Inventaire</button>
+  <button class="onglet">Boucle</button>
+</nav>
+</body>
+</html>

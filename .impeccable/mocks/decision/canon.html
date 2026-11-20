@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+  body { width: 390px; height: 844px; overflow: hidden; background: #F6F7F9; color: #111827; position: relative; }
+  .head { display: flex; align-items: center; justify-content: space-between; padding: 24px 20px 12px; }
+  .head h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .head .sub { font-size: 13.5px; color: #6B7280; margin-top: 4px; }
+  .add { width: 48px; height: 48px; border-radius: 999px; background: #16A34A; color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(22,163,74,0.30); }
+  .search { margin: 8px 20px; background: #ECEEF1; border-radius: 14px; padding: 13px 16px; font-size: 14px; color: #9CA3AF; }
+  .chips { display: flex; gap: 8px; padding: 6px 20px 2px; }
+  .chip { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #fff; color: #4B5563; border: 1px solid #E5E7EB; }
+  .chip.on { background: #16A34A; color: #fff; border-color: #16A34A; }
+  .list { padding: 10px 20px 0; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #fff; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 2px 8px rgba(17,24,39,0.06); }
+  .av { width: 44px; height: 44px; border-radius: 999px; background: #DCFCE7; color: #15803D; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .bd { flex: 1; min-width: 0; }
+  .bd .nm { font-size: 15px; font-weight: 600; }
+  .bd .lt { font-size: 12.5px; color: #9CA3AF; font-style: italic; }
+  .bd .mt { font-size: 12.5px; color: #6B7280; margin-top: 3px; }
+  .badge { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 5px 10px; flex: none; }
+  .dry { background: #FEF3C7; color: #B45309; }
+  .okb { background: #DCFCE7; color: #15803D; }
+  .nav { position: absolute; bottom: 0; left: 0; right: 0; height: 72px; background: #fff; box-shadow: 0 -4px 14px rgba(17,24,39,0.05); display: flex; align-items: center; justify-content: space-around; }
+  .tab { font-size: 13px; font-weight: 600; color: #9CA3AF; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tab.on { color: #16A34A; }
+  .tab .dot { width: 22px; height: 22px; border-radius: 999px; background: #E5E7EB; }
+  .tab.on .dot { background: #16A34A; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Mes plantes 🌱</h1>
+      <div class="sub">6 plantes · 4 à surveiller</div>
+    </div>
+    <div class="add">+</div>
+  </div>
+
+  <div class="search">🔍 Rechercher…</div>
+
+  <div class="chips">
+    <span class="chip on">Toutes (6)</span>
+    <span class="chip">Air sec (4)</span>
+  </div>
+
+  <div class="list">
+    <div class="card"><div class="av">PB</div><div class="bd"><div class="nm">plante Bastien</div><div class="lt">Phlebodium aureum</div><div class="mt">Salon · Arrosé il y a 6 j</div></div><span class="badge dry">air sec</span></div>
+    <div class="card"><div class="av">C</div><div class="bd"><div class="nm">Croton</div><div class="lt">Codiaeum variegatum</div><div class="mt">Salon · Arrosé il y a 3 j</div></div><span class="badge dry">air sec</span></div>
+    <div class="card"><div class="av">GP</div><div class="bd"><div class="nm">Grand Pothos</div><div class="lt">Epipremnum aureum</div><div class="mt">Salon · Arrosé il y a 6 j</div></div><span class="badge dry">air sec</span></div>
+    <div class="card"><div class="av">PP</div><div class="bd"><div class="nm">Petit Pothos</div><div class="lt">Epipremnum aureum</div><div class="mt">Salon · Arrosé il y a 6 j</div></div><span class="badge dry">air sec</span></div>
+    <div class="card"><div class="av">ZZ</div><div class="bd"><div class="nm">Plante ZZ</div><div class="lt">Zamioculcas zamiifolia</div><div class="mt">Salon · Arrosé il y a 12 j</div></div><span class="badge okb">ok</span></div>
+    <div class="card"><div class="av">K</div><div class="bd"><div class="nm">Kalanchoé</div><div class="lt">Kalanchoe blossfeldiana</div><div class="mt">Salon · Arrosé il y a 9 j</div></div><span class="badge okb">ok</span></div>
+  </div>
+
+  <div class="nav">
+    <div class="tab on"><span class="dot"></span>Inventaire</div>
+    <div class="tab"><span class="dot"></span>Boucle</div>
+  </div>
+</body>
+</html>

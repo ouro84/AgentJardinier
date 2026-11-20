@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventaire — AgentJardinier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{height:100%;display:grid;place-items:center;background:#141210}
+body{width:390px;height:844px;overflow:hidden;position:relative;display:flex;flex-direction:column;background:#F3EEE2;color:#141210;font-family:"Source Serif 4",Georgia,serif;-webkit-font-smoothing:antialiased}
+header{display:grid;grid-template-columns:48px 1fr 48px;padding:18px 12px 11px;border-bottom:3px double #141210}
+.tete{grid-column:2;text-align:center}
+h1{font-size:25.6px;font-weight:600;font-variant:small-caps;letter-spacing:.14em;line-height:1.15}
+.guides{margin-top:4px;font-size:16px;font-weight:600;font-variant:small-caps;letter-spacing:.08em}
+.plus{grid-column:3;justify-self:end;align-self:center;width:48px;height:48px;background:none;border:1px solid #141210;border-radius:0;color:#141210;font-family:inherit;font-size:25.6px;font-weight:400;line-height:1;cursor:pointer}
+.filtre{display:flex;align-items:center;gap:4px;min-height:52px;padding:2px 20px 0 56px}
+.filtre button{height:48px;background:none;border:none;font-family:inherit;font-size:16px;cursor:pointer}
+.filtre .on{font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
+.filtre .off{color:#8A8578}
+.pt{color:#8A8578;padding:0 2px}
+.corps{flex:1;display:flex;min-height:0}
+.index{width:30px;flex:none;border-right:1px solid rgba(138,133,120,.5);display:flex;flex-direction:column;justify-content:center;align-items:center}
+.index span{font-size:12.5px;line-height:1.5;color:#8A8578}
+.index .cur{color:#141210;font-weight:600;text-decoration:line-through}
+ul{flex:1;min-width:0;list-style:none;padding:0 20px 12px 0}
+li{position:relative;padding:13px 0 12px 26px;border-bottom:1px solid rgba(138,133,120,.45)}
+li:last-child{border-bottom:none}
+li::before{content:"—";position:absolute;left:8px;top:13px;font-weight:600}
+.r1{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+h2{font-size:16px;font-weight:600;font-variant:small-caps;letter-spacing:.05em;line-height:1.35}
+.let{font-size:25.6px;font-weight:700;line-height:1;vertical-align:-2px}
+.planche{flex:none;font-size:12.5px;font-weight:600;font-variant:small-caps;letter-spacing:.1em;padding:2px 8px 3px;border:1px solid currentColor;outline:1px solid currentColor;outline-offset:2px}
+.air{color:#7A1E1E}
+.ok{color:#1D4E3B}
+.latin{margin-top:2px;font-size:12.5px;font-style:italic;line-height:1.5}
+.notes{font-size:12.5px;line-height:1.5;color:#8A8578}
+nav{display:flex;height:64px;border-top:3px double #141210}
+nav a{flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;font-variant:small-caps;letter-spacing:.06em;color:#8A8578;text-decoration:none}
+nav .on{color:#141210;font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="tete">
+    <h1>Inventaire</h1>
+    <p class="guides">Bastien — Kalanchoé</p>
+  </div>
+  <button class="plus" type="button" aria-label="Ajouter une plante">+</button>
+</header>
+<div class="filtre" role="group" aria-label="Filtre de l'inventaire">
+  <button type="button" class="on" aria-pressed="true">Toutes (6)</button>
+  <span class="pt">·</span>
+  <button type="button" class="off" aria-pressed="false">Hors zone (4)</button>
+</div>
+<div class="corps">
+  <aside class="index" aria-hidden="true">
+    <span>A</span><span class="cur">B</span><span class="cur">C</span><span class="cur">D</span><span class="cur">E</span><span class="cur">F</span><span class="cur">G</span><span class="cur">H</span><span class="cur">I</span><span class="cur">J</span><span class="cur">K</span><span>L</span><span>M</span><span>N</span><span>O</span><span>P</span><span>Q</span><span>R</span><span>S</span><span>T</span><span>U</span><span>V</span><span>W</span><span>X</span><span>Y</span><span>Z</span>
+  </aside>
+  <ul>
+    <li>
+      <div class="r1"><h2><span class="let">B</span>astien</h2><span class="planche air">Air sec</span></div>
+      <p class="latin">Phlebodium aureum</p>
+      <p class="notes">air sec (38 % &lt; 40) — Arrosé il y a 6 j</p>
+    </li>
+    <li>
+      <div class="r1"><h2>Croton</h2><span class="planche air">Air sec</span></div>
+      <p class="latin">Codiaeum variegatum</p>
+      <p class="notes">air sec (38 % &lt; 40) — Arrosé il y a 6 j</p>
+    </li>
+    <li>
+      <div class="r1"><h2>Grand Pothos</h2><span class="planche air">Air sec</span></div>
+      <p class="latin">Epipremnum aureum</p>
+      <p class="notes">air sec (38 % &lt; 40) — Arrosé il y a 6 j</p>
+    </li>
+    <li>
+      <div class="r1"><h2>Petit Pothos</h2><span class="planche air">Air sec</span></div>
+      <p class="latin">Epipremnum aureum</p>
+      <p class="notes">air sec (38 % &lt; 40) — Arrosé il y a 6 j</p>
+    </li>
+    <li>
+      <div class="r1"><h2>Plante ZZ</h2><span class="planche ok">OK</span></div>
+      <p class="latin">Zamioculcas zamiifolia</p>
+      <p class="notes">ok — Arrosé il y a 12 j</p>
+    </li>
+    <li>
+      <div class="r1"><h2>Kalanchoé</h2><span class="planche ok">OK</span></div>
+      <p class="latin">Kalanchoe blossfeldiana</p>
+      <p class="notes">ok — Arrosé il y a 9 j</p>
+    </li>
+  </ul>
+</div>
+<nav aria-label="Navigation principale">
+  <a class="on" href="#" aria-current="page">Inventaire</a>
+  <a href="#">Boucle</a>
+</nav>
+</body>
+</html>

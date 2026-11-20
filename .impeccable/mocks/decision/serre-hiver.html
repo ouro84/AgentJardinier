@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventaire · La Serre d'hiver — AgentJardinier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Fragment+Mono&family=Schibsted+Grotesk:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+button{font:inherit}
+body{width:390px;height:844px;overflow:hidden;background:#EAF0EA;color:#1C2A24;font-family:'Schibsted Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:'Fragment Mono',ui-monospace,monospace}
+.app{display:flex;flex-direction:column;height:100%}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px;border-bottom:1px solid rgba(28,42,36,.35)}
+.head h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:30px;line-height:1;letter-spacing:-.6px}
+.head .sub{margin-top:6px;font-size:12.5px;color:rgba(28,42,36,.72)}
+.head .sub .mono{font-size:11px}
+.add{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;border:1px solid #1C2A24;border-radius:10px;background:#1C2A24;color:#EAF0EA;font-family:'Fragment Mono',monospace;font-size:22px;cursor:pointer}
+.chips{display:flex;gap:8px;padding:8px 18px;border-bottom:1px solid rgba(28,42,36,.35)}
+.chip{min-height:48px;padding:0 16px;border:1px solid rgba(28,42,36,.45);border-radius:10px;background:transparent;color:#1C2A24;font-weight:600;font-size:12.5px;letter-spacing:.2px;cursor:pointer}
+.chip[aria-pressed="true"]{background:#1C2A24;border-color:#1C2A24;color:#EAF0EA}
+.rail{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;padding:10px 16px 8px;overflow:hidden}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;row-gap:5px;padding:10px 14px;border:1px solid #1C2A24}
+.panel.ok{background:linear-gradient(160deg,rgba(46,93,70,.13),rgba(46,93,70,.05) 55%,rgba(46,93,70,.11))}
+.panel.sec{background:repeating-linear-gradient(135deg,rgba(184,93,59,.11) 0 1px,transparent 1px 8px),linear-gradient(165deg,rgba(184,93,59,.18),rgba(184,93,59,.07))}
+.prow{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.panel h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:600;font-size:16px;line-height:1.1;letter-spacing:-.2px}
+.etat{font-size:11.5px;font-weight:700;letter-spacing:.3px}
+.sec .etat,.sec .hr{color:#B85D3B}
+.ok .etat{color:#2E5D46}
+.lat{font-style:italic;font-size:11.5px;line-height:1.3;color:rgba(28,42,36,.6)}
+.hr{font-size:13px}
+.gauge{display:flex;align-items:center;gap:8px}
+.bar{position:relative;flex:1;height:4px;background:rgba(28,42,36,.16)}
+.fill{position:absolute;top:0;bottom:0;left:0;width:38%;background:#B85D3B}
+.mark{position:absolute;top:-3px;bottom:-3px;left:40%;width:2px;background:#1C2A24}
+.seuil{font-size:10.5px;color:rgba(28,42,36,.62);white-space:nowrap}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:1.3;color:rgba(28,42,36,.66)}
+.badge{border:1px solid rgba(46,93,70,.55);color:#2E5D46;padding:3px 7px;font-size:10.5px;white-space:nowrap}
+.tabs{flex:0 0 64px;display:flex;background:#1C2A24}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#6E8CA0;font-weight:600;font-size:13px;letter-spacing:.4px;cursor:pointer}
+.tab span{padding:5px 2px 6px;border-bottom:3px solid transparent}
+.tab[aria-current="page"]{color:#EAF0EA}
+.tab[aria-current="page"] span{border-bottom-color:#EAF0EA}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="head">
+  <div>
+    <h1>Inventaire</h1>
+    <p class="sub">6 plantes · 4 hors zone · Salon <span class="mono">38 %</span> · <span class="mono">19,8 °C</span></p>
+  </div>
+  <button class="add" aria-label="Ajouter une plante">+</button>
+</header>
+<nav class="chips" aria-label="Filtrer l'inventaire">
+  <button class="chip" aria-pressed="true">Toutes (6)</button>
+  <button class="chip" aria-pressed="false">Hors zone (4)</button>
+</nav>
+<main class="rail">
+  <article class="panel sec">
+    <div class="prow"><h2>Bastien</h2><span class="etat">air sec</span></div>
+    <div class="prow"><p class="lat">Phlebodium aureum</p><span class="mono hr">38 %</span></div>
+    <div class="gauge" role="img" aria-label="Humidité 38 %, sous le seuil 40 %"><div class="bar"><span class="fill"></span><span class="mark"></span></div><span class="mono seuil">seuil 40</span></div>
+    <p class="meta"><span>Arrosé il y a 6 j</span></p>
+  </article>
+  <article class="panel sec">
+    <div class="prow"><h2>Croton</h2><span class="etat">air sec</span></div>
+    <div class="prow"><p class="lat">Codiaeum variegatum</p><span class="mono hr">38 %</span></div>
+    <div class="gauge" role="img" aria-label="Humidité 38 %, sous le seuil 40 %"><div class="bar"><span class="fill"></span><span class="mark"></span></div><span class="mono seuil">seuil 40</span></div>
+    <p class="meta"><span>Arrosé il y a 3 j</span></p>
+  </article>
+  <article class="panel sec">
+    <div class="prow"><h2>Grand Pothos</h2><span class="etat">air sec</span></div>
+    <div class="prow"><p class="lat">Epipremnum aureum</p><span class="mono hr">38 %</span></div>
+    <div class="gauge" role="img" aria-label="Humidité 38 %, sous le seuil 40 %"><div class="bar"><span class="fill"></span><span class="mark"></span></div><span class="mono seuil">seuil 40</span></div>
+    <p class="meta"><span>Arrosé il y a 6 j</span></p>
+  </article>
+  <article class="panel sec">
+    <div class="prow"><h2>Petit Pothos</h2><span class="etat">air sec</span></div>
+    <div class="prow"><p class="lat">Epipremnum aureum</p><span class="mono hr">38 %</span></div>
+    <div class="gauge" role="img" aria-label="Humidité 38 %, sous le seuil 40 %"><div class="bar"><span class="fill"></span><span class="mark"></span></div><span class="mono seuil">seuil 40</span></div>
+    <p class="meta"><span>Arrosé il y a 6 j</span></p>
+  </article>
+  <article class="panel ok">
+    <div class="prow"><h2>Plante ZZ</h2><span class="etat">ok</span></div>
+    <p class="lat">Zamioculcas zamiifolia</p>
+    <p class="meta"><span>Arrosé il y a 12 j</span><span class="mono badge">seuil 25</span></p>
+  </article>
+  <article class="panel ok">
+    <div class="prow"><h2>Kalanchoé</h2><span class="etat">ok</span></div>
+    <p class="lat">Kalanchoe blossfeldiana</p>
+    <p class="meta"><span>Arrosé il y a 9 j</span><span class="mono badge">seuil 25</span></p>
+  </article>
+</main>
+<nav class="tabs" aria-label="Navigation principale">
+  <button class="tab" aria-current="page"><span>Inventaire</span></button>
+  <button class="tab"><span>Boucle</span></button>
+</nav>
+</div>
+</body>
+</html>

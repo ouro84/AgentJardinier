@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>AgentJardinier — Inventaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--os:#EAE3D2;--encre:#171512;--vermillon:#C6362C;--gris:#8A8478}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:390px;height:844px;overflow:hidden}
+body{background:var(--os);color:var(--encre);font:400 16px/1.5 "Source Serif 4",Georgia,serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+ul{list-style:none}
+main{height:100%;display:flex;flex-direction:column}
+
+/* tête de bloc */
+header{padding:18px 20px 0}
+h1{font-weight:400;font-size:26px;line-height:1.2;padding-bottom:9px;border-bottom:3px double var(--encre)}
+.tete{margin-top:7px;font-size:12px;font-variant-caps:all-small-caps;letter-spacing:.14em;color:var(--gris)}
+
+/* chips */
+.chips{display:flex;gap:10px;padding:12px 20px 14px}
+.chip{min-height:48px;padding:0 16px;border:1px solid var(--gris);font-size:13px;font-variant-caps:all-small-caps;letter-spacing:.12em}
+.chip[aria-pressed="true"]{border-color:var(--vermillon);color:var(--vermillon)}
+
+/* colonne d'entrées + rail outboard */
+.colonne{flex:1;min-height:0;overflow:hidden;border-top:1px solid var(--gris)}
+.pied{display:grid;grid-template-columns:1fr 42px}
+.pied + .pied{border-top:1px solid var(--gris)}
+.matiere{min-width:0;padding:12px 16px 13px 20px}
+h2{font-weight:400;font-size:18px;line-height:1.3}
+.latin{font-style:italic;font-size:15px;line-height:1.4}
+.appareil{margin-top:3px;font-size:12px;font-variant-caps:all-small-caps;letter-spacing:.12em;color:var(--gris)}
+.appareil .etat{color:var(--encre)}
+.appareil .hz{color:var(--vermillon)}
+
+.rail{position:relative;border-left:1px solid var(--gris);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cle{font-variant-caps:all-small-caps;font-size:15px;letter-spacing:.1em;color:var(--gris)}
+.cle.hz{color:var(--vermillon)}
+.rail::before{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;background:var(--vermillon)}
+.pied:first-child .rail::before{display:none}
+
+/* crochet de marge */
+.conseil{position:relative;margin:10px 0 2px 26px;padding:8px 12px;border:1px solid var(--encre);border-left:0;font-size:14px;line-height:1.45}
+.conseil::before{content:"";position:absolute;left:-26px;top:50%;width:26px;border-top:1px solid var(--encre)}
+.conseil .sc{font-variant-caps:all-small-caps;letter-spacing:.12em}
+
+/* nav de pied */
+nav{display:flex;border-top:1px solid var(--encre)}
+nav a{flex:1;min-height:56px;display:flex;align-items:center;justify-content:center;font-size:13px;font-variant-caps:all-small-caps;letter-spacing:.16em;color:var(--encre);text-decoration:none}
+nav a[aria-current="page"]{color:var(--vermillon)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Inventaire</h1>
+    <p class="tete">6 plantes &#183; 4 hors zone &#183; salon 38&#8239;% &#183; 19,8&#160;°C</p>
+  </header>
+
+  <div class="chips">
+    <button type="button" class="chip" aria-pressed="true">Toutes (6)</button>
+    <button type="button" class="chip" aria-pressed="false">Hors zone (4)</button>
+  </div>
+
+  <ul class="colonne">
+    <li class="pied">
+      <div class="matiere">
+        <h2>Bastien</h2>
+        <p class="latin">Phlebodium aureum</p>
+        <p class="appareil"><span class="etat hz">air sec</span> &#183; arrosé il y a 6&#160;j</p>
+        <div class="conseil"><p><span class="sc">conseil</span>&#8239;: brumiser et éloigner du chauffage.</p></div>
+      </div>
+      <div class="rail"><span class="cle hz">B</span></div>
+    </li>
+    <li class="pied">
+      <div class="matiere">
+        <h2>Croton</h2>
+        <p class="latin">Codiaeum variegatum</p>
+        <p class="appareil"><span class="etat hz">air sec</span> &#183; arrosé il y a 3&#160;j</p>
+      </div>
+      <div class="rail"><span class="cle hz">C</span></div>
+    </li>
+    <li class="pied">
+      <div class="matiere">
+        <h2>Grand Pothos</h2>
+        <p class="latin">Epipremnum aureum</p>
+        <p class="appareil"><span class="etat hz">air sec</span> &#183; arrosé il y a 6&#160;j</p>
+      </div>
+      <div class="rail"><span class="cle hz">GP</span></div>
+    </li>
+    <li class="pied">
+      <div class="matiere">
+        <h2>Petit Pothos</h2>
+        <p class="latin">Epipremnum aureum</p>
+        <p class="appareil"><span class="etat hz">air sec</span> &#183; arrosé il y a 6&#160;j</p>
+      </div>
+      <div class="rail"><span class="cle hz">PP</span></div>
+    </li>
+    <li class="pied">
+      <div class="matiere">
+        <h2>Plante ZZ</h2>
+        <p class="latin">Zamioculcas zamiifolia</p>
+        <p class="appareil"><span class="etat">ok</span> &#183; arrosé il y a 12&#160;j</p>
+      </div>
+      <div class="rail"><span class="cle">ZZ</span></div>
+    </li>
+    <li class="pied">
+      <div class="matiere">
+        <h2>Kalanchoé</h2>
+        <p class="latin">Kalanchoe blossfeldiana</p>
+        <p class="appareil"><span class="etat">ok</span> &#183; arrosé il y a 9&#160;j</p>
+      </div>
+      <div class="rail"><span class="cle">K</span></div>
+    </li>
+  </ul>
+
+  <nav aria-label="Navigation principale">
+    <a href="#inventaire" aria-current="page">Inventaire</a>
+    <a href="#boucle">Boucle</a>
+  </nav>
+</main>
+</body>
+</html>
