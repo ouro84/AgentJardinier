@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-22T09:00:00Z",
+  "title": "Design System: AgentJardinier",
+  "extensions": {
+    "colorMeta": {
+      "papier": { "role": "neutral", "displayName": "Papier planche", "canonical": "#F7F3E8", "tonalRamp": ["#4A463A", "#6B6656", "#8C8774", "#ADA892", "#CEC9B1", "#E3DEC8", "#EFEAD6", "#F7F3E8"] },
+      "trait": { "role": "neutral", "displayName": "Trait ink", "canonical": "#1A1A1A", "tonalRamp": ["#1A1A1A", "#333333", "#4D4D4D", "#666666", "#808080", "#999999", "#CCCCCC", "#F2F2F2"] },
+      "blanc": { "role": "neutral", "displayName": "Blanc gouttière", "canonical": "#FFFFFF", "tonalRamp": ["#595959", "#737373", "#8C8C8C", "#A6A6A6", "#BFBFBF", "#D9D9D9", "#E8E8E8", "#FFFFFF"] },
+      "vert": { "role": "primary", "displayName": "Vert ok", "canonical": "#4C9F70", "tonalRamp": ["#1F4030", "#2E6048", "#3D8060", "#4C9F70", "#6FB48D", "#92C9AA", "#B5DDC7", "#DDF0E5"] },
+      "rouge": { "role": "secondary", "displayName": "Rouge hors zone", "canonical": "#D64545", "tonalRamp": ["#541C1C", "#7D2A2A", "#A63838", "#D64545", "#DE6B6B", "#E69191", "#EFB6B6", "#F8DBDB"] },
+      "jaune": { "role": "primary", "displayName": "Jaune action", "canonical": "#E9B44C", "tonalRamp": ["#5E481E", "#8D6C2D", "#BC903C", "#E9B44C", "#EDC271", "#F1D096", "#F5DEBB", "#F9EEDF"] },
+      "ciel": { "role": "tertiary", "displayName": "Ciel fond de case", "canonical": "#BFE3F0", "tonalRamp": ["#4C5D64", "#728B95", "#98B9C6", "#BFE3F0", "#CCE9F3", "#D9EFF6", "#E6F5FA", "#F2FAFD"] },
+      "fond-ok": { "role": "neutral", "displayName": "Aplat ok", "canonical": "#DCEBE0", "tonalRamp": ["#3B4A40", "#58705F", "#75967E", "#92BC9D", "#AFCBBC", "#CBD9CE", "#DCEBE0", "#EDF5EF"] },
+      "fond-air-sec": { "role": "neutral", "displayName": "Aplat air sec", "canonical": "#F3D9D6", "tonalRamp": ["#5E4543", "#8D6965", "#BC8D88", "#F3D9D6", "#F5E1DE", "#F7E8E6", "#FAF0EE", "#FCF7F7"] },
+      "fond-air-humide": { "role": "neutral", "displayName": "Aplat air humide", "canonical": "#D9E7EE", "tonalRamp": ["#3D4B52", "#5B707B", "#7A96A5", "#D9E7EE", "#E0EBF1", "#E7F0F4", "#EEF5F8", "#F5FAFB"] },
+      "fond-froid": { "role": "neutral", "displayName": "Aplat froid", "canonical": "#DDE6F0", "tonalRamp": ["#3E4854", "#5D6C7E", "#7D90A8", "#DDE6F0", "#E3EAF3", "#E9EFF5", "#EFF4F8", "#F5F9FC"] },
+      "fond-chaud": { "role": "neutral", "displayName": "Aplat chaud", "canonical": "#F6E4CB", "tonalRamp": ["#635238", "#957B54", "#C7A470", "#F6E4CB", "#F7E9D5", "#F9EFE0", "#FBF5EA", "#FDFBF5"] },
+      "fond-gel": { "role": "neutral", "displayName": "Aplat gel (badge)", "canonical": "#CDD8EA", "tonalRamp": ["#3C4453", "#5A677D", "#778AA8", "#CDD8EA", "#D6DFEE", "#DFE6F2", "#E8EDF6", "#F1F4FA"] },
+      "fond-canicule": { "role": "neutral", "displayName": "Aplat canicule (badge)", "canonical": "#F2D9BD", "tonalRamp": ["#5F4C36", "#8F7250", "#BF976B", "#F2D9BD", "#F4E1CB", "#F6E8D9", "#F9F1E7", "#FCF8F3"] },
+      "fond-retard": { "role": "neutral", "displayName": "Aplat retard (badge)", "canonical": "#F5E7C6", "tonalRamp": ["#62543A", "#937F57", "#C4AA75", "#F5E7C6", "#F7ECD2", "#F8F1DE", "#FAF6EA", "#FCFAF5"] },
+      "feuille-air-humide": { "role": "tertiary", "displayName": "Feuille air humide", "canonical": "#3D7EA6", "tonalRamp": ["#193242", "#264D64", "#326986", "#3D7EA6", "#649BB8", "#8BB8CA", "#B2D4DD", "#D9EDF1"] },
+      "feuille-froid": { "role": "tertiary", "displayName": "Feuille froid", "canonical": "#3D6EA6", "tonalRamp": ["#192C42", "#264364", "#335986", "#3D6EA6", "#668BB8", "#8FA8CA", "#B8C5DD", "#E2E8F1"] },
+      "feuille-chaud": { "role": "tertiary", "displayName": "Feuille chaud", "canonical": "#C07A2E", "tonalRamp": ["#4D3012", "#74491B", "#9A6225", "#C07A2E", "#CD954E", "#D9B06F", "#E6CB90", "#F3E6B1"] }
+    },
+    "typographyMeta": {
+      "cartouche": { "displayName": "Cartouche", "purpose": "Screen titles inside their bordered white plate (INVENTAIRE, BOUCLE, JOURNAL)." },
+      "titre-section": { "displayName": "Titre de section", "purpose": "Section headers over a 2px bottom rule." },
+      "case-titre": { "displayName": "Titre de case", "purpose": "Plant names inside cases." },
+      "body": { "displayName": "Corps", "purpose": "Descriptions, forms, history lines." },
+      "sous-ligne": { "displayName": "Sous-ligne", "purpose": "Cartouche subline and status lines (compteurs, mesures)." },
+      "latin": { "displayName": "Latin", "purpose": "Species names in small caps under the case title." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "planche-entre", "value": "translateX(48px) -> 0, 160ms linear", "purpose": "The single authored motion: a new planche slides in like a strip panel turn. Never a fade; disabled under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "390px (design frame; the app is mobile-first below 1024px)" },
+      { "name": "planche", "value": "1024px (one planche: 2-column inventory + observatory vis-a-vis, bottom nav hidden)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Case de planche",
+      "kind": "card",
+      "refersTo": "case-plante",
+      "description": "The signature component: a 2px-trait panel whose flat ground IS the plant's state, with a recolored line miniature, BD-caps name, latin small caps and status line.",
+      "html": "<article class=\"ds-case ds-case--air-sec\"><svg class=\"ds-mini\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#1A1A1A\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M24 34V12\"/><path d=\"M24 20C17 19 12 14 12 6C20 8 24 13 24 20Z\" fill=\"#D64545\"/><path d=\"M24 20C31 19 36 14 36 6C28 8 24 13 24 20Z\" fill=\"#D64545\"/><path d=\"M13 34H35L31.5 46H16.5Z\" fill=\"#E9B44C\"/></g></svg><div class=\"ds-texte\"><h2>Plante Bastien</h2><p class=\"ds-latin\">Phlebodium aureum</p><p class=\"ds-etat\"><span class=\"ds-point\"></span>Air sec · arrosé il y a 6 j</p></div></article>",
+      "css": ".ds-case{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:2px solid #1A1A1A;border-radius:0;background:#F3D9D6;color:#1A1A1A;font-family:Rubik,sans-serif}.ds-case--air-sec{--feuille:#D64545;background:#F3D9D6}.ds-mini{width:52px;height:52px;flex:none}.ds-texte{min-width:0;flex:1}.ds-case h2{font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin:0}.ds-latin{margin-top:1px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;opacity:.72}.ds-etat{margin-top:5px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}.ds-point{width:9px;height:9px;flex:none;background:var(--feuille,#4C9F70)}"
+    },
+    {
+      "name": "Phylactère",
+      "kind": "custom",
+      "refersTo": "phylactere",
+      "description": "The agent's voice: white bubble with square tail; reserved for Conseil and Sollicitation texts, never for Arnaud's own words.",
+      "html": "<p class=\"ds-phylactere\">L'air du salon reste sec avec le chauffage.</p>",
+      "css": ".ds-phylactere{position:relative;display:block;margin-top:8px;max-width:100%;border:2px solid #1A1A1A;border-radius:12px;background:#fff;padding:6px 10px;font-size:12px;color:#1A1A1A;font-family:Rubik,sans-serif}.ds-phylactere::after{content:\"\";position:absolute;left:16px;bottom:-9px;width:14px;height:14px;background:#fff;border-right:2px solid #1A1A1A;border-bottom:2px solid #1A1A1A;transform:rotate(45deg)}"
+    },
+    {
+      "name": "Bouton action (jaune)",
+      "kind": "button",
+      "refersTo": "bouton-action",
+      "description": "Primary action; hover inverts to ink ground with jaune text (the flat world's lift).",
+      "html": "<button class=\"ds-bouton\">Déclarer</button>",
+      "css": ".ds-bouton{border:2px solid #1A1A1A;border-radius:0;background:#E9B44C;color:#1A1A1A;font-family:Rubik,sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:12px 16px;cursor:pointer}.ds-bouton:hover{background:#1A1A1A;color:#E9B44C}.ds-bouton:focus-visible{outline:2px solid #1A1A1A;outline-offset:2px}"
+    },
+    {
+      "name": "Bouton carré ajouter",
+      "kind": "button",
+      "refersTo": "bouton-karre",
+      "description": "The '+' add-plant gesture: 48px jaune square, trait border.",
+      "html": "<button class=\"ds-karre\" aria-label=\"Ajouter une plante\">+</button>",
+      "css": ".ds-karre{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:2px solid #1A1A1A;border-radius:0;background:#E9B44C;color:#1A1A1A;font-family:Rubik,sans-serif;font-size:28px;font-weight:700;line-height:1;cursor:pointer}.ds-karre:active{background:#1A1A1A;color:#E9B44C}"
+    },
+    {
+      "name": "Onglet de nav",
+      "kind": "nav",
+      "refersTo": "onglet-actif",
+      "description": "Bottom 2-tab navigation (mobile): active tab fills jaune; hidden on the >=1024px planche.",
+      "html": "<nav class=\"ds-onglets\"><a class=\"ds-onglet ds-onglet--active\" aria-current=\"page\">Inventaire</a><a class=\"ds-onglet\">Boucle</a></nav>",
+      "css": ".ds-onglets{display:flex;border-top:2px solid #1A1A1A;font-family:Rubik,sans-serif}.ds-onglet{flex:1;height:56px;display:flex;align-items:center;justify-content:center;border:0;border-left:2px solid #1A1A1A;background:#F7F3E8;color:#1A1A1A;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;cursor:pointer}.ds-onglet:first-child{border-left:0}.ds-onglet--active{background:#E9B44C}"
+    },
+    {
+      "name": "Puce filtre",
+      "kind": "chip",
+      "refersTo": "bouton-action",
+      "description": "Filter chip: white at rest, jaune when active, rouge when the hors-zone filter is active.",
+      "html": "<div style=\"display:flex;gap:10px\"><button class=\"ds-puce\" aria-pressed=\"true\">Toutes (6)</button><button class=\"ds-puce ds-puce--horszone\" aria-pressed=\"false\">Hors zone (4)</button></div>",
+      "css": ".ds-puce{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:2px solid #1A1A1A;border-radius:0;background:#fff;color:#1A1A1A;font-family:Rubik,sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer}.ds-puce[aria-pressed=\"true\"]{background:#E9B44C}.ds-puce--horszone[aria-pressed=\"true\"]{background:#D64545;color:#fff}"
+    },
+    {
+      "name": "Champ de formulaire",
+      "kind": "input",
+      "refersTo": "champ",
+      "description": "2px-trait input with drawn chevron on selects; placeholders carry inheritance information at >=4.5:1.",
+      "html": "<div class=\"ds-champ\"><label class=\"ds-etiquette\" for=\"ds-ex\">Air sec min (% HR)</label><input id=\"ds-ex\" placeholder=\"hérité : 40\"/><p class=\"ds-aide\">Vide = héritage pièce.</p></div>",
+      "css": ".ds-champ{margin-top:12px;font-family:Rubik,sans-serif}.ds-etiquette{display:block;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;color:#1A1A1A}.ds-champ input{width:100%;border:2px solid #1A1A1A;border-radius:0;background:#fff;font:inherit;font-size:14px;padding:10px 12px;color:#1A1A1A}.ds-champ input::placeholder{color:#1A1A1A;opacity:.65}.ds-aide{font-size:11px;margin-top:3px;color:#1A1A1A;opacity:.65}"
+    },
+    {
+      "name": "Badge état secondaire",
+      "kind": "chip",
+      "refersTo": "case-plante",
+      "description": "Gel / canicule / retard badges: small trait-bordered chips with pale tinted grounds; never case grounds.",
+      "html": "<div style=\"display:flex;gap:8px\"><span class=\"ds-badge ds-badge--retard\">Retard arrosage · 3 j</span><span class=\"ds-badge ds-badge--gel\">Gel</span></div>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;border:2px solid #1A1A1A;border-radius:0;padding:1px 7px;font-family:Rubik,sans-serif;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;background:#fff;color:#1A1A1A}.ds-badge--retard{background:#F5E7C6}.ds-badge--gel{background:#CDD8EA}.ds-badge--canicule{background:#F2D9BD}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La planche de BD",
+    "overview": "The system refuses two category defaults at once: the soft pastel plant app (rounded cards, drop shadows, greenwash) and the generic dashboard. Its materials are those of the ninth art: a warm paper ground, one uniform 2px black ink line for every border, rule and botanical miniature, frank flat color fields, BD capitals with wide tracking for titles and small caps for latin names. Speech is structural, not decorative: a rounded bubble is reserved for the agent's voice (the last Conseil), never for Arnaud's own words — his Déclaration notes are quoted plain. Depth does not exist as shadow; hierarchy comes from ink weight, flat color grounds and white gutters. One authored motion exists: a 160ms linear sideways slide when a new planche enters — a strip turn, explicitly not a fade.",
+    "keyCharacteristics": [
+      "The case: a 2px-trait panel whose flat ground carries the État, a hand-drawn botanical miniature recolored by that state, the name in BD capitals, the latin in small caps.",
+      "The phylactère: white bubble, 12px radius (the only allowed radius), square tail at 45° — reserved for the agent.",
+      "Yellow is the voice of action: primary buttons, the + square, the active tab. Red is out-of-zone, never decoration.",
+      "Everything sits on paper (#F7F3E8) inside white full-bleed gutters."
+    ],
+    "rules": [
+      { "name": "The Aplat-État Rule", "body": "A case's background color is its computed État (one of the four contract states); gel/canicule/retard are badges inside the case, never case grounds.", "section": "colors" },
+      { "name": "The One-Ink Rule", "body": "Every line on any surface is the same 2px #1A1A1A — thicker borders, hairline rules, icon strokes: one weight, one ink.", "section": "colors" },
+      { "name": "The Lettrage BD Rule", "body": "Titles are uppercase Rubik with wide tracking — never serifed, never a second face. Small text that carries information never drops below 4.5:1 contrast.", "section": "typography" },
+      { "name": "The Zéro-Ombre Rule", "body": "No box-shadow anywhere, ever; if something must lift, thicken the ink or change the aplat.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do ground every case with its État color from the pale family, and recolor miniature leaves with the same state (--feuille).",
+      "Do keep one ink: 2px #1A1A1A for all borders, rules and icon strokes.",
+      "Do put only the agent's words in a phylactère; quote Arnaud's own words plainly.",
+      "Do make the active state of anything an aplat (jaune for actions, rouge for hors zone), never a shadow or a glow.",
+      "Do navigate as a planche change — the 160ms linear slide, respecting prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't use gradients or drop shadows — the contract bans both; depth is ink and aplat.",
+      "Don't round a trait-bordered element (radius 0); 12px belongs to bubbles only.",
+      "Don't fade between screens; a planche turns, it does not cross-dissolve.",
+      "Don't put dev jargon in the UI (no polling, no LLM, no issue ids) — the glossary words are the interface language.",
+      "Don't add push affordances (notification bells, send-me buttons): the UI reflects and captures; Hermes alone pushes.",
+      "Don't start a section with a kicker/eyebrow label; the 2px-ruled uppercase heading carries its own weight."
+    ]
+  }
+}
