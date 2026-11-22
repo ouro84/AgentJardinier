@@ -51,19 +51,11 @@ export default function JournalPage() {
 
   async function noter(id: number, pertinent: boolean) {
     setEnvoiId(id);
+    setErreur(null);
     try {
       await apiPost(`/solicitations/${id}/rating`, { pertinent });
-      setJournal((courant) => {
-        if (courant === null) return courant;
-        return {
-          ...courant,
-          sollicitations: courant.sollicitations.map((s) =>
-            s.id === id
-              ? { ...s, notation: { pertinent, rated_at: new Date().toISOString() } }
-              : s,
-          ),
-        };
-      });
+      // Refetch: la vérité vient du serveur (append-only), stats comprises.
+      recharger();
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inconnue");
     }

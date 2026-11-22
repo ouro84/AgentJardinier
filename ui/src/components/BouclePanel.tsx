@@ -27,7 +27,7 @@ export function BouclePanel({
   const maintenant = new Date();
   const dernierPolling =
     activite !== null && activite.dernier_polling !== null
-      ? `Dernier polling : ${ageCourt(activite.dernier_polling, maintenant)}`
+      ? `Dernière lecture des Sources : ${ageCourt(activite.dernier_polling, maintenant)}`
       : null;
 
   return (
@@ -38,7 +38,7 @@ export function BouclePanel({
           <p className="sous-ligne">
             {dernierPolling !== null
               ? `${dernierPolling} · la Boucle tourne`
-              : "La Boucle attend son premier polling"}
+              : "La Boucle attend sa première lecture"}
           </p>
         </div>
       </header>
