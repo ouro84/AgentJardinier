@@ -199,6 +199,71 @@ def test_optional_fields_and_marker_are_accepted(tmp_path):
     assert inventory.plants[0].a_documenter is True
 
 
+# --- identity fields (DA-redesign grilling Q13, 2026-11-22) ------------------
+
+
+def test_identity_fields_are_optional_and_loaded_when_present(tmp_path):
+    plant = _plant()  # none set: every identity field stays None
+    inventory = load_inventory(_write(tmp_path, {"plants": [plant]}))
+    bare = inventory.plants[0]
+    assert bare.emplacement is None
+    assert bare.pot_matiere is None
+    assert bare.date_acquisition is None
+    assert bare.substrat is None
+    assert bare.humidite_cible is None
+
+    plant = _plant(
+        emplacement="près fenêtre est",
+        pot_matiere="terracotta",
+        date_acquisition="2024-03-15",
+        substrat="terreau feuilles",
+        humidite_cible=65,
+    )
+    inventory = load_inventory(_write(tmp_path, {"plants": [plant]}))
+    filled = inventory.plants[0]
+    assert filled.emplacement == "près fenêtre est"
+    assert filled.pot_matiere == "terracotta"
+    assert filled.date_acquisition == "2024-03-15"
+    assert filled.substrat == "terreau feuilles"
+    assert filled.humidite_cible == 65.0
+
+
+def test_pot_matiere_is_a_closed_vocabulary(tmp_path):
+    plant = _plant(pot_matiere="terre cuite")  # the French label is not a slug
+    with pytest.raises(SystemExit) as excinfo:
+        load_inventory(_write(tmp_path, {"plants": [plant]}))
+    assert "pot_matiere must be one of" in str(excinfo.value)
+
+
+def test_date_acquisition_must_be_an_iso_date(tmp_path):
+    plant = _plant(date_acquisition="mars 2024")
+    with pytest.raises(SystemExit) as excinfo:
+        load_inventory(_write(tmp_path, {"plants": [plant]}))
+    assert "ISO date" in str(excinfo.value)
+
+
+def test_humidite_cible_must_be_a_percent_number(tmp_path):
+    for bad in ("65", 0, 101):
+        plant = _plant(humidite_cible=bad)
+        with pytest.raises(SystemExit) as excinfo:
+            load_inventory(_write(tmp_path, {"plants": [plant]}))
+        assert "humidite_cible" in str(excinfo.value)
+
+
+def test_identity_fields_survive_the_write_round_trip(tmp_path):
+    from agentjardinier.inventory_writer import serialize, inventory_from_yaml
+
+    plant = _plant(
+        emplacement="étagère bureau", pot_matiere="ceramique", humidite_cible=55
+    )
+    inventory = load_inventory(_write(tmp_path, {"plants": [plant]}))
+    text = serialize(inventory.plants)
+    reparsed = inventory_from_yaml(text).plants[0]
+    assert reparsed.emplacement == "étagère bureau"
+    assert reparsed.pot_matiere == "ceramique"
+    assert reparsed.humidite_cible == 55.0
+
+
 def test_a_documenter_must_be_a_boolean(tmp_path):
     plant = _plant(a_documenter="oui")
     with pytest.raises(SystemExit) as excinfo:

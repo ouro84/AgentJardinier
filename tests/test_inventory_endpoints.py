@@ -131,6 +131,56 @@ def test_inventory_carries_per_plant_states_and_inheritance(harness):
     assert pothos["retards"] == []
 
 
+def test_plant_payload_carries_identity_fields_and_season_frequency(harness):
+    store, _path, client = harness
+    _seed_snapshots(store)
+    body = client.get("/inventory", headers=HEADERS).json()
+    zz = next(p for p in body["plants"] if p["id"] == "plante_zz")
+    # Identity fields (DA-redesign grilling Q13): absent from the fixture
+    # file -> null in the payload, never invented.
+    assert zz["emplacement"] is None
+    assert zz["pot_matiere"] is None
+    assert zz["date_acquisition"] is None
+    assert zz["substrat"] is None
+    assert zz["humidite_cible"] is None
+    # Season frequency is derived from the calendar (group + month) - a
+    # derived truth, never a stored guess.
+    assert isinstance(zz["arrosage_frequence_jours"], int)
+    assert zz["arrosage_frequence_jours"] > 0
+
+
+def test_plant_create_accepts_identity_fields_and_writes_the_slugs(harness):
+    _store, path, client = harness
+    payload = {
+        "nom": "Nouvelle Plante",
+        "espece": "Chlorophytum comosum",
+        "piece": "climate.salon",
+        "exigences": {"air_sec": 30},
+        "lumiere": "moyen",
+        "groupe": "A",
+        "arrosage": "sec en surface",
+        "saisonnalite": "croissance printanière",
+        "emplacement": "près fenêtre",
+        "pot_matiere": "plastique",
+        "date_acquisition": "2025-05-01",
+        "substrat": "terreau universel",
+        "humidite_cible": 40,
+    }
+    response = client.post("/inventory/plants", headers=HEADERS, json=payload)
+    assert response.status_code == 201
+    yaml_text = path.read_text(encoding="utf-8")
+    assert "emplacement: près fenêtre" in yaml_text
+    assert "pot_matiere: plastique" in yaml_text
+    assert "date_acquisition: '2025-05-01'" in yaml_text
+    assert "humidite_cible: 40" in yaml_text
+    # The closed vocabulary is enforced on the write path too.
+    bad = {**payload, "nom": "Encore Une Plante", "pot_matiere": "terre cuite"}
+    assert (
+        client.post("/inventory/plants", headers=HEADERS, json=bad).status_code
+        == 422
+    )
+
+
 def test_inventory_conseil_and_declarations_after_writes(harness):
     store, _path, client = harness
     _seed_snapshots(store)

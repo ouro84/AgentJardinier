@@ -113,6 +113,11 @@ class PlantInput(BaseModel):
     saisonnalite: str
     pot: str | None = None
     note: str | None = None
+    emplacement: str | None = None
+    pot_matiere: str | None = None
+    date_acquisition: str | None = None
+    substrat: str | None = None
+    humidite_cible: float | None = None
 
     @field_validator("nom", "espece", "lumiere", "groupe", "arrosage", "saisonnalite")
     @classmethod
@@ -844,6 +849,11 @@ def _plant_from_input(
         "saisonnalite": payload.saisonnalite.strip(),
         "pot": payload.pot,
         "note": payload.note,
+        "emplacement": payload.emplacement,
+        "pot_matiere": payload.pot_matiere,
+        "date_acquisition": payload.date_acquisition,
+        "substrat": payload.substrat,
+        "humidite_cible": payload.humidite_cible,
     }
     try:
         return plant_from_raw(raw, len(plants))
@@ -956,6 +966,14 @@ def _plant_payload(
         "groupe": plant.groupe,
         "arrosage": plant.arrosage,
         "saisonnalite": plant.saisonnalite,
+        "emplacement": plant.emplacement,
+        "pot_matiere": plant.pot_matiere,
+        "date_acquisition": plant.date_acquisition,
+        "substrat": plant.substrat,
+        "humidite_cible": plant.humidite_cible,
+        "arrosage_frequence_jours": calendar.arrosage_jours(
+            plant.groupe, now.month
+        ),
         "exigences": exigences,
         "resolved": {
             "air_sec": resolved.air_sec,

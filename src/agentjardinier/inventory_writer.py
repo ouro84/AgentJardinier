@@ -63,6 +63,16 @@ def serialize(plants: list[Plant]) -> str:
             entry["pot"] = plant.pot
         if plant.note is not None:
             entry["note"] = plant.note
+        if plant.emplacement is not None:
+            entry["emplacement"] = plant.emplacement
+        if plant.pot_matiere is not None:
+            entry["pot_matiere"] = plant.pot_matiere
+        if plant.date_acquisition is not None:
+            entry["date_acquisition"] = plant.date_acquisition
+        if plant.substrat is not None:
+            entry["substrat"] = plant.substrat
+        if plant.humidite_cible is not None:
+            entry["humidite_cible"] = plant.humidite_cible
         if plant.a_documenter:
             entry["a_documenter"] = True
         data.append(entry)
