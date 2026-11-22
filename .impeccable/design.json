@@ -1,140 +1,206 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-22T09:00:00Z",
+  "generatedAt": "2026-11-22T12:00:00Z",
   "title": "Design System: AgentJardinier",
   "extensions": {
     "colorMeta": {
-      "papier": { "role": "neutral", "displayName": "Papier planche", "canonical": "#F7F3E8", "tonalRamp": ["#4A463A", "#6B6656", "#8C8774", "#ADA892", "#CEC9B1", "#E3DEC8", "#EFEAD6", "#F7F3E8"] },
-      "trait": { "role": "neutral", "displayName": "Trait ink", "canonical": "#1A1A1A", "tonalRamp": ["#1A1A1A", "#333333", "#4D4D4D", "#666666", "#808080", "#999999", "#CCCCCC", "#F2F2F2"] },
-      "blanc": { "role": "neutral", "displayName": "Blanc gouttière", "canonical": "#FFFFFF", "tonalRamp": ["#595959", "#737373", "#8C8C8C", "#A6A6A6", "#BFBFBF", "#D9D9D9", "#E8E8E8", "#FFFFFF"] },
-      "vert": { "role": "primary", "displayName": "Vert ok", "canonical": "#4C9F70", "tonalRamp": ["#1F4030", "#2E6048", "#3D8060", "#4C9F70", "#6FB48D", "#92C9AA", "#B5DDC7", "#DDF0E5"] },
-      "rouge": { "role": "secondary", "displayName": "Rouge hors zone", "canonical": "#D64545", "tonalRamp": ["#541C1C", "#7D2A2A", "#A63838", "#D64545", "#DE6B6B", "#E69191", "#EFB6B6", "#F8DBDB"] },
-      "jaune": { "role": "primary", "displayName": "Jaune action", "canonical": "#E9B44C", "tonalRamp": ["#5E481E", "#8D6C2D", "#BC903C", "#E9B44C", "#EDC271", "#F1D096", "#F5DEBB", "#F9EEDF"] },
-      "ciel": { "role": "tertiary", "displayName": "Ciel fond de case", "canonical": "#BFE3F0", "tonalRamp": ["#4C5D64", "#728B95", "#98B9C6", "#BFE3F0", "#CCE9F3", "#D9EFF6", "#E6F5FA", "#F2FAFD"] },
-      "fond-ok": { "role": "neutral", "displayName": "Aplat ok", "canonical": "#DCEBE0", "tonalRamp": ["#3B4A40", "#58705F", "#75967E", "#92BC9D", "#AFCBBC", "#CBD9CE", "#DCEBE0", "#EDF5EF"] },
-      "fond-air-sec": { "role": "neutral", "displayName": "Aplat air sec", "canonical": "#F3D9D6", "tonalRamp": ["#5E4543", "#8D6965", "#BC8D88", "#F3D9D6", "#F5E1DE", "#F7E8E6", "#FAF0EE", "#FCF7F7"] },
-      "fond-air-humide": { "role": "neutral", "displayName": "Aplat air humide", "canonical": "#D9E7EE", "tonalRamp": ["#3D4B52", "#5B707B", "#7A96A5", "#D9E7EE", "#E0EBF1", "#E7F0F4", "#EEF5F8", "#F5FAFB"] },
-      "fond-froid": { "role": "neutral", "displayName": "Aplat froid", "canonical": "#DDE6F0", "tonalRamp": ["#3E4854", "#5D6C7E", "#7D90A8", "#DDE6F0", "#E3EAF3", "#E9EFF5", "#EFF4F8", "#F5F9FC"] },
-      "fond-chaud": { "role": "neutral", "displayName": "Aplat chaud", "canonical": "#F6E4CB", "tonalRamp": ["#635238", "#957B54", "#C7A470", "#F6E4CB", "#F7E9D5", "#F9EFE0", "#FBF5EA", "#FDFBF5"] },
-      "fond-gel": { "role": "neutral", "displayName": "Aplat gel (badge)", "canonical": "#CDD8EA", "tonalRamp": ["#3C4453", "#5A677D", "#778AA8", "#CDD8EA", "#D6DFEE", "#DFE6F2", "#E8EDF6", "#F1F4FA"] },
-      "fond-canicule": { "role": "neutral", "displayName": "Aplat canicule (badge)", "canonical": "#F2D9BD", "tonalRamp": ["#5F4C36", "#8F7250", "#BF976B", "#F2D9BD", "#F4E1CB", "#F6E8D9", "#F9F1E7", "#FCF8F3"] },
-      "fond-retard": { "role": "neutral", "displayName": "Aplat retard (badge)", "canonical": "#F5E7C6", "tonalRamp": ["#62543A", "#937F57", "#C4AA75", "#F5E7C6", "#F7ECD2", "#F8F1DE", "#FAF6EA", "#FCFAF5"] },
-      "feuille-air-humide": { "role": "tertiary", "displayName": "Feuille air humide", "canonical": "#3D7EA6", "tonalRamp": ["#193242", "#264D64", "#326986", "#3D7EA6", "#649BB8", "#8BB8CA", "#B2D4DD", "#D9EDF1"] },
-      "feuille-froid": { "role": "tertiary", "displayName": "Feuille froid", "canonical": "#3D6EA6", "tonalRamp": ["#192C42", "#264364", "#335986", "#3D6EA6", "#668BB8", "#8FA8CA", "#B8C5DD", "#E2E8F1"] },
-      "feuille-chaud": { "role": "tertiary", "displayName": "Feuille chaud", "canonical": "#C07A2E", "tonalRamp": ["#4D3012", "#74491B", "#9A6225", "#C07A2E", "#CD954E", "#D9B06F", "#E6CB90", "#F3E6B1"] }
+      "papier": { "role": "neutral", "displayName": "Crème chaud", "canonical": "#f7f3e9", "tonalRamp": ["#4A463C", "#6B6656", "#8C8774", "#ADA893", "#CEC9B2", "#E3DEC9", "#EFEADD", "#F7F3E9"] },
+      "plaque": { "role": "neutral", "displayName": "Planche crème", "canonical": "#fbf8f1", "tonalRamp": ["#56544A", "#7B786A", "#A09E8E", "#C2BFAE", "#D9D6C6", "#E9E6D8", "#F3F0E4", "#FBF8F1"] },
+      "plaque-hors": { "role": "neutral", "displayName": "Planche hors zone", "canonical": "#f5eddc", "tonalRamp": ["#5E5741", "#847A5E", "#AAA07F", "#CEC5A0", "#DED7B8", "#EADFC9", "#F0E9D4", "#F5EDDC"] },
+      "plaque-retard": { "role": "neutral", "displayName": "Planche retard", "canonical": "#f6e9e3", "tonalRamp": ["#5C4A43", "#82695F", "#A88B7E", "#CDADA0", "#DCC0B5", "#E7D2C8", "#F0DED5", "#F6E9E3"] },
+      "encre": { "role": "neutral", "displayName": "Encre pleine", "canonical": "#2b2b2b", "tonalRamp": ["#2B2B2B", "#454545", "#5F5F5F", "#797979", "#939393", "#ADADAD", "#C7C7C7", "#E1E1E1"] },
+      "graphite": { "role": "neutral", "displayName": "Graphite", "canonical": "#6b6862", "tonalRamp": ["#383631", "#4A4842", "#5C5A54", "#6B6862", "#7D7A74", "#8F8C86", "#A19E98", "#B3B0AA"] },
+      "filet": { "role": "neutral", "displayName": "Filet sépia", "canonical": "#d8cbb4", "tonalRamp": ["#57503F", "#756C56", "#93886D", "#B0A584", "#C3B89C", "#CEC3A8", "#D3C7AE", "#D8CBB4"] },
+      "filet-fort": { "role": "neutral", "displayName": "Filet sépia fort", "canonical": "#a69678", "tonalRamp": ["#423A2C", "#584E3C", "#6E624C", "#847659", "#A69678", "#B7A98E", "#C8BCA4", "#D9CFB9"] },
+      "vert": { "role": "primary", "displayName": "Vert botanique", "canonical": "#3e6b4f", "tonalRamp": ["#1A2E22", "#264533", "#335A44", "#3E6B4F", "#62896E", "#87A78E", "#ACC8AF", "#D2E8D1"] },
+      "vert-hover": { "role": "primary", "displayName": "Vert botanique profond", "canonical": "#2f5440", "tonalRamp": ["#152620", "#1F3A2E", "#29483A", "#2F5440", "#4D6F5B", "#6B8A76", "#89A591", "#A7C0AC"] },
+      "vert-fond": { "role": "primary", "displayName": "Fond vert", "canonical": "#e8efe6", "tonalRamp": ["#3F4A42", "#5D6B5F", "#7B8C7C", "#99ACA0", "#B7C6BC", "#CCD8CE", "#DBE4DA", "#E8EFE6"] },
+      "ocre": { "role": "secondary", "displayName": "Ocre d'État", "canonical": "#8a6510", "tonalRamp": ["#382906", "#553F0B", "#72550D", "#8A6510", "#A17E2E", "#B8974E", "#CFB078", "#E6CB9E"] },
+      "ocre-vif": { "role": "secondary", "displayName": "Ocre vif", "canonical": "#c9a227", "tonalRamp": ["#4D3E0C", "#735E13", "#997E1A", "#C9A227", "#D3B153", "#DCC07F", "#E5CFA9", "#EEDDD3"] },
+      "ocre-fond": { "role": "secondary", "displayName": "Fond ocre", "canonical": "#f3e7c9", "tonalRamp": ["#5E5334", "#81704A", "#A48E62", "#C7AC7C", "#D5BD94", "#E0CCAA", "#EADAC4", "#F3E7C9"] },
+      "sur-ocre": { "role": "secondary", "displayName": "Encre sur ocre", "canonical": "#2b2b2b", "tonalRamp": ["#2B2B2B", "#454545", "#5F5F5F", "#797979", "#939393", "#ADADAD", "#C7C7C7", "#E1E1E1"] },
+      "rouge": { "role": "tertiary", "displayName": "Rouge-fruit", "canonical": "#a63a2e", "tonalRamp": ["#421712", "#62271C", "#823025", "#A63A2E", "#B95D4F", "#CC8072", "#DEA395", "#F0C6BA"] },
+      "rouge-hover": { "role": "tertiary", "displayName": "Rouge-fruit profond", "canonical": "#8c2f25", "tonalRamp": ["#38130E", "#521E15", "#6C281D", "#8C2F25", "#A55243", "#BD7566", "#D5988A", "#ECBBAD"] },
+      "rouge-fond": { "role": "tertiary", "displayName": "Fond rouge-fruit", "canonical": "#f6e8e4", "tonalRamp": ["#5E443F", "#82625B", "#A68178", "#C9A196", "#D6B0A6", "#E0C2B9", "#EBD4CC", "#F6E8E4"] },
+      "gel-fond": { "role": "tertiary", "displayName": "Fond givre", "canonical": "#dde4ee", "tonalRamp": ["#3E4654", "#596476", "#748299", "#90A0BB", "#A7B4C9", "#BCC2D4", "#CCD2E2", "#DDE4EE"] },
+      "gel-texte": { "role": "tertiary", "displayName": "Encre givre", "canonical": "#41506b", "tonalRamp": ["#1A212E", "#26303F", "#334057", "#41506B", "#667389", "#8B96A7", "#B0B9C5", "#D5DCE3"] },
+      "canicule-fond": { "role": "tertiary", "displayName": "Fond canicule", "canonical": "#f6e3ce", "tonalRamp": ["#5E4A33", "#826B49", "#A58C61", "#C9AE7B", "#D7BD90", "#E3CBA5", "#EEDBBA", "#F6E3CE"] },
+      "canicule-texte": { "role": "tertiary", "displayName": "Ocre brûlé", "canonical": "#8a5a18", "tonalRamp": ["#37240A", "#503510", "#694715", "#8A5A18", "#A1743A", "#B88E5E", "#CFA883", "#E6C2A8"] },
+      "feuille-air-humide": { "role": "tertiary", "displayName": "Feuille air humide", "canonical": "#5a8fa6", "tonalRamp": ["#243A44", "#355666", "#467287", "#5A8FA6", "#7BA4B7", "#9CB9C8", "#BDCEDE", "#DEE9EF"] },
+      "feuille-froid": { "role": "tertiary", "displayName": "Feuille froid", "canonical": "#5a7aa6", "tonalRamp": ["#242F44", "#354766", "#465F87", "#5A7AA6", "#7B96B7", "#9CB2C8", "#BDCEE0", "#DEE5EE"] },
+      "feuille-chaud": { "role": "tertiary", "displayName": "Feuille chaud", "canonical": "#b5762e", "tonalRamp": ["#482E0F", "#694517", "#8A5C1F", "#B5762E", "#C28E51", "#CFA674", "#DCBE97", "#E9D6BA"] }
+    },
+    "darkMode": {
+      "note": "« Le folio sous lampe » — dark values applied by the shipped prefers-color-scheme block in ui/src/app/globals.css. sur-ocre keeps dark ink on ocre fills in both modes. The three feuille tints are shipped as mode-invariant literals (disclosed drift, not a rule).",
+      "values": {
+        "papier": "#1e1b17",
+        "plaque": "#26231d",
+        "plaque-hors": "#2b2619",
+        "plaque-retard": "#2d211d",
+        "encre": "#ede6d8",
+        "graphite": "#a39b8c",
+        "filet": "#4a443a",
+        "filet-fort": "#6b6252",
+        "vert": "#7fb08f",
+        "vert-hover": "#8fc19f",
+        "vert-fond": "#22301f",
+        "ocre": "#d9b45c",
+        "ocre-vif": "#d9b45c",
+        "ocre-fond": "#2e2818",
+        "sur-ocre": "#1e1b17",
+        "rouge": "#d97b6c",
+        "rouge-hover": "#e48b7c",
+        "rouge-fond": "#2e1f1b",
+        "gel-fond": "#242a38",
+        "gel-texte": "#a8b6d9",
+        "canicule-fond": "#332717",
+        "canicule-texte": "#d9a96a",
+        "feuille-air-humide": "#5a8fa6",
+        "feuille-froid": "#5a7aa6",
+        "feuille-chaud": "#b5762e"
+      }
     },
     "typographyMeta": {
-      "cartouche": { "displayName": "Cartouche", "purpose": "Screen titles inside their bordered white plate (INVENTAIRE, BOUCLE, JOURNAL)." },
-      "titre-section": { "displayName": "Titre de section", "purpose": "Section headers over a 2px bottom rule." },
-      "case-titre": { "displayName": "Titre de case", "purpose": "Plant names inside cases." },
-      "body": { "displayName": "Corps", "purpose": "Descriptions, forms, history lines." },
-      "sous-ligne": { "displayName": "Sous-ligne", "purpose": "Cartouche subline and status lines (compteurs, mesures)." },
-      "latin": { "displayName": "Latin", "purpose": "Species names in small caps under the case title." }
+      "display": { "displayName": "Display", "purpose": "Screen titles (Inventaire, fiche); 18px inside the ≥1024px observatory panel." },
+      "headline": { "displayName": "Headline", "purpose": "Plate plant names (single line, truncated) and modal titles." },
+      "title": { "displayName": "Titre de section", "purpose": "Uppercase section headers on a 1px hairline." },
+      "body": { "displayName": "Corps", "purpose": "Living text: descriptions, forms, definition rows." },
+      "espece": { "displayName": "Nom savant", "purpose": "Latin species names, always synthesized italic, graphite." },
+      "annotation": { "displayName": "Annotation", "purpose": "The agent's margin voice; opened by a mono caps kicker." },
+      "mono-tete": { "displayName": "Mono ligne de tête", "purpose": "Folio head line and footers: AGENTJARDINIER · FOLIO / season." },
+      "mono-etat": { "displayName": "Mono état", "purpose": "State words and the plate état line." },
+      "mono-tampon": { "displayName": "Mono tampon", "purpose": "Dated stamps, badges, source words." },
+      "mono-mesure": { "displayName": "Mono mesure", "purpose": "Counters and measurements, tabular numerals; PIN cells at 22px." }
     },
     "shadows": [],
     "motion": [
-      { "name": "planche-entre", "value": "translateX(48px) -> 0, 160ms linear", "purpose": "The single authored motion: a new planche slides in like a strip panel turn. Never a fade; disabled under prefers-reduced-motion." }
+      { "name": "feuille-entre", "value": "translateX(12px) -> 0, 140ms steps(2, end), both", "purpose": "A folio page enters like a leaf turned. Gated behind prefers-reduced-motion: no-preference; never a fade." },
+      { "name": "feuillet-pose", "value": "translateY(-10px) -> 0, 140ms steps(2, end), both", "purpose": "The Déclaration modal sheet is laid down on the folio. Reduced-motion gated." },
+      { "name": "tampon-tombe", "value": "scale(1.18) rotate(-2deg) -> rotate(-2deg), 160ms steps(2, end), both", "purpose": "Arnaud's confirming stamp falls on the plate. Reduced-motion gated. The only motion of the system are these three steps; controls have no transitions and state changes snap." }
     ],
     "breakpoints": [
-      { "name": "mobile", "value": "390px (design frame; the app is mobile-first below 1024px)" },
-      { "name": "planche", "value": "1024px (one planche: 2-column inventory + observatory vis-a-vis, bottom nav hidden)" }
+      { "name": "mobile", "value": "390px (design frame; mobile-first, sticky bottom nav below 1024px)" },
+      { "name": "vis-a-vis", "value": "1024px (plates reflow to a 2-column grid, 420px observatory panel docks right, bottom nav hidden)" }
     ]
   },
   "components": [
     {
-      "name": "Case de planche",
+      "name": "Plaque de plante",
       "kind": "card",
-      "refersTo": "case-plante",
-      "description": "The signature component: a 2px-trait panel whose flat ground IS the plant's state, with a recolored line miniature, BD-caps name, latin small caps and status line.",
-      "html": "<article class=\"ds-case ds-case--air-sec\"><svg class=\"ds-mini\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"#1A1A1A\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M24 34V12\"/><path d=\"M24 20C17 19 12 14 12 6C20 8 24 13 24 20Z\" fill=\"#D64545\"/><path d=\"M24 20C31 19 36 14 36 6C28 8 24 13 24 20Z\" fill=\"#D64545\"/><path d=\"M13 34H35L31.5 46H16.5Z\" fill=\"#E9B44C\"/></g></svg><div class=\"ds-texte\"><h2>Plante Bastien</h2><p class=\"ds-latin\">Phlebodium aureum</p><p class=\"ds-etat\"><span class=\"ds-point\"></span>Air sec · arrosé il y a 6 j</p></div></article>",
-      "css": ".ds-case{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:2px solid #1A1A1A;border-radius:0;background:#F3D9D6;color:#1A1A1A;font-family:Rubik,sans-serif}.ds-case--air-sec{--feuille:#D64545;background:#F3D9D6}.ds-mini{width:52px;height:52px;flex:none}.ds-texte{min-width:0;flex:1}.ds-case h2{font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin:0}.ds-latin{margin-top:1px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;opacity:.72}.ds-etat{margin-top:5px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}.ds-point{width:9px;height:9px;flex:none;background:var(--feuille,#4C9F70)}"
+      "refersTo": "plaque-plante",
+      "description": "The signature component: a fixed-scale plate whose recolored leaf IS the state, with italic species name, mono état line, dated stamp; quiet tinted grounds for hors zone and retard only.",
+      "html": "<article class=\"ds-plaque ds-plaque--hors\"><svg class=\"ds-mini\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"var(--encre)\" stroke-width=\"1.5\" stroke-linejoin=\"round\"><path d=\"M24 34V12\"/><path d=\"M24 20C17 19 12 14 12 6C20 8 24 13 24 20Z\" style=\"fill:var(--feuille, var(--ocre-vif))\"/><path d=\"M24 20C31 19 36 14 36 6C28 8 24 13 24 20Z\" style=\"fill:var(--feuille, var(--ocre-vif))\"/><path d=\"M13 34H35L31.5 46H16.5Z\" fill=\"var(--filet-fort)\"/></g></svg><span class=\"ds-texte\"><h2>Monstera du salon</h2><p class=\"ds-espece\">Epipremnum aureum</p><p class=\"ds-etat-ligne\"><span class=\"ds-point\"></span>arrosé il y a 2 j</p></span><span class=\"ds-colonne\"><span class=\"ds-mot-etat ds-mot-etat--hors\">Air sec</span><span class=\"ds-tampon ds-tampon--vert\">Arrosé · 20 nov.</span></span></article>",
+      "css": ".ds-plaque{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--filet);border-radius:2px;background:var(--plaque);font-family:var(--font-commissioner),sans-serif;color:var(--encre);width:100%}.ds-plaque:hover{border-color:var(--filet-fort)}.ds-plaque--hors{background:var(--plaque-hors);border-color:var(--ocre)}.ds-plaque--retard{background:var(--plaque-retard);border-color:var(--rouge)}.ds-mini{width:44px;height:44px;flex:none}.ds-texte{min-width:0}.ds-plaque h2{font-size:15.5px;font-weight:600;line-height:1.2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-espece{margin:1px 0 0;font-size:12.5px;font-style:italic;color:var(--graphite)}.ds-etat-ligne{margin:4px 0 0;display:flex;align-items:center;gap:6px;font-family:var(--font-scp),monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase}.ds-point{width:8px;height:8px;flex:none;border-radius:50%;background:var(--feuille,var(--ocre-vif))}.ds-colonne{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.ds-mot-etat{font-family:var(--font-scp),monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--vert)}.ds-mot-etat--hors{color:var(--ocre)}.ds-tampon{display:inline-block;transform:rotate(-2deg);border:1.5px solid var(--filet-fort);border-radius:2px;padding:2px 7px;font-family:var(--font-scp),monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--encre);background:transparent}.ds-tampon--vert{border-color:var(--vert);color:var(--vert)}"
     },
     {
-      "name": "Phylactère",
+      "name": "Tampon daté",
       "kind": "custom",
-      "refersTo": "phylactere",
-      "description": "The agent's voice: white bubble with square tail; reserved for Conseil and Sollicitation texts, never for Arnaud's own words.",
-      "html": "<p class=\"ds-phylactere\">L'air du salon reste sec avec le chauffage.</p>",
-      "css": ".ds-phylactere{position:relative;display:block;margin-top:8px;max-width:100%;border:2px solid #1A1A1A;border-radius:12px;background:#fff;padding:6px 10px;font-size:12px;color:#1A1A1A;font-family:Rubik,sans-serif}.ds-phylactere::after{content:\"\";position:absolute;left:16px;bottom:-9px;width:14px;height:14px;background:#fff;border-right:2px solid #1A1A1A;border-bottom:2px solid #1A1A1A;transform:rotate(45deg)}"
+      "refersTo": "plaque-plante",
+      "description": "Arnaud's dated gesture: 1.5px outlined box tilted -2°, mono caps, inked by type — vert arrosage, ocre engrais, full encre structural.",
+      "html": "<p><span class=\"ds-tampon ds-tampon--vert\">Arrosé · 20 nov. 2026</span>&nbsp;&nbsp;<span class=\"ds-tampon\">Rempotage · 2 nov. 2026</span>&nbsp;&nbsp;<span class=\"ds-tampon ds-tampon--ocre\">Engrais · 12 oct. 2026</span></p>",
+      "css": ".ds-tampon{display:inline-block;transform:rotate(-2deg);border:1.5px solid var(--filet-fort);border-radius:2px;padding:2px 7px;font-family:var(--font-scp),monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--encre);background:transparent}.ds-tampon--vert{border-color:var(--vert);color:var(--vert)}.ds-tampon--ocre{border-color:var(--ocre);color:var(--ocre)}"
     },
     {
-      "name": "Bouton action (jaune)",
+      "name": "Annotation de l'agent",
+      "kind": "custom",
+      "refersTo": "annotation",
+      "description": "The agent's voice: italic graphite behind a 2px margin rule, opened by a mono caps kicker. Stands straight — never tilted.",
+      "html": "<span class=\"ds-annotation\"><b>Annotation de l'agent · 21 nov. 2026</b>L'air du salon reste sec avec le chauffage : arrose demain matin.</span>",
+      "css": ".ds-annotation{display:block;margin-top:6px;border-left:2px solid var(--filet);padding-left:8px;font-family:var(--font-commissioner),sans-serif;font-size:12.5px;font-style:italic;color:var(--graphite)}.ds-annotation b{display:block;margin-bottom:2px;font-family:var(--font-scp),monospace;font-style:normal;font-size:8.5px;font-weight:400;letter-spacing:.1em;text-transform:uppercase}"
+    },
+    {
+      "name": "Bouton primaire",
       "kind": "button",
-      "refersTo": "bouton-action",
-      "description": "Primary action; hover inverts to ink ground with jaune text (the flat world's lift).",
-      "html": "<button class=\"ds-bouton\">Déclarer</button>",
-      "css": ".ds-bouton{border:2px solid #1A1A1A;border-radius:0;background:#E9B44C;color:#1A1A1A;font-family:Rubik,sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:12px 16px;cursor:pointer}.ds-bouton:hover{background:#1A1A1A;color:#E9B44C}.ds-bouton:focus-visible{outline:2px solid #1A1A1A;outline-offset:2px}"
+      "refersTo": "bouton-primaire",
+      "description": "Vert botanique fill, papier text, 2px radius. Hover deepens; the change snaps (no transition).",
+      "html": "<button class=\"ds-bouton\">Valider la Déclaration</button>",
+      "css": ".ds-bouton{border:none;border-radius:2px;background:var(--vert);font-family:var(--font-commissioner),sans-serif;font-size:13px;font-weight:600;color:var(--papier);padding:12px 16px;cursor:pointer}.ds-bouton:hover{background:var(--vert-hover)}.ds-bouton:disabled{background:var(--filet);color:var(--graphite);cursor:default}.ds-bouton:focus-visible{outline:2px solid var(--vert);outline-offset:2px}"
     },
     {
-      "name": "Bouton carré ajouter",
+      "name": "Bouton blanc",
       "kind": "button",
-      "refersTo": "bouton-karre",
-      "description": "The '+' add-plant gesture: 48px jaune square, trait border.",
-      "html": "<button class=\"ds-karre\" aria-label=\"Ajouter une plante\">+</button>",
-      "css": ".ds-karre{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:2px solid #1A1A1A;border-radius:0;background:#E9B44C;color:#1A1A1A;font-family:Rubik,sans-serif;font-size:28px;font-weight:700;line-height:1;cursor:pointer}.ds-karre:active{background:#1A1A1A;color:#E9B44C}"
-    },
-    {
-      "name": "Onglet de nav",
-      "kind": "nav",
-      "refersTo": "onglet-actif",
-      "description": "Bottom 2-tab navigation (mobile): active tab fills jaune; hidden on the >=1024px planche.",
-      "html": "<nav class=\"ds-onglets\"><a class=\"ds-onglet ds-onglet--active\" aria-current=\"page\">Inventaire</a><a class=\"ds-onglet\">Boucle</a></nav>",
-      "css": ".ds-onglets{display:flex;border-top:2px solid #1A1A1A;font-family:Rubik,sans-serif}.ds-onglet{flex:1;height:56px;display:flex;align-items:center;justify-content:center;border:0;border-left:2px solid #1A1A1A;background:#F7F3E8;color:#1A1A1A;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;cursor:pointer}.ds-onglet:first-child{border-left:0}.ds-onglet--active{background:#E9B44C}"
+      "refersTo": "bouton-neutre",
+      "description": "Neutral variant: plaque fill on a filet-fort hairline. Hover inverts to full encre.",
+      "html": "<button class=\"ds-bouton-blanc\">Annuler</button>",
+      "css": ".ds-bouton-blanc{border:1px solid var(--filet-fort);border-radius:2px;background:var(--plaque);font-family:var(--font-commissioner),sans-serif;font-size:13px;font-weight:600;color:var(--encre);padding:12px 16px;cursor:pointer}.ds-bouton-blanc:hover{background:var(--encre);color:var(--papier);border-color:var(--encre)}.ds-bouton-blanc:focus-visible{outline:2px solid var(--vert);outline-offset:2px}"
     },
     {
       "name": "Puce filtre",
       "kind": "chip",
-      "refersTo": "bouton-action",
-      "description": "Filter chip: white at rest, jaune when active, rouge when the hors-zone filter is active.",
-      "html": "<div style=\"display:flex;gap:10px\"><button class=\"ds-puce\" aria-pressed=\"true\">Toutes (6)</button><button class=\"ds-puce ds-puce--horszone\" aria-pressed=\"false\">Hors zone (4)</button></div>",
-      "css": ".ds-puce{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:2px solid #1A1A1A;border-radius:0;background:#fff;color:#1A1A1A;font-family:Rubik,sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer}.ds-puce[aria-pressed=\"true\"]{background:#E9B44C}.ds-puce--horszone[aria-pressed=\"true\"]{background:#D64545;color:#fff}"
+      "refersTo": "puce-filtre",
+      "description": "Filter chip: pressed = full encre; the hors-zone chip pressed = ocre-vif with sur-ocre ink, both modes.",
+      "html": "<p><button class=\"ds-puce\" aria-pressed=\"true\">Toutes (6)</button>&nbsp;&nbsp;<button class=\"ds-puce ds-puce--horszone\" aria-pressed=\"false\">Hors zone (4)</button></p>",
+      "css": ".ds-puce{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--filet-fort);border-radius:2px;background:var(--plaque);font-family:var(--font-commissioner),sans-serif;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--encre);cursor:pointer}.ds-puce[aria-pressed=\"true\"]{background:var(--encre);color:var(--papier);border-color:var(--encre)}.ds-puce--horszone[aria-pressed=\"true\"]{background:var(--ocre-vif);border-color:var(--ocre-vif);color:var(--sur-ocre)}.ds-puce:focus-visible{outline:2px solid var(--vert);outline-offset:2px}"
     },
     {
-      "name": "Champ de formulaire",
+      "name": "Champ de Déclaration",
       "kind": "input",
       "refersTo": "champ",
-      "description": "2px-trait input with drawn chevron on selects; placeholders carry inheritance information at >=4.5:1.",
-      "html": "<div class=\"ds-champ\"><label class=\"ds-etiquette\" for=\"ds-ex\">Air sec min (% HR)</label><input id=\"ds-ex\" placeholder=\"hérité : 40\"/><p class=\"ds-aide\">Vide = héritage pièce.</p></div>",
-      "css": ".ds-champ{margin-top:12px;font-family:Rubik,sans-serif}.ds-etiquette{display:block;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;color:#1A1A1A}.ds-champ input{width:100%;border:2px solid #1A1A1A;border-radius:0;background:#fff;font:inherit;font-size:14px;padding:10px 12px;color:#1A1A1A}.ds-champ input::placeholder{color:#1A1A1A;opacity:.65}.ds-aide{font-size:11px;margin-top:3px;color:#1A1A1A;opacity:.65}"
+      "description": "Form field on plaque ground with an uppercase étiquette; focus is a 2px vert outline.",
+      "html": "<label class=\"ds-etiquette\" for=\"ds-note\">Note (option)</label><input id=\"ds-note\" class=\"ds-champ\" placeholder=\"Ce que les Sources ne voient pas\"/>",
+      "css": ".ds-etiquette{display:block;font-family:var(--font-commissioner),sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;color:var(--encre)}.ds-champ{width:100%;border:1px solid var(--filet-fort);border-radius:2px;background:var(--plaque);font-family:var(--font-commissioner),sans-serif;font-size:14px;padding:10px 12px;color:var(--encre)}.ds-champ::placeholder{color:var(--graphite);opacity:.9}.ds-champ:focus{outline:2px solid var(--vert);outline-offset:1px}"
     },
     {
-      "name": "Badge état secondaire",
+      "name": "Onglets",
+      "kind": "nav",
+      "refersTo": "onglet-active",
+      "description": "Bottom nav, two tabs over a filet-fort rule; current tab vert-filled. Hidden at ≥1024px (vis-à-vis).",
+      "html": "<nav class=\"ds-onglets\"><a class=\"ds-onglet\" aria-current=\"page\" href=\"#\">Inventaire</a><a class=\"ds-onglet\" href=\"#\">Boucle</a></nav>",
+      "css": ".ds-onglets{display:flex;border-top:1px solid var(--filet-fort);background:var(--papier)}.ds-onglet{flex:1;height:54px;display:flex;align-items:center;justify-content:center;font-family:var(--font-commissioner),sans-serif;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--encre);text-decoration:none}.ds-onglet+.ds-onglet{border-left:1px solid var(--filet)}.ds-onglet[aria-current=\"page\"]{background:var(--vert);color:var(--papier)}"
+    },
+    {
+      "name": "Badge d'état",
       "kind": "chip",
-      "refersTo": "case-plante",
-      "description": "Gel / canicule / retard badges: small trait-bordered chips with pale tinted grounds; never case grounds.",
-      "html": "<div style=\"display:flex;gap:8px\"><span class=\"ds-badge ds-badge--retard\">Retard arrosage · 3 j</span><span class=\"ds-badge ds-badge--gel\">Gel</span></div>",
-      "css": ".ds-badge{display:inline-flex;align-items:center;border:2px solid #1A1A1A;border-radius:0;padding:1px 7px;font-family:Rubik,sans-serif;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;background:#fff;color:#1A1A1A}.ds-badge--retard{background:#F5E7C6}.ds-badge--gel{background:#CDD8EA}.ds-badge--canicule{background:#F2D9BD}"
+      "refersTo": "badge-gel",
+      "description": "Tinted mono caps labels: gel and canicule as weather, rouge-fruit reserved for retard.",
+      "html": "<p><span class=\"ds-badge ds-badge--gel\">Gel</span>&nbsp;&nbsp;<span class=\"ds-badge ds-badge--canicule\">Canicule</span>&nbsp;&nbsp;<span class=\"ds-badge ds-badge--retard\">Retard arrosage · 4 j</span></p>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;border-radius:2px;padding:1px 7px;font-family:var(--font-scp),monospace;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;background:var(--ocre-fond);color:var(--ocre)}.ds-badge--gel{background:var(--gel-fond);color:var(--gel-texte)}.ds-badge--canicule{background:var(--canicule-fond);color:var(--canicule-texte)}.ds-badge--retard{background:var(--rouge-fond);color:var(--rouge)}"
+    },
+    {
+      "name": "Feuille d'attente",
+      "kind": "custom",
+      "refersTo": "plaque-plante",
+      "description": "Empty / loading / error state: a dashed quire leaf; role=alert switches it to the rouge-fruit vocabulary.",
+      "html": "<div class=\"ds-feuille-attente\">Le folio se tourne…</div><div class=\"ds-feuille-attente\" role=\"alert\">La Boucle ne répond pas. Réessayez.</div>",
+      "css": ".ds-feuille-attente{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--filet-fort);border-radius:2px;background:var(--plaque);padding:24px;text-align:center;font-family:var(--font-commissioner),sans-serif;font-size:13px;font-weight:500;color:var(--graphite);margin-bottom:8px}.ds-feuille-attente[role=\"alert\"]{border:1px solid var(--rouge);background:var(--rouge-fond);color:var(--rouge)}"
     }
   ],
   "narrative": {
-    "northStar": "La planche de BD",
-    "overview": "The system refuses two category defaults at once: the soft pastel plant app (rounded cards, drop shadows, greenwash) and the generic dashboard. Its materials are those of the ninth art: a warm paper ground, one uniform 2px black ink line for every border, rule and botanical miniature, frank flat color fields, BD capitals with wide tracking for titles and small caps for latin names. Speech is structural, not decorative: a rounded bubble is reserved for the agent's voice (the last Conseil), never for Arnaud's own words — his Déclaration notes are quoted plain. Depth does not exist as shadow; hierarchy comes from ink weight, flat color grounds and white gutters. One authored motion exists: a 160ms linear sideways slide when a new planche enters — a strip turn, explicitly not a fade.",
+    "northStar": "Le Folio Botanique",
+    "overview": "The app is a botanical folio kept at fixed scale. Each plant is a plate — a 44×44 miniature on a 1px sepia hairline, aligned on the same baseline across the inventory — and the whole UI reads as a set of quires: a mono head line, a counters line, quiet cream grounds, hairline rules under every section. The world refuses the generic plant-app look, the dashboard cliché, and any return of the discarded comic-strip world (« La Ligne claire »).\n\nThe folio carries two ink voices. The agent writes in graphite italic — margin annotations and the Latin species names. Arnaud writes in full encre: his Déclarations land as dated stamps — a 1.5px outlined box tilted −2°, inked by gesture type. State is not painted loudly: it lives in the recolored leaf of the miniature, a mono uppercase state word, and — only for hors zone and retard — a quiet tinted plate ground.\n\nLight and dark are one world: dark is « le folio sous lampe », every state color luminance-translated, with the dedicated --sur-ocre ink token keeping dark ink on ocre fills in both modes. Motion is a page turn, not a dissolve: steps(2) jumps only, reduced-motion gated. Zéro ombre, zéro pilule, zéro dégradé; the corner radius ceiling is 2px.",
     "keyCharacteristics": [
-      "The case: a 2px-trait panel whose flat ground carries the État, a hand-drawn botanical miniature recolored by that state, the name in BD capitals, the latin in small caps.",
-      "The phylactère: white bubble, 12px radius (the only allowed radius), square tail at 45° — reserved for the agent.",
-      "Yellow is the voice of action: primary buttons, the + square, the active tab. Red is out-of-zone, never decoration.",
-      "Everything sits on paper (#F7F3E8) inside white full-bleed gutters."
+      "Fixed-scale 44×44 botanical plates on 1px sepia hairlines; radius 2px; zero shadows, zero gradients",
+      "Two ink voices: graphite italic = the agent (annotations, species names); encre + dated stamp tilted −2° = Arnaud",
+      "State system: vert = ok, ocre = hors zone, rouge-fruit reserved for retard + destructive, gel/canicule as tinted labels",
+      "Commissioner 400–700 + Source Code Pro 400–600, self-hosted woff2 (offline KNAS); italics are synthesized (font-synthesis: style)",
+      "Step motion: steps(2) at 140–160ms (feuille-entre, feuillet-pose, tampon-tombe), never a fade, prefers-reduced-motion gated",
+      "Light + dark (« le folio sous lampe »), luminance-translated, --sur-ocre ink on ocre fills in both modes"
     ],
     "rules": [
-      { "name": "The Aplat-État Rule", "body": "A case's background color is its computed État (one of the four contract states); gel/canicule/retard are badges inside the case, never case grounds.", "section": "colors" },
-      { "name": "The One-Ink Rule", "body": "Every line on any surface is the same 2px #1A1A1A — thicker borders, hairline rules, icon strokes: one weight, one ink.", "section": "colors" },
-      { "name": "The Lettrage BD Rule", "body": "Titles are uppercase Rubik with wide tracking — never serifed, never a second face. Small text that carries information never drops below 4.5:1 contrast.", "section": "typography" },
-      { "name": "The Zéro-Ombre Rule", "body": "No box-shadow anywhere, ever; if something must lift, thicken the ink or change the aplat.", "section": "elevation" }
+      { "name": "The Two Inks Rule", "body": "Two inks, one plate. Graphite italic speaks for the agent — annotations and Latin names, and nothing else. Full encre speaks for Arnaud and for the interface itself. A screen that says something in a third voice is wrong.", "section": "colors" },
+      { "name": "The Fruit-Red Reserve Rule", "body": "Rouge-fruit is reserved: retards, destructive buttons, errors. Ocre carries hors-zone and attention. Vert carries ok and every affirmative action. Gel and canicule are tinted labels, never grounds.", "section": "colors" },
+      { "name": "The Latin Name Rule", "body": "Species names are always Commissioner italic, sentence case, graphite. The shipped cut has no italic file: the italic is synthesized (font-synthesis: style), and that is the system's intent — never substitute small caps or mono for it.", "section": "typography" },
+      { "name": "The Measured-Mono Rule", "body": "Everything that measures or is dated goes to Source Code Pro, uppercase, letterspaced, tabular: the head line, counters, state words, stamps, badges, source words. Living text stays Commissioner. The mono never carries paragraphs.", "section": "typography" },
+      { "name": "The Hairline Rule", "body": "No shadows, ever — no box-shadow, no glow, no gradient. Depth is 1px sépia hairlines, quiet tinted grounds, and the modal's veil. Nothing floats; everything is laid on the folio.", "section": "elevation" },
+      { "name": "The 2px Ceiling Rule", "body": "Every box corners at 2px, never more — no pills, no lozenges, no bubbles. The only circle in the system is the 8px status dot.", "section": "shapes" },
+      { "name": "The Tilted-Stamp Rule", "body": "The −2° incline and the 1.5px outline exist only on Arnaud's dated stamps. The agent's annotations stand straight behind their margin rule; a leaning annotation is a forged stamp.", "section": "shapes" },
+      { "name": "The Step Rule", "body": "Motion moves in steps, never fades: feuille-entre (140ms steps(2)), feuillet-pose (140ms steps(2)), tampon-tombe (160ms steps(2)) — all gated behind prefers-reduced-motion: no-preference. A folio page turns; nothing cross-dissolves.", "section": "components" }
     ],
     "dos": [
-      "Do ground every case with its État color from the pale family, and recolor miniature leaves with the same state (--feuille).",
-      "Do keep one ink: 2px #1A1A1A for all borders, rules and icon strokes.",
-      "Do put only the agent's words in a phylactère; quote Arnaud's own words plainly.",
-      "Do make the active state of anything an aplat (jaune for actions, rouge for hors zone), never a shadow or a glow.",
-      "Do navigate as a planche change — the 160ms linear slide, respecting prefers-reduced-motion."
+      "Do carry the État in the leaf: recolor the miniature's fill via --feuille (vert ok, ocre-vif air sec, #5a8fa6 air humide, #5a7aa6 froid, #b5762e chaud) and pair it with the mono caps state word.",
+      "Do frame every box with a 1px hairline (--filet) and reserve --filet-fort for interactive borders, links and the stamp.",
+      "Do build dark as « le folio sous lampe »: luminance-translate every state color, and keep ink on ocre fills set to --sur-ocre in both modes.",
+      "Do draw focus as a 2px vert outline and links as encre underlined in filet-fort, turning vert on hover — never the browser default.",
+      "Do write labels in glossary French (Inventaire, Déclaration, État, Conseil, Boucle) — the folio speaks CONTEXT.md."
     ],
     "donts": [
-      "Don't use gradients or drop shadows — the contract bans both; depth is ink and aplat.",
-      "Don't round a trait-bordered element (radius 0); 12px belongs to bubbles only.",
-      "Don't fade between screens; a planche turns, it does not cross-dissolve.",
-      "Don't put dev jargon in the UI (no polling, no LLM, no issue ids) — the glossary words are the interface language.",
-      "Don't add push affordances (notification bells, send-me buttons): the UI reflects and captures; Hermes alone pushes.",
-      "Don't start a section with a kicker/eyebrow label; the 2px-ruled uppercase heading carries its own weight."
+      "Don't drop a shadow or a gradient; depth is hairlines, tinted grounds and the modal veil only.",
+      "Don't round anything past 2px or into a pill; the 8px status dot is the system's only circle.",
+      "Don't fade anything in or tween a control; motion is steps(2) only (140–160ms), always under a prefers-reduced-motion guard.",
+      "Don't paint the resting plate: at rest it stays plaque cream. Only hors zone and retard take a quiet tinted ground — a saturated all-over state ground is the discarded v1 world (« La Ligne claire »), not this one.",
+      "Don't border a box with heavy ink (the discarded 2px black trait): the only ink line is the 1.5px botanical stroke inside the SVG miniatures.",
+      "Don't tilt an annotation or lean a hairline; the −2° belongs to Arnaud's stamps alone.",
+      "Don't load fonts from a CDN — Commissioner and Source Code Pro ship as self-hosted woff2 beside the code (the KNAS is offline)."
     ]
   }
 }

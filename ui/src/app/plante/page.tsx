@@ -1,7 +1,8 @@
-// E3 - Fiche plante : identité, État courant, actions rapides (E5),
-// exigences telles qu'écrites dans l'Inventaire (avec la marque
-// d'héritage espèce > pièce > défaut), historique fusionné
-// Déclarations + Conseils, antichronologique.
+// E3 - Fiche plante : identité enrichie (Q13), État courant, actions
+// rapides (E5), exigences de l'Inventaire avec la marque d'héritage
+// espèce > pièce > défaut, le rythme dérivé du calendrier, l'historique
+// fusionné — tampons datés pour les Déclarations d'Arnaud, annotations
+// graphite pour les Conseils de l'agent.
 
 "use client";
 
@@ -10,15 +11,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ModalDeclaration } from "@/components/ModalDeclaration";
 import { Miniature } from "@/components/Miniature";
-import { PlancheAttente } from "@/components/PlancheAttente";
+import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Onglets } from "@/components/Onglets";
 import { apiFetch } from "@/lib/api";
 import { estAuthentifie } from "@/lib/auth";
-import { dateCourte, nombreFr } from "@/lib/format";
-import { majuscule, motDeclaration } from "@/lib/mots";
-import type { Fiche } from "@/lib/types";
+import { dateAcquisitionFr, dateFrancaise, nombreFr } from "@/lib/format";
+import { majuscule, motDeclaration, motMatiere, classeTampon } from "@/lib/mots";
+import { useEcran } from "@/lib/hooks";
+import type { Fiche, Inventaire } from "@/lib/types";
 
-const PRIORITE_FOND = ["air_sec", "air_humide", "froid", "chaud"];
+const PRIORITE_ETAT = ["air_sec", "air_humide", "froid", "chaud"];
 
 const SOURCE_MOTS: Record<string, string> = {
   plante: "plante",
@@ -30,10 +32,12 @@ function FichePageInterne() {
   const router = useRouter();
   const parametres = useSearchParams();
   const id = parametres.get("id") ?? "";
+  const inventaire = useEcran<Inventaire>("/inventory");
   const [fiche, setFiche] = useState<Fiche | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
   const [typeDeclare, setTypeDeclare] = useState<string | null>(null);
+  const [typeConfirme, setTypeConfirme] = useState<string | null>(null);
   const [confirme, setConfirme] = useState<string | null>(null);
 
   function recharger() {
@@ -62,48 +66,55 @@ function FichePageInterne() {
   }, [id, router]);
 
   const plante = fiche?.plante ?? null;
-  const fond = plante === null ? "ok" : (PRIORITE_FOND.find((s) => plante.etats.ids.includes(s)) ?? "ok");
+  const etat = plante === null ? undefined : PRIORITE_ETAT.find((s) => plante.etats.ids.includes(s));
+  const retard = plante !== null && plante.retards.length > 0;
+  const fond = retard ? "retard" : etat !== undefined ? "hors" : "ok";
 
   return (
-    <main className="planche planche-entre">
-      <div className="cartouche">
+    <main className="folio feuille-entre">
+      <div className="entete">
         <Link href="/" className="retour" aria-label="Retour à l'Inventaire">
           ←
         </Link>
         <div>
           <h1>{plante?.nom ?? "…"}</h1>
-          <p className="sous-ligne">
+          <p className="compteur">
             {plante !== null && (
               <>
-                {plante.espece}
-                {plante.pot !== null && ` · pot ${plante.pot}`}
+                <span className="espece" style={{ margin: 0, fontSize: 12 }}>
+                  {plante.espece}
+                </span>
+                {plante.pot !== null &&
+                  ` · pot ${plante.pot}${plante.pot_matiere !== null ? ` (${motMatiere(plante.pot_matiere)})` : ""}`}
+                {plante.emplacement !== null && ` · ${plante.emplacement}`}
               </>
             )}
           </p>
         </div>
       </div>
 
-      <PlancheAttente chargement={chargement} erreur={erreur} />
+      <FeuilleAttente chargement={chargement} erreur={erreur} />
       {plante !== null && (
         <>
-          <div className={`case case--${fond} section`} style={{ marginTop: 12 }}>
+          <div className={`plaque plaque--${fond}${etat !== undefined ? ` plaque--${etat}` : ""} section`} style={{ marginTop: 14, gridTemplateColumns: "44px minmax(0, 1fr)" }}>
             <Miniature espece={plante.espece} />
             <span className="texte">
-              <p className="etat">
+              <p className="etat-ligne">
                 <span className="point" />
                 {plante.etats.labels.length === 0
                   ? "Ok"
                   : plante.etats.labels
                       .map((mot, i) => (i === 0 ? majuscule(mot) : mot))
                       .join(" · ")}
-                {plante.retards.map((retard) => (
-                  <span key={retard.type} className="badge badge--retard">
-                    Retard {retard.type} · {retard.jours} j
+                {plante.retards.map((r) => (
+                  <span key={r.type} className="badge badge--retard">
+                    Retard {r.type} · {r.jours} j
                   </span>
                 ))}
               </p>
               {plante.conseil !== null && (
-                <span className="phylactere" style={{ display: "block" }}>
+                <span className="annotation">
+                  <b>Annotation de l&apos;agent · {dateFrancaise(plante.conseil.horodatage)}</b>
                   {plante.conseil.texte}
                 </span>
               )}
@@ -131,7 +142,64 @@ function FichePageInterne() {
                 </button>
               ))}
             </div>
-            {confirme !== null && <p className="confirmation">{confirme}</p>}
+            {confirme !== null && typeConfirme !== null && (
+              <p className="confirmation">
+                <span className={`tampon tampon-tombe ${classeTampon(typeConfirme)}`}>
+                  {motDeclaration(typeConfirme)} · {dateFrancaise(new Date().toISOString())}
+                </span>
+                {confirme}
+              </p>
+            )}
+          </section>
+
+          <section className="section" aria-label="Identité de la plante">
+            <h2 className="titre-section">Identité</h2>
+            <dl>
+              <div className="ligne">
+                <dt>Pièce</dt>
+                <dd>
+                  {inventaire.donnees?.pieces.find((p) => p.entity_id === plante.piece)?.label ??
+                    plante.piece}
+                </dd>
+              </div>
+              {plante.emplacement !== null && (
+                <div className="ligne">
+                  <dt>Emplacement</dt>
+                  <dd>{plante.emplacement}</dd>
+                </div>
+              )}
+              {plante.pot !== null && (
+                <div className="ligne">
+                  <dt>Pot</dt>
+                  <dd>
+                    {plante.pot}
+                    {plante.pot_matiere !== null && ` · ${motMatiere(plante.pot_matiere)}`}
+                  </dd>
+                </div>
+              )}
+              {plante.date_acquisition !== null && (
+                <div className="ligne">
+                  <dt>Acquise le</dt>
+                  <dd>{dateAcquisitionFr(plante.date_acquisition)}</dd>
+                </div>
+              )}
+              {plante.substrat !== null && (
+                <div className="ligne">
+                  <dt>Substrat</dt>
+                  <dd>{plante.substrat}</dd>
+                </div>
+              )}
+              {plante.humidite_cible !== null && (
+                <div className="ligne">
+                  <dt>Humidité cible</dt>
+                  <dd>{nombreFr(plante.humidite_cible)} %</dd>
+                </div>
+              )}
+              <div className="ligne">
+                <dt>Rythme d&apos;arrosage</dt>
+                <dd>≈ 1× / {plante.arrosage_frequence_jours} j (saison)</dd>
+              </div>
+            </dl>
           </section>
 
           <section className="section" aria-label="Exigences de l'Inventaire">
@@ -178,13 +246,22 @@ function FichePageInterne() {
             </h2>
             <ul style={{ listStyle: "none" }}>
               {(fiche?.historique ?? []).map((entree, index) => (
-                <li className="descriptif" key={`${entree.date}-${index}`}>
-                  <strong>{dateCourte(entree.date)}</strong> —{" "}
-                  {entree.type === "declaration"
-                    ? `Déclaration : ${motDeclaration(entree.declaration_type ?? "")}${
-                        entree.note !== null ? ` (${entree.note})` : ""
-                      }`
-                    : `Conseil : ${entree.texte}`}
+                <li className="descriptif" key={`${entree.date}-${index}`} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                  {entree.type === "declaration" ? (
+                    <>
+                      <span className={`tampon ${classeTampon(entree.declaration_type ?? "")}`} style={{ marginTop: 2, flex: "none" }}>
+                        {motDeclaration(entree.declaration_type ?? "")} · {dateFrancaise(entree.date)}
+                      </span>
+                      <span style={{ paddingTop: 2 }}>
+                        {entree.note !== null && `« ${entree.note} »`}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="annotation" style={{ marginTop: 0 }}>
+                      <b>Conseil · {dateFrancaise(entree.date)}</b>
+                      {entree.texte}
+                    </span>
+                  )}
                 </li>
               ))}
               {(fiche?.historique.length ?? 0) === 0 && (
@@ -208,6 +285,7 @@ function FichePageInterne() {
           type={typeDeclare}
           onClose={() => setTypeDeclare(null)}
           onValide={() => {
+            setTypeConfirme(typeDeclare);
             setTypeDeclare(null);
             const libelles: Record<string, string> = {
               arrosage: "Arrosage",
@@ -230,7 +308,7 @@ function FichePageInterne() {
 export default function FichePage() {
   // useSearchParams needs a Suspense boundary under static export.
   return (
-    <Suspense fallback={<main className="planche"><PlancheAttente chargement /></main>}>
+    <Suspense fallback={<main className="folio"><FeuilleAttente chargement /></main>}>
       <FichePageInterne />
     </Suspense>
   );

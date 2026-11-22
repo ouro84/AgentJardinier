@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiDelete, apiPost, apiPut } from "@/lib/api";
 import { nombreFr } from "@/lib/format";
+import { MATIERES_POT_CHOICES } from "@/lib/mots";
 import type { Inventaire, Plante, PlantInput } from "@/lib/types";
 
 const SEUILS = [
@@ -59,6 +60,15 @@ export function FormulairePlante({
   const [saisonnalite, setSaisonnalite] = useState(plante?.saisonnalite ?? "");
   const [pot, setPot] = useState(plante?.pot ?? "");
   const [note, setNote] = useState(plante?.note ?? "");
+  const [emplacement, setEmplacement] = useState(plante?.emplacement ?? "");
+  const [potMatiere, setPotMatiere] = useState<string>(plante?.pot_matiere ?? "");
+  const [dateAcquisition, setDateAcquisition] = useState(plante?.date_acquisition ?? "");
+  const [substrat, setSubstrat] = useState(plante?.substrat ?? "");
+  const [humiditeCible, setHumiditeCible] = useState(
+    plante?.humidite_cible !== null && plante?.humidite_cible !== undefined
+      ? String(plante.humidite_cible)
+      : "",
+  );
   const [repris, setRepris] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -89,7 +99,11 @@ export function FormulairePlante({
     setLumiere(modele.lumiere);
     setArrosage(modele.arrosage);
     setSaisonnalite(modele.saisonnalite);
-    setRepris(`Réglages repris de « ${modele.nom} » (${modele.espece}) — à relire.`);
+    if (modele.humidite_cible !== null) setHumiditeCible(String(modele.humidite_cible));
+    setRepris(
+      `Réglages repris de « ${modele.nom} » (${modele.espece}) — à relire.` +
+        (modele.humidite_cible !== null ? " Cible d'humidité reprise aussi." : ""),
+    );
   }
 
   async function envoyer() {
@@ -111,6 +125,11 @@ export function FormulairePlante({
       saisonnalite: saisonnalite.trim(),
       ...(pot.trim() === "" ? {} : { pot: pot.trim() }),
       ...(note.trim() === "" ? {} : { note: note.trim() }),
+      ...(emplacement.trim() === "" ? {} : { emplacement: emplacement.trim() }),
+      ...(potMatiere === "" ? {} : { pot_matiere: potMatiere as PlantInput["pot_matiere"] }),
+      ...(dateAcquisition === "" ? {} : { date_acquisition: dateAcquisition }),
+      ...(substrat.trim() === "" ? {} : { substrat: substrat.trim() }),
+      ...(nombre(humiditeCible) === undefined ? {} : { humidite_cible: nombre(humiditeCible) }),
     };
     try {
       if (edition && courante !== null) {
@@ -198,6 +217,68 @@ export function FormulairePlante({
           Pot (option)
         </label>
         <input id="pot" value={pot} onChange={(e) => setPot(e.target.value)} placeholder="Ex. : 24 cm" />
+      </div>
+
+      <div className="champs-pair section" style={{ marginTop: 12 }}>
+        <div className="champ" style={{ marginTop: 0 }}>
+          <label className="etiquette" htmlFor="emplacement">
+            Emplacement (option)
+          </label>
+          <input
+            id="emplacement"
+            value={emplacement}
+            onChange={(e) => setEmplacement(e.target.value)}
+            placeholder="Ex. : près fenêtre est"
+          />
+        </div>
+        <div className="champ" style={{ marginTop: 0 }}>
+          <label className="etiquette" htmlFor="pot-matiere">
+            Matière du pot (option)
+          </label>
+          <select id="pot-matiere" value={potMatiere} onChange={(e) => setPotMatiere(e.target.value)}>
+            <option value="">Non renseignée</option>
+            {MATIERES_POT_CHOICES.map((m) => (
+              <option value={m.valeur} key={m.valeur}>
+                {m.libelle}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="champ" style={{ marginTop: 0 }}>
+          <label className="etiquette" htmlFor="date-acquisition">
+            Acquise le (option)
+          </label>
+          <input
+            id="date-acquisition"
+            type="date"
+            value={dateAcquisition}
+            onChange={(e) => setDateAcquisition(e.target.value)}
+          />
+        </div>
+        <div className="champ" style={{ marginTop: 0 }}>
+          <label className="etiquette" htmlFor="humidite-cible">
+            Humidité cible (option)
+          </label>
+          <input
+            id="humidite-cible"
+            value={humiditeCible}
+            onChange={(e) => setHumiditeCible(e.target.value)}
+            inputMode="decimal"
+            placeholder="Ex. : 65"
+          />
+          <p className="aide">Descriptive : la règle d&apos;État reste sur le seuil min.</p>
+        </div>
+      </div>
+      <div className="champ">
+        <label className="etiquette" htmlFor="substrat">
+          Substrat (option)
+        </label>
+        <input
+          id="substrat"
+          value={substrat}
+          onChange={(e) => setSubstrat(e.target.value)}
+          placeholder="Ex. : terreau cactus"
+        />
       </div>
 
       <div className="champs-pair section">

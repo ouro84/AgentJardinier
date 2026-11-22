@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { FormulairePlante } from "@/components/FormulairePlante";
-import { PlancheAttente } from "@/components/PlancheAttente";
+import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Onglets } from "@/components/Onglets";
 import { useEcran } from "@/lib/hooks";
 import type { Inventaire } from "@/lib/types";
@@ -14,15 +14,15 @@ export default function NouvellePage() {
   const { donnees, erreur, chargement } = useEcran<Inventaire>("/inventory");
 
   return (
-    <main className="planche planche-entre">
-      <div className="cartouche">
+    <main className="folio feuille-entre">
+      <div className="entete">
         <Link href="/" className="retour" aria-label="Retour à l'Inventaire">
           ←
         </Link>
         <h1>Nouvelle plante</h1>
       </div>
-      {erreur !== null && <PlancheAttente erreur={erreur} />}
-      {chargement && <PlancheAttente chargement />}
+      {erreur !== null && <FeuilleAttente erreur={erreur} />}
+      {chargement && <FeuilleAttente chargement />}
       {donnees !== null && <FormulairePlante inventaire={donnees} />}
       <Onglets />
     </main>

@@ -5,7 +5,7 @@
 
 import { BouclePanel } from "@/components/BouclePanel";
 import { Onglets } from "@/components/Onglets";
-import { PlancheAttente } from "@/components/PlancheAttente";
+import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { useEcran } from "@/lib/hooks";
 import type { Activite, Inventaire } from "@/lib/types";
 
@@ -16,14 +16,18 @@ export default function BouclePage() {
   const erreur = inventaire.erreur ?? activite.erreur;
 
   return (
-    <main className="planche planche-entre">
+    <main className="folio feuille-entre">
+      <p className="tete-mono">
+        <span>AgentJardinier · Folio</span>
+        <span>Observatoire</span>
+      </p>
       <BouclePanel
         inventaire={inventaire.donnees}
         activite={activite.donnees}
         chargementActivite={activite.chargement}
       />
-      {erreur !== null && <PlancheAttente erreur={erreur} />}
-      {inventaire.chargement && <PlancheAttente chargement />}
+      {erreur !== null && <FeuilleAttente erreur={erreur} />}
+      {inventaire.chargement && <FeuilleAttente chargement />}
       <Onglets />
     </main>
   );

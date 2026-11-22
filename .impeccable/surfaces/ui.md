@@ -5,86 +5,103 @@ primary_target: "ui"
 related_targets: []
 ---
 
-# Surface brief — AgentJardinier app M3 (ui/)
+---
+version: 1
+slug: "ui"
+primary_target: "ui"
+related_targets: []
+---
+
+# Surface brief — AgentJardinier app M3 (ui/) — refonte DA v2
 
 ## Scope & mode
 
-Toute l'UI M3 (E1-E7) : Next.js *static export* servi par FastAPI, mobile-first 390px
+Toute l'UI (E1-E7) : Next.js *static export* servi par FastAPI, mobile-first 390px
 derrière tailnet, auth PIN. Mode **Operate** — la tâche d'Arnaud : voir les États d'un
 coup d'œil, gérer l'Inventaire, déclarer en un geste devant la plante. Un seul monde
-visuel pour toutes les surfaces : La Ligne claire.
+visuel pour toutes les surfaces : **Le Folio Botanique** (remplace La Ligne claire,
+partie au musée au commit). Light **et** dark livrés.
 
 ## Audience & job
 
 Arnaud, unique utilisateur. Debout devant la plante, téléphone en main (déclaration
-express), ou au bureau (observatoire, édition). Il connaît son projet : les libellés
-parlent le glossaire (Boucle, Source, Déclaration, État, Conseil, Inventaire,
-Sollicitation, Mode dégradé), jamais de jargon de dev (E4/P2/F13/M4/ADR interdits dans
-l'UI). Contraintes actées : pas de photo de plante en M3 (placeholder neutre, photos
-M4) ; l'UI reflète et saisit, ne pousse jamais — Hermes seul canal d'initiative ;
-badges = les 4 États du contrat (air sec, air humide, froid, chaud) + gel/canicule +
-retards ; 5 types de Déclaration ; nav = 2 onglets (Inventaire, Boucle).
+express), ou au bureau (observatoire, édition). Les libellés parlent le glossaire
+(Boucle, Source, Déclaration, État d'une plante, Conseil, Inventaire, Sollicitation,
+Mode dégradé), jamais de jargon de dev. Contraintes actées : pas de photo de plante
+(placeholder neutre, photos M4) ; l'UI reflète et saisit, ne pousse jamais — Hermes
+seul canal d'initiative ; badges = les 4 États (air sec, air humide, froid, chaud) +
+gel/canicule + retards ; 5 types de Déclaration ; nav = 2 onglets (Inventaire,
+Boucle) à toutes les largeurs ; desktop ≥1024 = vis-à-vis Inventaire × Boucle.
+Champs Inventaire actés (amendement minimal additif) : emplacement, pot_matiere,
+date_acquisition, substrat, humidite_cible (héritée espèce > plante, ne calcule rien) ;
+fréquence d'arrosage affichée en dérivé du calendrier par groupe.
 
 ## Direction choisie
 
-**La Ligne claire** (BD franco-belge, Hergé) — carte « IMPECCABLE'S PICK » de la
-deuxième main, choisie par Arnaud sur la page de décision du 20/11/2026. Le monde :
-papier planche #F7F3E8, trait noir uniforme 2px (cases, filets, miniatures), aplats
-plats sans dégradé ni ombre (vert #4C9F70 = ok, rouge #D64545 = air sec, jaune
-#E9B44C = accents/action, ciel #BFE3F0 = fonds de case), gouttières blanches, Rubik
-(capitales BD + corps). Geste signature : **la case de planche** — chaque plante une
-case bordée noir dont l'aplat de fond EST l'État, la miniature botanique dessinée au
-trait recolorée par état, le dernier Conseil dans un phylactère. Écran de référence
-(choisi, fixe) : `.impeccable/mocks/decision/ligne-claire.html` (390×844).
+**Le Folio Botanique** (folio de planches botaniques à échelle fixe) — challenger
+« competitive » du re-roll 1 (registre bolder), verrouillé par Arnaud le 22/11/2026,
+avec une fusion épinglée par lui : **le tampon daté** du Carnet du Jardin (monde
+éliminé, élément traduit — le tampon d'accession est natif aux planches d'herbier).
+Le monde : crème chaud, filets sépia 1px, plaques à échelle fixe alignées sur une
+même baseline, noms d'espèces en italique, mesures et tampons en mono, deux écritures
+de voix (graphite = l'agent ; encre tamponnée = Arnaud). Sketch de référence :
+`.impeccable/mocks/decision/folio-botanique.html` (390×844, corrigé au build).
 
 ## Moment mémorable
 
-Le phylactère : le dernier Conseil du produit — poussé par l'agent via Hermes —
-s'affiche en bulle dans la case de la plante, comme la voix de l'agent dans la
-planche. L'UI reflète ce que l'agent a dit, elle ne parle pas d'elle-même.
+**Le tampon daté** : la Déclaration d'Arnaud tombe comme un cachet d'accession sur
+la planche — boîte contour datée légèrement inclinée, encre selon le type de geste ;
+l'agent répond à la **graphite** en marge (annotation italique du dernier Conseil,
+visible sans navigation sur E2/E3). Deux voix, une planche.
 
-## Décisions non résolues
+## Décisions non résolues (à caler au build / au finish)
 
-- Desktop ≥1024px : la planche passe en deux colonnes de cases + observatoire en
-  vis-à-vis (split panel style maquette Stitch, refonte en ligne claire) — à caler au
-  build.
-- Traitement du trait de miniature par espèce (une plante de connaissance de domaine
-  sans illustration = silhouette générique recolorée) — à caler au build.
-- E7 (journal de pertinence) : pas encore dessiné — à composer en ligne claire quand
-  l'écran sera construit (canal de notation toujours ouvert jusqu'à M5).
+- Desktop ≥1024 : composition exacte du vis-à-vis Inventaire × Boucle au folio.
+- Dark « le folio sous lampe » : traduction luminance des couleurs d'État (audit
+  contraste ≥ 4,5:1 au finish, les deux modes).
+- E7 : composition folio du registre des Sollicitations notées (notation un-tap +
+  refetch, table ratings inchangée).
+- Le tampon : inclinaison (−2°) réservée aux gestes d'Arnaud ; jamais sur les
+  annotations de l'agent.
 
 ## Direction contract
 
-THESIS: L'app est une planche de BD franco-belge — chaque plante une case au trait
-noir uniforme et aux aplats francs, l'État porté par la couleur de fond de la case,
-le Conseil vivant dans un phylactère ; elle refuse le look « app de plantes » aux
-cartes molles pastel et le look tableau de bord générique.
+THESIS: L'app est un folio botanique suivi à échelle fixe — chaque plante une planche
+alignée sur la même baseline, chaque geste d'Arnaud un tampon daté encré, la voix de
+l'agent une annotation graphite en marge ; elle refuse le look « app de plantes », le
+tableau de bord générique et tout retour de la Ligne claire (pas de trait noir épais,
+pas d'aplat de case, pas de phylactère).
 
-OWN-WORLD: Papier planche #F7F3E8 ; trait noir uniforme 2px (bordures de cases,
-filets, miniatures botaniques) ; aplats plats : vert #4C9F70 = ok, rouge #D64545 =
-air sec, jaune #E9B44C = accents et action primaire, ciel #BFE3F0 = fonds de case ;
-gouttières blanches ; Rubik pour capitales BD et corps ; zéro dégradé, zéro ombre
-portée, coins de case nets (rayon 0 sur les bordures de trait, arrondis réservés aux
-bulles).
+OWN-WORLD: Light = crème chaud #F7F3E9, planches #FBF8F1, filets sépia 1px #D8CBB4 ;
+dark = « le folio sous lampe », charbon sépia chaud #1E1B17, planches #26231D, filets
+#4A443A. États : vert botanique #3E6B4F (ok), ocre #C9A227 (hors zone), rouge-fruit
+#A63A2E (retard, destructive) ; gel/canicule en étiquettes teintées. Graphite #6B6862
+= annotations de l'agent ; encre #2B2B2B = entrées d'Arnaud. Commissioner (italique
+pour les espèces) + Source Code Pro (mesures, tampons, jetons). Rayon ≤ 2px, zéro
+ombre, zéro pilule ; miniatures SVG recolorées par État dans plaques 44×44 ; tampon =
+contour 1,5px daté, incliné −2°.
 
-STORY: Arnaud repère d'un coup d'œil les cases rouges (hors zone), entre dans une
-case comme dans une vignette (fiche plante), déclare en un geste ; l'observatoire se
-lit comme une planche d'exposition — Sources → États → activité ; il comprend que
-l'agent pilote (les phylactères) et que l'UI reflète et saisit sans jamais pousser.
+STORY: Arnaud feuillette le folio : les plaques alignées disent l'État au coup d'œil ;
+devant la plante il déclare et son geste tombe en tampon daté dans l'historique ;
+l'agent annotate à la graphite (dernier Conseil sans navigation) ; l'observatoire et
+le journal se lisent comme les autres cahiers du folio. L'UI reflète et saisit —
+elle ne pousse pas.
 
-FIRST VIEWPORT: 390×844 mobile-first, selon l'esquisse choisie
-`.impeccable/mocks/decision/ligne-claire.html` : cartouche titre « INVENTAIRE »
-(capitales, bordure noire 2px) + sous-ligne « 6 plantes · 4 hors zone · Salon
-38 % · 19,8 °C » + bouton « + » carré jaune bordé noir ; chips filtre « Toutes (6) »
-/ « Hors zone (4) » ; puis cases réglées une par plante (miniature trait noir
-recolorée par état, nom en capitales, latin en petites capitales, « Arrosé il y a N
-j ») ; phylactère du dernier Conseil sur la première case hors zone ; bottom nav 2
-onglets (Inventaire actif jaune, Boucle). Interaction signature : l'ouverture d'une
-case (fiche) = un changement de planche, pas un fade.
+FIRST VIEWPORT: 390×844 selon l'esquisse `.impeccable/mocks/decision/folio-botanique.html`
+corrigée : ligne de tête mono « AGENTJARDINIER · FOLIO / HIVER » ; titre Inventaire +
+compteur « 6 plantes · 4 hors zone · Salon 38 % · 19,8 °C » ; « + » vert plein ; chips
+filtres ; six plaques 44×44 alignées (miniature recolorée par État, nom, espèce
+italique, étiquette d'État mono caps, « arrosé il y a N j », relevé de saison dérivé
+du calendrier du groupe — jamais de stade de cycle de vie inventé) ; annotation
+graphite sous la première plante hors zone ; tampon compact sur la dernière
+Déclaration de chaque plante ; bottom nav 2 onglets. Interaction signature : la
+Déclaration confirmée tombe en tampon daté (step net, pas de fade).
 
-FORM: Chosen form = pick card « La Ligne claire » de la deuxième main de direction
-(paye servie key a700d5f8, réponse optionId "ligne-claire", buildPath code non
-flippé). SEED REFERENCE: seed:cfe23a178afad148
+FORM: Chosen form = challenger card « Le Folio Botanique » (catalogId
+editorial-sequence-montage-botanical-folio-season), re-roll 1 registre bolder, choix
+d'Arnaud sur le canal question structurée (page fermée sans réponse) ; fusion épinglée
+par Arnaud : le tampon daté du Carnet du Jardin (monde éliminé, élément traduit).
+SEED REFERENCE: seed:6a5684d3b1fe0371
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish
 review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.

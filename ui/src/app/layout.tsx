@@ -2,15 +2,30 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
-// Rubik, self-hosted (OFL licence shipped beside the files): capitales BD
-// et corps, the one face of La Ligne claire.
-const rubik = localFont({
+// Le Folio Botanique, self-hosted (OFL shipped beside the files):
+// Commissioner carries the text (weights 400-700, variable), Source Code Pro
+// carries the measurements, stamps and tokens. No CDN: KNAS is offline.
+const commissioner = localFont({
   src: [
-    { path: "../fonts/rubik-latin-400.woff2", weight: "400", style: "normal" },
-    { path: "../fonts/rubik-latin-600.woff2", weight: "600", style: "normal" },
-    { path: "../fonts/rubik-latin-700.woff2", weight: "700", style: "normal" },
+    {
+      path: "../fonts/commissioner-latin-400-700.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
   ],
-  variable: "--font-rubik",
+  variable: "--font-commissioner",
+  display: "swap",
+});
+
+const scp = localFont({
+  src: [
+    {
+      path: "../fonts/source-code-pro-latin-400-600.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+  ],
+  variable: "--font-scp",
   display: "swap",
 });
 
@@ -23,12 +38,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F7F3E8",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7F3E9" },
+    { media: "(prefers-color-scheme: dark)", color: "#1E1B17" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={rubik.variable}>
+    <html lang="fr" className={`${commissioner.variable} ${scp.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -38,11 +38,17 @@ export interface Plante {
   piece: string;
   pot: string | null;
   note: string | null;
+  emplacement: string | null;
+  pot_matiere: "terracotta" | "ceramique" | "plastique" | "reserve_eau" | null;
+  date_acquisition: string | null;
+  substrat: string | null;
+  humidite_cible: number | null;
   a_documenter: boolean;
   lumiere: string;
   groupe: string;
   arrosage: string;
   saisonnalite: string;
+  arrosage_frequence_jours: number;
   exigences: Exigences;
   resolved: { air_sec: number; air_humide: number; froid: number; chaud: number };
   etats: { ids: string[]; labels: string[] };
@@ -143,4 +149,9 @@ export interface PlantInput {
   saisonnalite: string;
   pot?: string;
   note?: string;
+  emplacement?: string;
+  pot_matiere?: "terracotta" | "ceramique" | "plastique" | "reserve_eau";
+  date_acquisition?: string;
+  substrat?: string;
+  humidite_cible?: number;
 }

@@ -1,6 +1,6 @@
 // E1 - Authentification (PIN) : le PIN est la valeur du bearer (un seul
-// secret, issue #18). Clavier au trait, 4 chiffres, vérification directe
-// contre un endpoint authentifié ; échec neutre, pas de compteur.
+// secret, issue #18). Clavier au trait du folio, 4 chiffres, vérification
+// directe contre un endpoint authentifié ; échec neutre, pas de compteur.
 
 "use client";
 
@@ -44,10 +44,14 @@ export default function ConnexionPage() {
   }
 
   return (
-    <main className="planche">
+    <main className="folio">
+      <p className="tete-mono">
+        <span>AgentJardinier · Folio</span>
+        <span>Accès</span>
+      </p>
       <div className="connexion">
         <h1>AgentJardinier</h1>
-        <p className="sous-ligne">Code PIN</p>
+        <p className="pied">Code PIN</p>
         <div className="pin-cellules" aria-hidden="true">
           {Array.from({ length: LONGUEUR_PIN }, (_, i) => (
             <span className="pin-cellule" key={i}>

@@ -32,12 +32,12 @@ export function ModalDeclaration({
   const libelle = TYPES.find((t) => t.valeur === type)?.libelle ?? type;
   const [quand, setQuand] = useState<"maintenant" | "hier">("maintenant");
   const [note, setNote] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [echec, setEchec] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
   async function valider() {
     setEnvoi(true);
-    setErreur(null);
+    setEchec(false);
     try {
       await apiPost("/declarations", {
         plante: planteId,
@@ -46,8 +46,10 @@ export function ModalDeclaration({
         note: note.trim() === "" ? undefined : note.trim(),
       });
       onValide();
-    } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    } catch {
+      // Le message brut de la plateforme ne rentre jamais dans le folio :
+      // le geste échoue en français, le bouton OK est la reprise.
+      setEchec(true);
       setEnvoi(false);
     }
   }
@@ -83,7 +85,11 @@ export function ModalDeclaration({
             placeholder="Ce que les Sources ne voient pas"
           />
         </div>
-        {erreur !== null && <p className="erreur">{erreur}</p>}
+        {echec && (
+          <p className="erreur" role="alert">
+            La Déclaration n&apos;a pas été enregistrée. Réessayez.
+          </p>
+        )}
         <div className="modal-footer">
           <button type="button" className="bouton bouton--blanc" onClick={onClose} disabled={envoi}>
             Annuler

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>E2 · Inventaire — Le Manuel à Feuillets</title>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:844px;margin:0;overflow:hidden;position:relative;background:#2E7D74;font-family:'Commissioner',sans-serif}
+
+/* — bande d'encoches, bord gauche, pure texture — */
+.notches{position:absolute;left:0;top:0;width:10px}
+.notches i{display:block;height:90px}
+.notches i:nth-child(1){background:#1E3A5F}
+.notches i:nth-child(2){background:#D96B2B}
+.notches i:nth-child(3){background:#E9B34C}
+
+/* — feuillets — */
+.leaf{position:relative;background:#F0EEE6;border-radius:3px;box-shadow:3px 4px 0 rgba(16,32,28,.35);margin:14px 16px 0 22px;padding:13px 12px}
+.leaf::before,.leaf::after{content:"";position:absolute;left:-4px;width:8px;height:8px;border-radius:50%;background:#2E7D74;border:1px solid rgba(0,0,0,.25)}
+.leaf::before{top:11px}
+.leaf::after{bottom:11px}
+
+/* — en-tête — */
+.hdtop{display:flex;justify-content:space-between;align-items:flex-start}
+.k{font-family:'Source Code Pro',monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#5A6572}
+h1{font-size:22px;font-weight:700;color:#1C2430;line-height:1.15;margin:3px 0 6px}
+.count{font-family:'Source Code Pro',monospace;font-size:11px;color:#5A6572;white-space:nowrap}
+.count b{color:#D96B2B;font-weight:600}
+.add{flex:none;width:40px;height:40px;background:#E9B34C;border:none;border-radius:2px;color:#1C2430;font:600 20px/1 'Commissioner',sans-serif;box-shadow:2px 3px 0 rgba(16,32,28,.35)}
+
+/* — filtres posés sur le plateau — */
+.filters{display:flex;gap:8px;margin:14px 16px 0 22px}
+.chip{border:1px solid rgba(240,238,230,.55);border-radius:2px;color:#F0EEE6;padding:6px 10px;font-size:12px;font-weight:500}
+.chip.on{background:#F0EEE6;border-color:#F0EEE6;color:#1C2430}
+
+/* — lignes plantes — */
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.name{font-size:15px;font-weight:600;color:#1C2430}
+.latin{font-family:'Source Code Pro',monospace;font-size:9.5px;color:#5A6572;margin-left:6px;white-space:nowrap}
+.state{flex:none;display:flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:50%}
+.lab{font-family:'Source Code Pro',monospace;font-size:9px;letter-spacing:.08em;color:#5A6572;white-space:nowrap}
+.ok .dot{border:2px solid #2E7D74}
+.sec .dot{background:#D96B2B}
+.ret .dot{background:#1C2430}
+.stat{font-family:'Source Code Pro',monospace;font-size:10px;color:#5A6572;margin-top:5px;white-space:nowrap}
+
+/* — feuillet acétate de l'agent, charnière en haut — */
+.acetate{margin:10px -12px -13px;background:rgba(240,238,230,.88);border-top:2px solid #1E3A5F;border-radius:0 0 3px 3px;padding:7px 9px 9px}
+.tag{font-family:'Source Code Pro',monospace;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#1E3A5F}
+.voice{font-size:12.5px;line-height:1.35;color:#1C2430;margin-top:3px}
+.la::after{bottom:auto;top:26px}
+
+/* — barre de navigation — */
+.nav{position:absolute;left:0;right:0;bottom:0;height:54px;display:flex;background:#F0EEE6;box-shadow:0 -3px 0 rgba(16,32,28,.35)}
+.nav div{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#1C2430}
+.nav .on{background:#1E3A5F;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="notches"><i></i><i></i><i></i></div>
+
+<header class="leaf">
+  <div class="hdtop">
+    <div>
+      <p class="k">AgentJardinier</p>
+      <h1>Inventaire</h1>
+    </div>
+    <button class="add" aria-label="Ajouter une plante">+</button>
+  </div>
+  <p class="count">6 plantes · <b>4 hors zone</b> · Salon 38 % · 19,8 °C</p>
+</header>
+
+<div class="filters">
+  <span class="chip on">Toutes (6)</span>
+  <span class="chip">Hors zone (4)</span>
+  <span class="chip">Salon (6)</span>
+</div>
+
+<main>
+  <section class="leaf la">
+    <div class="row">
+      <p><span class="name">plante Bastien</span><span class="latin">Phlebodium aureum</span></p>
+      <p class="state sec"><span class="dot"></span><span class="lab">AIR SEC</span></p>
+    </div>
+    <p class="stat">38 % &lt; 40 % · arrosé il y a 6 j</p>
+    <div class="acetate">
+      <p class="tag">Feuillet de l'agent · 18 nov</p>
+      <p class="voice">Rapprocher de la fenêtre est ; brumiser les frondes le matin.</p>
+    </div>
+  </section>
+
+  <section class="leaf">
+    <div class="row">
+      <p><span class="name">Croton</span><span class="latin">Codiaeum variegatum</span></p>
+      <p class="state ok"><span class="dot"></span><span class="lab">OK</span></p>
+    </div>
+    <p class="stat">19,8 °C · arrosé il y a 3 j</p>
+  </section>
+
+  <section class="leaf">
+    <div class="row">
+      <p><span class="name">Grand Pothos</span><span class="latin">Epipremnum aureum</span></p>
+      <p class="state sec"><span class="dot"></span><span class="lab">AIR SEC</span></p>
+    </div>
+    <p class="stat">38 % &lt; 40 % · arrosé il y a 8 j</p>
+  </section>
+
+  <section class="leaf">
+    <div class="row">
+      <p><span class="name">Petit Pothos</span><span class="latin">Epipremnum aureum</span></p>
+      <p class="state sec"><span class="dot"></span><span class="lab">AIR SEC</span></p>
+    </div>
+    <p class="stat">38 % &lt; 40 % · arrosé il y a 8 j</p>
+  </section>
+
+  <section class="leaf">
+    <div class="row">
+      <p><span class="name">Plante ZZ</span><span class="latin">Zamioculcas zamiifolia</span></p>
+      <p class="state ok"><span class="dot"></span><span class="lab">OK</span></p>
+    </div>
+    <p class="stat">22,4 °C · arrosé il y a 12 j</p>
+  </section>
+
+  <section class="leaf">
+    <div class="row">
+      <p><span class="name">Kalanchoé</span><span class="latin">Kalanchoe blossfeldiana</span></p>
+      <p class="state ret"><span class="dot"></span><span class="lab">RETARD 18 J</span></p>
+    </div>
+    <p class="stat">arrosé il y a 18 j</p>
+  </section>
+</main>
+
+<nav class="nav">
+  <div class="on">Inventaire</div>
+  <div>Boucle</div>
+</nav>
+
+</body>
+</html>

@@ -6,9 +6,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PlancheAttente } from "@/components/PlancheAttente";
+import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { apiFetch, apiPost } from "@/lib/api";
 import { estAuthentifie } from "@/lib/auth";
 import { dateCourte, nombreFr } from "@/lib/format";
@@ -63,14 +62,25 @@ export default function JournalPage() {
   }
 
   return (
-    <main className="planche planche-entre">
-      <div className="cartouche">
-        <Link href="/boucle" className="retour" aria-label="Retour à la Boucle">
-          ←
-        </Link>
+    <main className="folio feuille-entre">
+      <p className="tete-mono">
+        <span>AgentJardinier · Folio</span>
+        <span>Pertinence</span>
+      </p>
+      <div className="entete">
+        <div className="entete" style={{ marginLeft: -8, marginTop: -8, gap: 12 }}>
+          <a
+            href="/boucle"
+            className="retour"
+            aria-label="Retour à la Boucle"
+            style={{ borderColor: "var(--filet)" }}
+          >
+            ←
+          </a>
+        </div>
         <div>
           <h1>Journal</h1>
-          <p className="sous-ligne">
+          <p className="compteur">
             {journal === null
               ? "…"
               : journal.stats.part_pertinents !== null
@@ -80,18 +90,22 @@ export default function JournalPage() {
         </div>
       </div>
 
-      <PlancheAttente chargement={chargement} erreur={erreur} />
+      <FeuilleAttente chargement={chargement} erreur={erreur} />
       {journal !== null && (
-        <div className="liste">
+        <div className="liste" style={{ marginTop: 12 }}>
           {journal.sollicitations.map((s) => (
-            <article className="case case--ok" key={s.id} style={{ cursor: "default" }}>
+            <article
+              className="plaque"
+              key={s.id}
+              style={{ cursor: "default", gridTemplateColumns: "minmax(0, 1fr)" }}
+            >
               <span className="texte">
-                <p className="etat">
-                  <span className="point" style={{ background: "var(--jaune)" }} />
+                <p className="etat-ligne">
+                  <span className="point" style={{ background: "var(--ocre-vif)" }} />
                   {TYPES_MOTS[s.type] ?? s.type}
                   {s.plante !== null && ` · ${s.plante}`} · {dateCourte(s.envoyee_le)}
                 </p>
-                <span className="phylactere" style={{ display: "block" }}>
+                <span className="annotation" style={{ display: "block" }}>
                   {s.texte}
                 </span>
                 <span className="notation">
@@ -123,7 +137,7 @@ export default function JournalPage() {
             </article>
           ))}
           {journal.sollicitations.length === 0 && (
-            <PlancheAttente vide="Aucune Sollicitation poussée pour l'instant." />
+            <FeuilleAttente vide="Aucune Sollicitation poussée pour l'instant." />
           )}
         </div>
       )}

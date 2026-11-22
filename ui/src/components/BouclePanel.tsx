@@ -1,12 +1,13 @@
 // E6 - Observatoire « Boucle » : Sources vives (la Boucle tourne), États
 // par plante, activité récente. Lecture seule stricte : l'UI reflète,
 // Hermes pousse. Utilisé en panneau vis-à-vis (desktop) et en page
-// pleine (mobile).
+// pleine (mobile). Les Conseils se lisent en annotation graphite ; les
+// notes d'Arnaud restent entre guillemets, à l'encre.
 
 "use client";
 
 import Link from "next/link";
-import { PlancheAttente } from "./PlancheAttente";
+import { FeuilleAttente } from "./FeuilleAttente";
 import { ageCourt, dateCourte } from "@/lib/format";
 import { motDeclaration, motSollicitation } from "@/lib/mots";
 import type { Activite, Inventaire } from "@/lib/types";
@@ -32,10 +33,10 @@ export function BouclePanel({
 
   return (
     <div>
-      <header className="cartouche">
+      <header className="entete">
         <div>
           <h1>Boucle</h1>
-          <p className="sous-ligne">
+          <p className="compteur">
             {dernierPolling !== null
               ? `${dernierPolling} · la Boucle tourne`
               : "La Boucle attend sa première lecture"}
@@ -43,7 +44,7 @@ export function BouclePanel({
         </div>
       </header>
 
-      <PlancheAttente chargement={inventaire === null || chargementActivite} />
+      <FeuilleAttente chargement={inventaire === null || chargementActivite} />
       {inventaire !== null && activite !== null && (
         <>
           <section className="section" aria-label="Sources">
@@ -52,13 +53,21 @@ export function BouclePanel({
               {activite.sources.map((source) => (
                 <div className="ligne" key={source.entity_id}>
                   <dt>
-                    <span className="point" style={{ background: source.ok ? "var(--vert)" : "var(--rouge)" }} />{" "}
+                    <span
+                      className="point"
+                      style={{
+                        display: "inline-block",
+                        background: source.ok ? "var(--vert)" : "var(--rouge)",
+                      }}
+                    />{" "}
                     {source.label}
                   </dt>
                   <dd>
-                    {source.last_snapshot !== null
-                      ? `${pointSource(source.ok)} · ${ageCourt(source.last_snapshot, maintenant)}`
-                      : "aucune mesure"}
+                    <span className="mono" style={{ fontSize: 12 }}>
+                      {source.last_snapshot !== null
+                        ? `${pointSource(source.ok)} · ${ageCourt(source.last_snapshot, maintenant)}`
+                        : "aucune mesure"}
+                    </span>
                   </dd>
                 </div>
               ))}
@@ -101,18 +110,23 @@ export function BouclePanel({
                 <li className="descriptif" key={`${entree.type}-${entree.date}-${index}`}>
                   <span
                     className="point"
-                    style={{ background: couleurEntree(entree.type), display: "inline-block" }}
+                    style={{
+                      background: couleurEntree(entree.type),
+                      display: "inline-block",
+                    }}
                   />{" "}
                   <strong>{dateCourte(entree.date)}</strong> — {motEntree(entree)}
                   {entree.plante !== null && ` · ${entree.plante}`}
                   {entree.texte !== null &&
-                    /* Le phylactère est la voix de l'agent : les textes des
-                       Sollicitations et des Conseils y vivent, jamais les
-                       notes d'Arnaud (ses Déclarations). */
+                    /* L'annotation graphite est la voix de l'agent : les
+                       textes des Sollicitations et des Conseils y vivent,
+                       jamais les notes d'Arnaud (ses Déclarations). */
                     (entree.type === "declaration" ? (
-                      <span style={{ display: "block", opacity: 0.75 }}>« {entree.texte} »</span>
+                      <span style={{ display: "block", color: "var(--encre)" }}>
+                        « {entree.texte} »
+                      </span>
                     ) : (
-                      <span className="phylactere">{entree.texte}</span>
+                      <span className="annotation">{entree.texte}</span>
                     ))}
                 </li>
               ))}
@@ -135,8 +149,8 @@ export function BouclePanel({
 
 function couleurEntree(type: string): string {
   if (type === "declaration") return "var(--vert)";
-  if (type === "conseil") return "var(--ciel)";
-  return "var(--jaune)";
+  if (type === "conseil") return "var(--graphite)";
+  return "var(--ocre-vif)";
 }
 
 function motEntree(entree: { type: string; label: string }): string {

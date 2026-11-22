@@ -46,3 +46,29 @@ export function hierSoir(now: Date = new Date()): string {
   d.setHours(20, 0, 0, 0);
   return d.toISOString();
 }
+
+// Tampon : la date courte française d'une Déclaration (16/11).
+export function dateFrancaise(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+  }).format(d);
+}
+
+// Une date d'acquisition (YYYY-MM-DD) dite en français, sans décalage.
+export function dateAcquisitionFr(iso: string): string {
+  const morceaux = iso.split("-");
+  if (morceaux.length !== 3) return iso;
+  return `${morceaux[2]}/${morceaux[1]}/${morceaux[0]}`;
+}
+
+// La saison courante (relevé de saison du folio, dérivée du mois).
+export function saisonCourte(now: Date = new Date()): string {
+  const mois = now.getMonth() + 1;
+  if (mois <= 2 || mois === 12) return "hiver";
+  if (mois <= 5) return "printemps";
+  if (mois <= 8) return "été";
+  return "automne";
+}

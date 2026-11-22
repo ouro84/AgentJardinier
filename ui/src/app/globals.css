@@ -1,27 +1,60 @@
-/* La Ligne claire (contract: .impeccable/surfaces/ui.md).
-   Papier planche, trait noir uniforme 2px, aplats francs, zéro dégradé,
-   zéro ombre portée. Coins nets (rayon 0 sur les bordures de trait),
-   arrondis réservés aux bulles (phylactères). */
+/* Le Folio Botanique (contract: .impeccable/surfaces/ui.md, refonte DA v2).
+   Crème chaud, filets sépia 1px, plaques à échelle fixe alignées, deux
+   écritures de voix (graphite = l'agent, encre tamponnée = Arnaud), rayon
+   ≤ 2px, zéro ombre, zéro pilule. Dark = « le folio sous lampe ». */
 
 :root {
-  --papier: #f7f3e8;
-  --trait: #1a1a1a;
-  --blanc: #ffffff;
-  --vert: #4c9f70;
-  --rouge: #d64545;
-  --jaune: #e9b44c;
-  --ciel: #bfe3f0;
-  /* Aplats de fond de case : l'aplat EST l'État (4 États du contrat). */
-  --fond-ok: #dcebe0;
-  --fond-air-sec: #f3d9d6;
-  --fond-air-humide: #d9e7ee;
-  --fond-froid: #dde6f0;
-  --fond-chaud: #f6e4cb;
-  /* Badges secondaires : gel / canicule / retard (jamais fond de case). */
-  --fond-gel: #cdd8ea;
-  --fond-canicule: #f2d9bd;
-  --fond-retard: #f5e7c6;
-  --trait-2: 2px solid var(--trait);
+  color-scheme: light dark;
+  --papier: #f7f3e9;
+  --plaque: #fbf8f1;
+  --plaque-hors: #f5eddc;
+  --plaque-retard: #f6e9e3;
+  --encre: #2b2b2b;
+  --graphite: #6b6862;
+  --filet: #d8cbb4;
+  --filet-fort: #a69678;
+  --vert: #3e6b4f;
+  --vert-hover: #2f5440;
+  --vert-fond: #e8efe6;
+  --ocre: #8a6510;
+  --ocre-vif: #c9a227;
+  --ocre-fond: #f3e7c9;
+  --sur-ocre: #2b2b2b;
+  --rouge: #a63a2e;
+  --rouge-hover: #8c2f25;
+  --rouge-fond: #f6e8e4;
+  --gel-fond: #dde4ee;
+  --gel-texte: #41506b;
+  --canicule-fond: #f6e3ce;
+  --canicule-texte: #8a5a18;
+  --feuille: var(--vert);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papier: #1e1b17;
+    --plaque: #26231d;
+    --plaque-hors: #2b2619;
+    --plaque-retard: #2d211d;
+    --encre: #ede6d8;
+    --graphite: #a39b8c;
+    --filet: #4a443a;
+    --filet-fort: #6b6252;
+    --vert: #7fb08f;
+    --vert-hover: #8fc19f;
+    --vert-fond: #22301f;
+    --ocre: #d9b45c;
+    --ocre-vif: #d9b45c;
+    --ocre-fond: #2e2818;
+    --sur-ocre: #1e1b17;
+    --rouge: #d97b6c;
+    --rouge-hover: #e48b7c;
+    --rouge-fond: #2e1f1b;
+    --gel-fond: #242a38;
+    --gel-texte: #a8b6d9;
+    --canicule-fond: #332717;
+    --canicule-texte: #d9a96a;
+  }
 }
 
 * {
@@ -37,383 +70,458 @@ body {
 
 body {
   background: var(--papier);
-  color: var(--trait);
-  font-family: var(--font-rubik), sans-serif;
+  color: var(--encre);
+  font-family: var(--font-commissioner), sans-serif;
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
+  font-synthesis: style;
   -webkit-font-smoothing: antialiased;
 }
 
-/* --- Surfaces navigateur thémées (le trait partout) ---------------------- */
+/* --- Surfaces navigateur thémées (le folio partout) ---------------------- */
 
 ::selection {
-  background: var(--jaune);
-  color: var(--trait);
+  background: var(--ocre-fond);
+  color: var(--encre);
 }
 
 :focus-visible {
-  outline: 2px solid var(--trait);
+  outline: 2px solid var(--vert);
   outline-offset: 2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--trait) var(--blanc);
+  scrollbar-color: var(--filet-fort) transparent;
+}
+
+.mono {
+  font-family: var(--font-scp), monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- Liens thémés (jamais le bleu navigateur) ---------------------------- */
 
 a {
-  color: var(--trait);
+  color: var(--encre);
 }
 
-.ligne a {
+.folio a:not(.bouton):not(.onglet):not(.retour) {
   text-decoration: underline;
-  text-decoration-color: var(--jaune);
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--filet-fort);
   text-underline-offset: 3px;
 }
 
-.ligne a:hover {
-  background: var(--jaune);
-  text-decoration: none;
+.folio a:not(.bouton):not(.onglet):not(.retour):hover {
+  text-decoration-color: var(--vert);
 }
 
-/* --- La planche (page) : un changement de planche, pas un fade ---------- */
+/* --- Le folio (page) : un feuillet se pose en step, jamais en fade ------- */
 
-.planche {
+.folio {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 12px;
+  padding: 14px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .planche-entre {
-    animation: planche-entre 160ms linear both;
+  .feuille-entre {
+    animation: feuille-entre 140ms steps(2, end) both;
   }
 }
 
-@keyframes planche-entre {
+@keyframes feuille-entre {
   from {
-    transform: translateX(48px);
+    transform: translateX(12px);
   }
   to {
-    transform: translateX(0);
+    transform: none;
   }
 }
 
-/* --- Cartouche + sous-ligne ---------------------------------------------- */
+/* --- Ligne de tête mono + titre ------------------------------------------- */
 
-.cartouche {
+.tete-mono {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-scp), monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--graphite);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--filet);
+}
+
+.entete {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  margin-top: 10px;
 }
 
-.cartouche h1 {
-  border: var(--trait-2);
-  background: var(--blanc);
-  padding: 5px 12px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-}
-
-.sous-ligne {
-  margin-top: 5px;
-  font-size: 11px;
+.entete h1 {
+  font-size: 22px;
   font-weight: 600;
-  letter-spacing: 0.4px;
+  line-height: 1.2;
 }
 
-/* --- Boutons : carrés bordés, aplats francs ------------------------------ */
+.compteur {
+  margin-top: 3px;
+  font-family: var(--font-scp), monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--graphite);
+}
 
-.bouton-karre {
+/* --- Boutons : aplats verts et encre, rayon 2px --------------------------- */
+
+.bouton-plus {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   flex: none;
-  border: var(--trait-2);
-  background: var(--jaune);
+  border: none;
+  border-radius: 2px;
+  background: var(--vert);
   font: inherit;
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1;
-  color: var(--trait);
+  color: var(--papier);
   text-decoration: none;
   cursor: pointer;
 }
 
-.bouton-karre:active {
-  background: var(--trait);
-  color: var(--jaune);
+.bouton-plus:active {
+  background: var(--vert-hover);
 }
 
 .bouton {
-  border: var(--trait-2);
-  background: var(--jaune);
+  border: none;
+  border-radius: 2px;
+  background: var(--vert);
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--trait);
+  font-weight: 600;
+  color: var(--papier);
   text-decoration: none;
   padding: 12px 16px;
   cursor: pointer;
 }
 
 .bouton:disabled {
-  background: var(--papier);
-  color: var(--trait);
-  opacity: 0.55;
+  background: var(--filet);
+  color: var(--graphite);
   cursor: default;
 }
 
 .bouton:enabled:hover {
-  background: var(--trait);
-  color: var(--jaune);
+  background: var(--vert-hover);
 }
 
 .bouton--blanc {
-  background: var(--blanc);
+  background: var(--plaque);
+  color: var(--encre);
+  border: 1px solid var(--filet-fort);
 }
 
 .bouton--blanc:enabled:hover {
-  background: var(--trait);
-  color: var(--blanc);
+  background: var(--encre);
+  color: var(--papier);
+  border-color: var(--encre);
 }
 
 .bouton--rouge {
   background: var(--rouge);
-  color: var(--blanc);
 }
 
 .bouton--rouge:enabled:hover {
-  background: var(--trait);
-  color: var(--rouge);
+  background: var(--rouge-hover);
 }
 
-/* --- Filtres (chips) ------------------------------------------------------ */
+/* --- Filtres (chips) : filets fins, encre quand actif --------------------- */
 
 .filtres {
   display: flex;
-  gap: 10px;
-  margin: 12px 0 10px;
+  gap: 8px;
+  margin: 14px 0 12px;
+  flex-wrap: wrap;
 }
 
 .puce {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
-  padding: 0 16px;
-  border: var(--trait-2);
-  background: var(--blanc);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--filet-fort);
+  border-radius: 2px;
+  background: var(--plaque);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
 .puce[aria-pressed="true"] {
-  background: var(--jaune);
+  background: var(--encre);
+  color: var(--papier);
+  border-color: var(--encre);
 }
 
+/* Le filtre hors zone s'active à l'ocre (OWN-WORLD : ocre = hors zone) ;
+   l'encre du mot reste sombre sur l'ocre, les deux modes. */
 .puce--horszone[aria-pressed="true"] {
-  background: var(--rouge);
-  color: var(--blanc);
+  background: var(--ocre-vif);
+  border-color: var(--ocre-vif);
+  color: var(--sur-ocre);
 }
 
-/* --- La liste : gouttière blanche ---------------------------------------- */
+/* --- La liste : les plaques alignées --------------------------------------- */
 
 .liste {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   overflow-y: auto;
-  margin: 0 -12px;
-  padding: 10px 12px;
-  background: var(--blanc);
+  margin: 0 -14px;
+  padding: 4px 14px 8px;
 }
 
-/* --- La case de planche --------------------------------------------------- */
+/* --- La plaque : échelle fixe, état à la marge ----------------------------- */
 
-.case {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
-  border: var(--trait-2);
-  background: var(--fond-ok);
-  cursor: pointer;
+.plaque {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px solid var(--filet);
+  border-radius: 2px;
+  background: var(--plaque);
   font: inherit;
   color: inherit;
   text-align: left;
   width: 100%;
 }
 
-.case:enabled:hover {
-  border-color: var(--trait);
-  box-shadow: inset 0 0 0 1px var(--trait);
+.plaque:hover {
+  border-color: var(--filet-fort);
 }
 
-.case--ok {
-  background: var(--fond-ok);
+/* Lien étiré : toute la plaque est la cible, le titre reste un titre
+   (le contenu d'un bouton ne porte pas de titres). */
+.plaque-lien {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
 }
 
-.case--air_sec {
-  background: var(--fond-air-sec);
+.plaque-lien:focus-visible {
+  outline: 2px solid var(--vert);
+  outline-offset: 2px;
 }
 
-.case--air_humide {
-  background: var(--fond-air-humide);
+.plaque--hors {
+  background: var(--plaque-hors);
+  border-color: var(--ocre);
 }
 
-.case--froid {
-  background: var(--fond-froid);
-}
-
-.case--chaud {
-  background: var(--fond-chaud);
+.plaque--retard {
+  background: var(--plaque-retard);
+  border-color: var(--rouge);
 }
 
 /* Couleur de feuille (miniature + point) : l'État porte la teinte. */
-.case {
+.plaque {
   --feuille: var(--vert);
 }
 
-.case--air_sec {
-  --feuille: var(--rouge);
+.plaque--air_sec {
+  --feuille: var(--ocre-vif);
 }
 
-.case--air_humide {
-  --feuille: #3d7ea6;
+.plaque--air_humide {
+  --feuille: #5a8fa6;
 }
 
-.case--froid {
-  --feuille: #3d6ea6;
+.plaque--froid {
+  --feuille: #5a7aa6;
 }
 
-.case--chaud {
-  --feuille: #c07a2e;
+.plaque--chaud {
+  --feuille: #b5762e;
+}
+
+.plaque--air_sec {
+  color: var(--encre);
 }
 
 .mini {
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   flex: none;
 }
 
 .texte {
   min-width: 0;
-  flex: 1;
 }
 
-.case h2 {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+.plaque h2 {
+  font-size: 15.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.latin {
+.espece {
   margin-top: 1px;
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  opacity: 0.72;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--graphite);
 }
 
-.etat {
-  margin-top: 5px;
+.etat-ligne {
+  margin-top: 4px;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  font-family: var(--font-scp), monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   flex-wrap: wrap;
 }
 
 .point {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   flex: none;
+  border-radius: 50%;
   background: var(--feuille, var(--vert));
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  border: var(--trait-2);
-  padding: 1px 7px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+.saison {
+  font-family: var(--font-scp), monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  background: var(--blanc);
+  color: var(--graphite);
 }
 
-.badge--retard {
-  background: var(--fond-retard);
+.colonne-etat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 
-.badge--gel {
-  background: var(--fond-gel);
+.mot-etat {
+  font-family: var(--font-scp), monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vert);
 }
 
-.badge--canicule {
-  background: var(--fond-canicule);
+.mot-etat--hors {
+  color: var(--ocre);
 }
 
-/* --- Le phylactère : la voix de l'agent ---------------------------------- */
+.mot-etat--retard {
+  color: var(--rouge);
+}
 
-.phylactere {
-  position: relative;
+/* --- Le tampon : le geste d'Arnaud, daté, incliné -------------------------- */
+
+.tampon {
+  display: inline-block;
+  transform: rotate(-2deg);
+  border: 1.5px solid var(--filet-fort);
+  border-radius: 2px;
+  padding: 2px 7px;
+  font-family: var(--font-scp), monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--encre);
+  background: transparent;
+}
+
+.tampon--vert {
+  border-color: var(--vert);
+  color: var(--vert);
+}
+
+.tampon--rouge {
+  border-color: var(--rouge);
+  color: var(--rouge);
+}
+
+.tampon--ocre {
+  border-color: var(--ocre);
+  color: var(--ocre);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tampon-tombe {
+    animation: tampon-tombe 160ms steps(2, end) both;
+  }
+}
+
+@keyframes tampon-tombe {
+  from {
+    transform: scale(1.18) rotate(-2deg);
+  }
+  to {
+    transform: rotate(-2deg);
+  }
+}
+
+/* --- L'annotation : la voix de l'agent, à la graphite ---------------------- */
+
+.annotation {
   display: block;
-  margin-top: 8px;
-  max-width: 100%;
-  border: var(--trait-2);
-  border-radius: 12px;
-  background: var(--blanc);
-  padding: 6px 10px;
-  font-size: 12px;
+  margin-top: 6px;
+  border-left: 2px solid var(--filet);
+  padding-left: 8px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--graphite);
+}
+
+.annotation b {
+  font-family: var(--font-scp), monospace;
+  font-style: normal;
+  font-size: 8.5px;
   font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 2px;
 }
 
-.phylactere::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  bottom: -9px;
-  width: 14px;
-  height: 14px;
-  background: var(--blanc);
-  border-right: var(--trait-2);
-  border-bottom: var(--trait-2);
-  transform: rotate(45deg);
-}
-
-/* --- Sections de planche : filets + capitales ---------------------------- */
+/* --- Sections : filets + titres --------------------------------------------- */
 
 .section {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .titre-section {
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 2px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   padding-bottom: 4px;
-  border-bottom: var(--trait-2);
+  border-bottom: 1px solid var(--filet);
 }
 
 .ligne {
@@ -421,8 +529,8 @@ a {
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--trait);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--filet);
 }
 
 .ligne:last-child {
@@ -431,23 +539,25 @@ a {
 
 .ligne dt {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ligne dd {
   font-size: 13px;
   text-align: right;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .source-mot {
-  font-size: 10px;
-  letter-spacing: 1px;
+  font-family: var(--font-scp), monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.72;
+  color: var(--graphite);
 }
 
-/* --- Descriptifs (fiche) : texte au trait -------------------------------- */
+/* --- Descriptifs (fiche) ---------------------------------------------------- */
 
 .descriptif {
   margin-top: 8px;
@@ -455,43 +565,74 @@ a {
 }
 
 .descriptif b {
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
-/* --- Actions rapides (5 Déclarations) ------------------------------------ */
+/* --- Badges gel / canicule --------------------------------------------------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 2px;
+  padding: 1px 7px;
+  font-family: var(--font-scp), monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--ocre-fond);
+  color: var(--ocre);
+}
+
+.badge--gel {
+  background: var(--gel-fond);
+  color: var(--gel-texte);
+}
+
+.badge--canicule {
+  background: var(--canicule-fond);
+  color: var(--canicule-texte);
+}
+
+/* Le retard porte le rouge-fruit (OWN-WORLD : rouge = retard). */
+.badge--retard {
+  background: var(--rouge-fond);
+  color: var(--rouge);
+}
+
+/* --- Actions rapides (5 Déclarations) --------------------------------------- */
 
 .actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 8px;
   margin-top: 12px;
 }
 
 .action {
-  border: var(--trait-2);
-  background: var(--blanc);
+  border: 1px solid var(--filet-fort);
+  border-radius: 2px;
+  background: var(--plaque);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
   padding: 14px 6px;
   cursor: pointer;
 }
 
 .action:enabled:hover {
-  background: var(--jaune);
+  background: var(--vert-fond);
+  border-color: var(--vert);
 }
 
-/* --- Modal de Déclaration ------------------------------------------------- */
+/* --- Modal de Déclaration : le feuillet posé -------------------------------- */
 
 .modal-fond {
   position: fixed;
   inset: 0;
-  background: var(--papier);
+  background: rgba(20, 18, 14, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -499,31 +640,51 @@ a {
   z-index: 40;
 }
 
+@media (prefers-color-scheme: dark) {
+  .modal-fond {
+    background: rgba(0, 0, 0, 0.55);
+  }
+}
+
 .modal {
   width: 100%;
   max-width: 340px;
-  border: var(--trait-2);
+  border: 1px solid var(--filet-fort);
+  border-radius: 2px;
   background: var(--papier);
   padding: 16px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .modal-fond .modal {
+    animation: feuillet-pose 140ms steps(2, end) both;
+  }
+}
+
+@keyframes feuillet-pose {
+  from {
+    transform: translateY(-10px);
+  }
+  to {
+    transform: none;
+  }
+}
+
 .modal h2 {
   font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  font-weight: 600;
   padding-bottom: 8px;
-  border-bottom: var(--trait-2);
+  border-bottom: 1px solid var(--filet);
 }
 
 .modal-footer {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   justify-content: flex-end;
   margin-top: 14px;
 }
 
-/* --- Formulaires ----------------------------------------------------------- */
+/* --- Formulaires ------------------------------------------------------------- */
 
 .champ {
   margin-top: 12px;
@@ -532,8 +693,8 @@ a {
 .etiquette {
   display: block;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 4px;
 }
@@ -542,18 +703,26 @@ a {
 .champ select,
 .champ textarea {
   width: 100%;
-  border: var(--trait-2);
-  background: var(--blanc);
+  border: 1px solid var(--filet-fort);
+  border-radius: 2px;
+  background: var(--plaque);
   font: inherit;
   font-size: 14px;
   padding: 10px 12px;
-  color: var(--trait);
+  color: var(--encre);
 }
 
-/* Chevron dessiné (trait du monde), jamais la flèche du navigateur. */
+.champ input:focus,
+.champ select:focus,
+.champ textarea:focus {
+  outline: 2px solid var(--vert);
+  outline-offset: 1px;
+}
+
+/* Chevron dessiné (filet du monde), jamais la flèche du navigateur. */
 .champ select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%231A1A1A' stroke-width='2'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%236B6862' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
   background-size: 16px 16px;
@@ -567,14 +736,14 @@ a {
 
 .champ input::placeholder,
 .champ textarea::placeholder {
-  color: var(--trait);
-  opacity: 0.65;
+  color: var(--graphite);
+  opacity: 0.9;
 }
 
 .aide {
   font-size: 11px;
   margin-top: 3px;
-  opacity: 0.65;
+  color: var(--graphite);
 }
 
 .champs-pair {
@@ -584,8 +753,10 @@ a {
 }
 
 .erreur {
-  border: var(--trait-2);
-  background: var(--fond-air-sec);
+  border: 1px solid var(--rouge);
+  border-radius: 2px;
+  background: var(--rouge-fond);
+  color: var(--rouge);
   font-size: 13px;
   font-weight: 600;
   padding: 10px 12px;
@@ -593,15 +764,19 @@ a {
 }
 
 .confirmation {
-  border: var(--trait-2);
-  background: var(--fond-ok);
+  border: 1px solid var(--vert);
+  border-radius: 2px;
+  background: var(--vert-fond);
   font-size: 13px;
   font-weight: 600;
   padding: 10px 12px;
   margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-/* --- E1 : le clavier -------------------------------------------------------- */
+/* --- E1 : la couverture -------------------------------------------------------- */
 
 .connexion {
   flex: 1;
@@ -613,13 +788,9 @@ a {
 }
 
 .connexion h1 {
-  border: var(--trait-2);
-  background: var(--blanc);
-  padding: 6px 14px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  text-transform: uppercase;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .pin-cellules {
@@ -630,13 +801,14 @@ a {
 .pin-cellule {
   width: 44px;
   height: 54px;
-  border: var(--trait-2);
-  background: var(--blanc);
+  border: 1px solid var(--filet-fort);
+  border-radius: 2px;
+  background: var(--plaque);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--font-scp), monospace;
   font-size: 22px;
-  font-weight: 700;
 }
 
 .clavier {
@@ -647,69 +819,73 @@ a {
 
 .touche {
   height: 56px;
-  border: var(--trait-2);
-  background: var(--blanc);
+  border: 1px solid var(--filet-fort);
+  border-radius: 2px;
+  background: var(--plaque);
   font: inherit;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .touche:active {
-  background: var(--jaune);
+  background: var(--vert-fond);
+  border-color: var(--vert);
 }
 
 .pied {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  font-family: var(--font-scp), monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.72;
+  color: var(--graphite);
 }
 
-/* --- Onglets (nav mobile) --------------------------------------------------- */
+/* --- Onglets (nav mobile) ------------------------------------------------------ */
 
 .onglets {
   position: sticky;
-  bottom: -12px;
+  bottom: -14px;
   display: flex;
-  border-top: var(--trait-2);
-  margin: 10px -12px -12px;
+  gap: 0;
+  border-top: 1px solid var(--filet-fort);
+  margin: 12px -14px -14px;
+  background: var(--papier);
 }
 
 .onglet {
   flex: 1;
-  height: 56px;
-  border: var(--trait-2);
-  border-top: 0;
-  border-right: 0;
+  height: 54px;
+  border: none;
   background: var(--papier);
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--trait);
+  color: var(--encre);
   text-decoration: none;
 }
 
-.onglet:last-child {
-  border-right: 0;
+.onglet + .onglet {
+  border-left: 1px solid var(--filet);
 }
 
 .onglet[aria-current="page"] {
-  background: var(--jaune);
+  background: var(--vert);
+  color: var(--papier);
 }
 
-/* --- Desktop ≥1024 : une planche, deux colonnes + observatoire vis-à-vis -- */
+/* --- Desktop ≥1024 : le folio ouvert en vis-à-vis ------------------------------ */
 
-/* E2 est un cadre fixe à toutes les largeurs : la liste scrolle à
-   l'intérieur, cartouche et nav épinglés (l'esquisse 390×844). */
-.planche-accueil {
+/* E2 reste un cadre fixe à toutes les largeurs : les plaques défilent
+   à l'intérieur, entête et nav épinglés. ≥1024px : l'observatoire en
+   vis-à-vis à droite, nav masquée (les deux cahiers partagent l'écran). */
+.folio-accueil {
   height: 100dvh;
 }
 
@@ -721,9 +897,9 @@ a {
 }
 
 @media (min-width: 1024px) {
-  .planche-accueil {
+  .folio-accueil {
     flex-direction: row;
-    gap: 16px;
+    gap: 18px;
     align-items: stretch;
   }
 
@@ -742,17 +918,17 @@ a {
   }
 
   .panneau {
-    width: 400px;
+    width: 420px;
     flex: none;
-    border: var(--trait-2);
-    background: var(--papier);
+    border: 1px solid var(--filet);
+    border-radius: 2px;
+    background: var(--plaque);
     padding: 14px;
     overflow-y: auto;
   }
 
-  .panneau .cartouche h1 {
-    font-size: 16px;
-    padding: 4px 10px;
+  .panneau .entete h1 {
+    font-size: 18px;
   }
 }
 
@@ -762,7 +938,7 @@ a {
   }
 }
 
-/* --- Journal : notation ------------------------------------------------------ */
+/* --- Journal : notation --------------------------------------------------------- */
 
 .notation {
   display: flex;
@@ -775,52 +951,62 @@ a {
   padding: 9px 12px;
 }
 
-/* La note choisie reste en inversé (aplat trait), mot du bouton en clair. */
+/* La note choisie reste en encre pleine (mot en clair). */
 .notation .bouton[aria-pressed="true"] {
-  background: var(--trait);
-  color: var(--jaune);
+  background: var(--encre);
+  color: var(--papier);
 }
 
 .notation .bouton--rouge[aria-pressed="true"] {
-  color: var(--rouge);
+  background: var(--rouge);
 }
 
-/* --- Retour (fiche, formulaires, journal) ----------------------------------- */
+/* --- Retour (fiche, formulaires, journal) ---------------------------------------- */
 
 .retour {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: var(--trait-2);
-  background: var(--blanc);
+  border: 1px solid var(--filet-fort);
+  border-radius: 2px;
+  background: var(--plaque);
   font: inherit;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 9px 12px;
   cursor: pointer;
-  color: var(--trait);
+  color: var(--encre);
   text-decoration: none;
 }
 
 .retour:enabled:hover {
-  background: var(--jaune);
+  background: var(--vert-fond);
+  border-color: var(--vert);
 }
 
-/* --- États vides / chargement / erreur -------------------------------------- */
+/* --- États vides / chargement / erreur -------------------------------------------- */
 
-.planche-attente {
+.feuille-attente {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  border: var(--trait-2);
-  background: var(--ciel);
+  gap: 8px;
+  border: 1px dashed var(--filet-fort);
+  border-radius: 2px;
+  background: var(--plaque);
   padding: 24px;
   text-align: center;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--graphite);
+}
+
+.feuille-attente[role="alert"] {
+  border: 1px solid var(--rouge);
+  background: var(--rouge-fond);
+  color: var(--rouge);
 }

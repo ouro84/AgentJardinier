@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AgentJardinier — Inventaire · Registre de Vigilance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;margin:0;overflow:hidden;background:#F4F6F4;color:#1F2A26;font-family:'Commissioner',sans-serif;display:flex;flex-direction:column}
+.topband{flex:none;height:24px;background:#EAEFEA;border-bottom:1px solid #D8DDD8;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.brand{font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.reg{font-family:'Source Code Pro',monospace;font-size:9px;color:#5B6660}
+.header{flex:none;padding:14px 16px 10px}
+.titlerow{display:flex;align-items:flex-start;justify-content:space-between}
+h1{font-size:22px;font-weight:600;line-height:1.15}
+.addbtn{width:40px;height:40px;background:#1F2A26;color:#fff;border:none;border-radius:2px;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;font-family:'Commissioner',sans-serif}
+.counter{font-family:'Source Code Pro',monospace;font-size:12px;margin-top:5px}
+.badge{display:inline-block;background:#FAF4E3;border:1px solid #D9A62E;border-radius:2px;color:#8A6A14;padding:0 6px}
+.filters{flex:none;display:flex;gap:6px;padding:0 16px 12px}
+.chip{font-family:'Commissioner',sans-serif;font-size:12px;font-weight:500;padding:5px 10px;border-radius:3px;border:1px solid #B9C2BA;background:transparent;color:#1F2A26}
+.chip.active{background:#1F2A26;border-color:#1F2A26;color:#fff}
+.list{flex:1;overflow:hidden}
+.row{border-bottom:1px solid #D8DDD8;padding:11px 16px}
+.rowgrid{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center}
+.vig{width:34px;height:34px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.vig.ok{background:#2E7D4F;color:#fff}
+.vig.sec{background:#D9A62E;color:#6B5410}
+.vig.ret{background:#F4F6F4;border:2px solid #D9A62E;color:#6B5410}
+.pname{font-size:15px;font-weight:600;line-height:1.2}
+.latin{font-family:'Source Code Pro',monospace;font-size:10px;color:#5B6660;margin-top:2px}
+.status{text-align:right;font-family:'Source Code Pro',monospace;font-size:10.5px;color:#5B6660;line-height:1.5}
+.tag{display:inline-block;border:1.5px solid #D9A62E;border-radius:2px;color:#1F2A26;font-family:'Source Code Pro',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:2px 6px;margin-bottom:3px}
+.bulletin{margin-top:9px;background:#FAF4E3;border-left:3px solid #D9A62E;border-radius:2px;padding:8px 10px}
+.bull1{font-family:'Source Code Pro',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#8A6A14}
+.bull2{font-size:13px;line-height:1.4;margin-top:3px}
+.nav{flex:none;height:54px;background:#fff;border-top:1px solid #D8DDD8;display:flex}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.tab.on{background:#1F2A26;color:#fff}
+.tab.off{background:#fff;color:#1F2A26}
+.tab+.tab{border-left:1px solid #D8DDD8}
+</style>
+</head>
+<body>
+<div class="topband"><span class="brand">AgentJardinier</span><span class="reg">Registre du jardin intérieur</span></div>
+<div class="header">
+  <div class="titlerow">
+    <h1>Inventaire</h1>
+    <button class="addbtn" aria-label="Ajouter une plante">+</button>
+  </div>
+  <div class="counter">6 plantes · <span class="badge">4 hors zone</span> · Salon 38 % · 19,8 °C</div>
+</div>
+<div class="filters">
+  <button class="chip active">Toutes (6)</button>
+  <button class="chip">Hors zone (4)</button>
+  <button class="chip">Salon (6)</button>
+</div>
+<div class="list">
+  <div class="row">
+    <div class="rowgrid">
+      <div class="vig sec">▲</div>
+      <div><div class="pname">plante Bastien</div><div class="latin">Phlebodium aureum</div></div>
+      <div class="status">38 % &lt; 40 %<br>arrosé il y a 6 j</div>
+    </div>
+    <div class="bulletin">
+      <div class="bull1">Bulletin de l'agent · émis le 18 nov</div>
+      <div class="bull2">Rapprocher de la fenêtre est ; brumiser les frondes le matin.</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rowgrid">
+      <div class="vig ok">✓</div>
+      <div><div class="pname">Croton</div><div class="latin">Codiaeum variegatum</div></div>
+      <div class="status">19,8 °C<br>arrosé il y a 3 j</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rowgrid">
+      <div class="vig sec">▲</div>
+      <div><div class="pname">Grand Pothos</div><div class="latin">Epipremnum aureum</div></div>
+      <div class="status">38 % &lt; 40 %<br>arrosé il y a 8 j</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rowgrid">
+      <div class="vig sec">▲</div>
+      <div><div class="pname">Petit Pothos</div><div class="latin">Epipremnum aureum</div></div>
+      <div class="status">38 % &lt; 40 %<br>arrosé il y a 8 j</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rowgrid">
+      <div class="vig ok">✓</div>
+      <div><div class="pname">Plante ZZ</div><div class="latin">Zamioculcas zamiifolia</div></div>
+      <div class="status">22,4 °C<br>arrosé il y a 12 j</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rowgrid">
+      <div class="vig ret">◦</div>
+      <div><div class="pname">Kalanchoé</div><div class="latin">Kalanchoe blossfeldiana</div></div>
+      <div class="status"><span class="tag">Retard arrosage</span><br>arrosé il y a 18 j</div>
+    </div>
+  </div>
+</div>
+<div class="nav">
+  <div class="tab on">Inventaire</div>
+  <div class="tab off">Boucle</div>
+</div>
+</body>
+</html>

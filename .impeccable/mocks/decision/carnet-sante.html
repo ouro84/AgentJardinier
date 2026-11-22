@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>E2 · Inventaire — Carnet du Jardin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{position:relative;width:390px;height:844px;margin:0;overflow:hidden;
+  font-family:'Commissioner',sans-serif;color:#22303A;background-color:#EEF3F0;
+  background-image:repeating-linear-gradient(0deg,#DCE6DF 0 1px,transparent 1px 22px),
+                   repeating-linear-gradient(90deg,#DCE6DF 0 1px,transparent 1px 22px)}
+.cover{margin:14px 16px 0;background:#DDE7DF;border-radius:12px;padding:16px;display:flex;gap:10px}
+.plate{flex:1;display:flex;background:#FFFFFF;border:1px solid #C7D4C9;border-radius:6px;padding:10px 12px}
+.bar{width:4px;flex:none;background:#B95D4C;border-radius:2px;margin-right:10px}
+.plate h1{margin:0;font-size:15px;font-weight:700;line-height:1.05;letter-spacing:.14em}
+.plate .sub{font-family:'Source Code Pro',monospace;font-size:9px;line-height:1.2;color:#5B6660;margin-top:1px}
+.add{width:40px;height:40px;flex:none;align-self:center;border-radius:50%;background:#B95D4C;color:#fff;
+  font-size:22px;font-weight:500;line-height:40px;text-align:center}
+.strip{display:flex;justify-content:space-between;align-items:baseline;padding:12px 16px 8px}
+.strip h2{margin:0;font-size:18px;font-weight:600;line-height:1.1}
+.strip .count{font-family:'Source Code Pro',monospace;font-size:11px;color:#5B6660}
+.chips{display:flex;gap:8px;padding:0 16px 6px}
+.chip{border:1px solid #B9C6BD;border-radius:999px;background:#fff;color:#22303A;
+  padding:3px 10px;font-size:12px;font-weight:500;line-height:1}
+.chip.on{background:#22303A;border-color:#22303A;color:#fff}
+.card{background:#FFFFFF;border-radius:8px;padding:10px 12px;margin:0 16px 10px;box-shadow:0 1px 2px rgba(34,48,58,.08)}
+.row{display:flex;justify-content:space-between;align-items:flex-start}
+.name{font-size:15px;font-weight:600;line-height:1.05}
+.latin{font-family:'Source Code Pro',monospace;font-size:10px;line-height:1.1;color:#5B6660;margin-top:1px}
+.stamp{flex:none;margin-top:2px;border:1.5px solid;border-radius:4px;padding:3px 8px;
+  font-family:'Source Code Pro',monospace;font-size:9px;font-weight:600;line-height:1;
+  letter-spacing:.08em;text-transform:uppercase;transform:rotate(-2deg);white-space:nowrap}
+.stamp.ok{color:#4E7A5A;border-color:#4E7A5A}
+.stamp.warn{color:#C08A2D;border-color:#C08A2D}
+.stamp.late{color:#B95D4C;border-color:#B95D4C}
+.const{display:inline-block;border:1px solid #B9C6BD;border-radius:4px;padding:3px 8px;margin-top:4px}
+.const .v{font-family:'Source Code Pro',monospace;font-size:12px;font-weight:500;line-height:1.15}
+.const .l{font-size:8px;font-weight:500;line-height:1.15;letter-spacing:.1em;color:#5B6660;margin-top:1px}
+.obs{border:1.5px dotted #4E7A5A;border-radius:6px;padding:8px 10px;margin-top:4px}
+.obs .oh{font-family:'Source Code Pro',monospace;font-size:9px;font-weight:600;line-height:1.2;
+  letter-spacing:.1em;color:#4E7A5A}
+.obs p{margin:2px 0 0;font-size:13px;line-height:1.3;color:#22303A}
+.nav{position:absolute;left:0;right:0;bottom:0;height:54px;display:flex;
+  border-top:1px solid #C7D4C9;background:#FFFFFF}
+.nav div{flex:1;display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.nav .on{background:#4E7A5A;color:#fff}
+</style>
+</head>
+<body>
+  <header class="cover">
+    <div class="plate">
+      <div class="bar"></div>
+      <div>
+        <h1>CARNET DU JARDIN</h1>
+        <div class="sub">AgentJardinier · Salon</div>
+      </div>
+    </div>
+    <div class="add">+</div>
+  </header>
+
+  <div class="strip">
+    <h2>Inventaire</h2>
+    <div class="count">6 plantes · 4 à surveiller</div>
+  </div>
+
+  <div class="chips">
+    <span class="chip on">Toutes (6)</span>
+    <span class="chip">Hors zone (4)</span>
+    <span class="chip">Salon (6)</span>
+  </div>
+
+  <article class="card">
+    <div class="row">
+      <div><div class="name">plante Bastien</div><div class="latin">Phlebodium aureum</div></div>
+      <span class="stamp warn">Attention · Air sec</span>
+    </div>
+    <div class="const"><div class="v">38 %</div><div class="l">NORME ≥ 40 %</div></div>
+    <div class="obs">
+      <div class="oh">OBSERVATION DU PRATICIEN · 18 NOV</div>
+      <p>Rapprocher de la fenêtre est ; brumiser les frondes le matin.</p>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="row">
+      <div><div class="name">Croton</div><div class="latin">Codiaeum variegatum</div></div>
+      <span class="stamp ok">Arrosé · 19 Nov</span>
+    </div>
+    <div class="const"><div class="v">19,8 °C</div><div class="l">CONFORME</div></div>
+  </article>
+
+  <article class="card">
+    <div class="row">
+      <div><div class="name">Grand Pothos</div><div class="latin">Epipremnum aureum</div></div>
+      <span class="stamp warn">Attention · Air sec</span>
+    </div>
+    <div class="const"><div class="v">38 %</div><div class="l">NORME ≥ 40 %</div></div>
+  </article>
+
+  <article class="card">
+    <div class="row">
+      <div><div class="name">Petit Pothos</div><div class="latin">Epipremnum aureum</div></div>
+      <span class="stamp warn">Attention · Air sec</span>
+    </div>
+    <div class="const"><div class="v">38 %</div><div class="l">NORME ≥ 40 %</div></div>
+  </article>
+
+  <article class="card">
+    <div class="row">
+      <div><div class="name">Plante ZZ</div><div class="latin">Zamioculcas zamiifolia</div></div>
+      <span class="stamp ok">Arrosé · 10 Nov</span>
+    </div>
+    <div class="const"><div class="v">22,4 °C</div><div class="l">CONFORME</div></div>
+  </article>
+
+  <article class="card">
+    <div class="row">
+      <div><div class="name">Kalanchoé</div><div class="latin">Kalanchoe blossfeldiana</div></div>
+      <span class="stamp late">Retard · 18 J</span>
+    </div>
+    <div class="const"><div class="v">19,8 °C</div><div class="l">CONFORME</div></div>
+  </article>
+
+  <nav class="nav">
+    <div class="on">Inventaire</div>
+    <div>Boucle</div>
+  </nav>
+</body>
+</html>

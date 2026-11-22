@@ -1,18 +1,20 @@
-// E2 - Inventaire (liste) : le point d'entrée. Cartouche + sous-ligne +
-// bouton « + », chips filtre, cases réglées une par plante (l'aplat EST
-// l'État, le Conseil en phylactère). Desktop ≥1024px : deux colonnes de
-// cases + observatoire en vis-à-vis (une seule planche, nav masquée).
+// E2 - Inventaire (liste) : le point d'entrée du folio. Ligne de tête
+// mono, titre + compteur, « + », chips filtre, plaques à échelle fixe
+// une par plante (la feuille recolorée EST l'État, l'annotation graphite
+// porte la voix de l'agent). Desktop ≥1024px : deux colonnes de plaques
+// + observatoire en vis-à-vis (nav masquée).
 
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";import { CasePlante } from "@/components/CasePlante";
+import Link from "next/link";
+import { PlaquePlante } from "@/components/PlaquePlante";
 import { Onglets } from "@/components/Onglets";
-import { PlancheAttente } from "@/components/PlancheAttente";
-import { useEcran } from "@/lib/hooks";
-import { nombreFr } from "@/lib/format";
-import type { Activite, Inventaire } from "@/lib/types";
+import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { BouclePanel } from "@/components/BouclePanel";
+import { useEcran } from "@/lib/hooks";
+import { nombreFr, saisonCourte } from "@/lib/format";
+import type { Activite, Inventaire } from "@/lib/types";
 
 type Filtre = "toutes" | "horszone";
 
@@ -26,8 +28,8 @@ export default function InventairePage() {
     return donnees.plants;
   }, [donnees, filtre]);
 
-  // La première case hors zone porte le phylactère (voix de l'agent) ;
-  // à défaut de plante hors zone, la première case de la planche.
+  // La première plaque hors zone porte l'annotation (voix de l'agent) ;
+  // à défaut de plante hors zone, la première plaque du folio.
   const indexPremiereHorsZone = useMemo(() => {
     const dansFiltre = plantesFiltrees.findIndex((p) => p.etats.ids.length > 0);
     return dansFiltre === -1 ? 0 : dansFiltre;
@@ -35,18 +37,18 @@ export default function InventairePage() {
 
   if (erreur !== null) {
     return (
-      <main className="planche">
-        <CartoucheInventaire donnees={null} />
-        <PlancheAttente erreur={erreur} />
+      <main className="folio">
+        <EnteteInventaire donnees={null} />
+        <FeuilleAttente erreur={erreur} />
         <Onglets />
       </main>
     );
   }
 
   return (
-    <main className="planche planche-accueil planche-entre">
+    <main className="folio folio-accueil feuille-entre">
       <div className="colonne-inventaire">
-        <CartoucheInventaire donnees={donnees} />
+        <EnteteInventaire donnees={donnees} />
         {donnees !== null && (
           <>
             <div className="filtres" aria-label="Filtres d'inventaire">
@@ -69,21 +71,21 @@ export default function InventairePage() {
             </div>
             <div className="liste">
               {plantesFiltrees.map((plante, index) => (
-                <CasePlante
+                <PlaquePlante
                   plante={plante}
-                  // Le contrat de composition : un phylactère, sur la
-                  // première case hors zone de la planche.
-                  phylactere={index === indexPremiereHorsZone}
+                  // Le contrat de composition : une annotation, sur la
+                  // première plaque hors zone du folio.
+                  annotation={index === indexPremiereHorsZone}
                   key={plante.id}
                 />
               ))}
               {plantesFiltrees.length === 0 && (
-                <PlancheAttente vide="Aucune plante dans ce filtre." />
+                <FeuilleAttente vide="Aucune plante dans ce filtre." />
               )}
             </div>
           </>
         )}
-        {donnees === null && <PlancheAttente chargement={chargement} />}
+        {donnees === null && <FeuilleAttente chargement={chargement} />}
         <Onglets />
       </div>
 
@@ -95,36 +97,42 @@ export default function InventairePage() {
   );
 }
 
-function CartoucheInventaire({ donnees }: { donnees: Inventaire | null }) {
+function EnteteInventaire({ donnees }: { donnees: Inventaire | null }) {
   const piecePrincipale =
     donnees?.pieces.find((p) => p.measured) ?? donnees?.pieces[0] ?? null;
   return (
-    <header className="cartouche">
-      <div>
-        <h1>Inventaire</h1>
-        <p className="sous-ligne">
-          {donnees === null
-            ? "…"
-            : `${donnees.compteurs.plantes} plantes · ${donnees.compteurs.hors_zone} hors zone` +
-              (piecePrincipale !== null && piecePrincipale.measures.humidity !== null
-                ? ` · ${piecePrincipale.label} ${nombreFr(piecePrincipale.measures.humidity)} %`
-                : "") +
-              (piecePrincipale !== null && piecePrincipale.measures.temperature !== null
-                ? ` · ${nombreFr(piecePrincipale.measures.temperature)} °C`
-                : "")}
-        </p>
-        {donnees !== null && donnees.meteo.type !== null && (
-          <p className="sous-ligne">
-            <span className={`badge badge--${donnees.meteo.type}`}>
-              {donnees.meteo.type === "gel" ? "Gel" : "Canicule"}
-            </span>
+    <>
+      <p className="tete-mono">
+        <span>AgentJardinier · Folio</span>
+        <span>{saisonCourte()}</span>
+      </p>
+      <header className="entete">
+        <div>
+          <h1>Inventaire</h1>
+          <p className="compteur">
+            {donnees === null
+              ? "…"
+              : `${donnees.compteurs.plantes} plantes · ${donnees.compteurs.hors_zone} hors zone` +
+                (piecePrincipale !== null && piecePrincipale.measures.humidity !== null
+                  ? ` · ${piecePrincipale.label} ${nombreFr(piecePrincipale.measures.humidity)} %`
+                  : "") +
+                (piecePrincipale !== null && piecePrincipale.measures.temperature !== null
+                  ? ` · ${nombreFr(piecePrincipale.measures.temperature)} °C`
+                  : "")}
           </p>
-        )}
-      </div>
-      <Link href="/nouvelle" className="bouton-karre" aria-label="Ajouter une plante" style={{ marginLeft: "auto" }}>
-        +
-      </Link>
-    </header>
+          {donnees !== null && donnees.meteo.type !== null && (
+            <p className="compteur" style={{ marginTop: 5 }}>
+              <span className={`badge badge--${donnees.meteo.type}`}>
+                {donnees.meteo.type === "gel" ? "Gel" : "Canicule"}
+              </span>
+            </p>
+          )}
+        </div>
+        <Link href="/nouvelle" className="bouton-plus" aria-label="Ajouter une plante" style={{ marginLeft: "auto" }}>
+          +
+        </Link>
+      </header>
+    </>
   );
 }
 
