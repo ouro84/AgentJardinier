@@ -4,7 +4,9 @@
 FROM node:22-slim AS ui
 WORKDIR /build
 COPY ui/package.json ui/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# --legacy-peer-deps: the vite@^8 / vitest@^5 pair is what the project
+# runs and tests against locally; the flag documents that tested reality.
+RUN npm ci --no-audit --no-fund --legacy-peer-deps
 COPY ui .
 RUN npm run build
 
