@@ -21,11 +21,11 @@ import re
 import unicodedata
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, SecretStr, field_validator
@@ -36,9 +36,14 @@ from agentjardinier.advice import (
     AdviceUnknownPlant,
     generate_advice,
 )
-from agentjardinier.alerts import alerts_payload, meteo_payload
+from agentjardinier.alerts import (
+    alerts_payload,
+    meteo_payload,
+    open_note,
+    open_windows,
+)
 from agentjardinier.calendar import Calendar
-from agentjardinier.care import due_care
+from agentjardinier.care import care_schedule, due_care
 from agentjardinier.inventory import Inventory, Plant, plant_from_raw
 from agentjardinier.inventory_writer import write_inventory
 from agentjardinier.llm import LlmError
@@ -506,6 +511,39 @@ def create_app(
         return alerts_payload(store, inventory, thresholds)
 
     @app.get(
+        "/calendar",
+        dependencies=[Depends(guard)],
+        description=(
+            "Le calendrier de la semaine (tableau de bord) : échéances"
+            " d'arrosage et d'engrais projetées jour par jour depuis la"
+            " dernière Déclaration (en retard rapportées sur le premier"
+            " jour, cohérentes avec les retards de /inventory), saison,"
+            " fenêtres ouvertes et notes saisonnières du mois pour"
+            " l'Inventaire. Sans Déclaration, aucune échéance n'est"
+            " inventée (Mode dégradé). Lecture seule : l'UI reflète et ne"
+            " pousse pas."
+        ),
+    )
+    def calendar_read(
+        debut: date | None = None,
+        jours: Annotated[int, Query(ge=1, le=31)] = 7,
+    ) -> dict[str, object]:
+        surfaces = _read_surfaces()
+        if surfaces is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Inventory surface unavailable until inventory, thresholds"
+                    " and store are loaded."
+                ),
+            )
+        store, _thresholds, inventory, calendar = surfaces
+        now = datetime.now(UTC)
+        return calendar_payload(
+            store, inventory, calendar, now, debut or now.date(), jours
+        )
+
+    @app.get(
         "/activity",
         dependencies=[Depends(guard)],
         description=(
@@ -949,7 +987,14 @@ def _plant_payload(
                 "jours": _jours_depuis(record[0], now),
             }
     retards = [
-        {"type": retard.type_, "jours": retard.jours}
+        {
+            "type": retard.type_,
+            "jours": retard.jours,
+            "frequence_jours": retard.frequence_jours,
+            # Days past the seasonal rhythm: the figure the UI shows, same
+            # formula as recap.py and GET /calendar.
+            "jours_retard": retard.jours - retard.frequence_jours,
+        }
         for retard in due_care(plant, last_declarations, calendar, now).retards
     ]
     conseil = store.latest_advice(plant.nom)
@@ -994,6 +1039,85 @@ def _plant_payload(
             if conseil is not None
             else None
         ),
+    }
+
+
+def calendar_payload(
+    store: Any,
+    inventory: Inventory,
+    calendar: Calendar,
+    now: datetime,
+    debut: date,
+    jours: int,
+) -> dict[str, object]:
+    """The week calendar as the dashboard reads it: dues per day + the month.
+
+    Échéances come from ``care.care_schedule`` (overdue = ``due_care`` on
+    ``debut``); windows and notes reuse the guidance selection of
+    ``alerts`` (same month rule, CURRENT inventory only). Per day: overdue
+    first, then by plant name.
+    """
+    days = [debut + timedelta(days=offset) for offset in range(jours)]
+    par_jour: dict[date, list] = {day: [] for day in days}
+    for plant in inventory.plants:
+        last_declarations = store.last_declaration_per_type(plant.nom)
+        for echeance in care_schedule(
+            plant, last_declarations, calendar, now, debut, jours
+        ):
+            par_jour[echeance.date].append(echeance)
+
+    month = debut.month
+    fenetres = []
+    for action in calendar.fenetres:
+        plantes = [
+            {"id": plant.id, "nom": plant.nom}
+            for plant in inventory.plants
+            if any(a == action for a, _w in open_windows(plant, calendar, month))
+        ]
+        if plantes:
+            fenetres.append({"action": action, "plantes": plantes})
+    notes = []
+    for plant in inventory.plants:
+        note = open_note(plant, calendar, month)
+        if note is not None:
+            notes.append(
+                {
+                    "plante_id": plant.id,
+                    "plante": plant.nom,
+                    "texte": note.texte,
+                    "fragile": note.fragile,
+                }
+            )
+
+    return {
+        "generated_at": now.isoformat(),
+        "debut": debut.isoformat(),
+        "jours": [
+            {
+                "date": day.isoformat(),
+                "echeances": [
+                    {
+                        "plante_id": e.plant.id,
+                        "plante": e.plant.nom,
+                        "type": e.type_,
+                        "en_retard": e.en_retard,
+                        "jours_retard": e.jours_retard,
+                    }
+                    for e in sorted(
+                        par_jour[day],
+                        key=lambda e: (
+                            not e.en_retard,
+                            e.plant.nom.casefold(),
+                            e.type_,
+                        ),
+                    )
+                ],
+            }
+            for day in days
+        ],
+        "saison": calendar.saison_for(month),
+        "fenetres": fenetres,
+        "notes": notes,
     }
 
 
