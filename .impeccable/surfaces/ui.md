@@ -5,103 +5,94 @@ primary_target: "ui"
 related_targets: []
 ---
 
----
-version: 1
-slug: "ui"
-primary_target: "ui"
-related_targets: []
----
-
-# Surface brief — AgentJardinier app M3 (ui/) — refonte DA v2
+# Surface brief — AgentJardinier app M3 (ui/) — refonte DA v3 « Herbier & précision domotique »
 
 ## Scope & mode
 
-Toute l'UI (E1-E7) : Next.js *static export* servi par FastAPI, mobile-first 390px
-derrière tailnet, auth PIN. Mode **Operate** — la tâche d'Arnaud : voir les États d'un
-coup d'œil, gérer l'Inventaire, déclarer en un geste devant la plante. Un seul monde
-visuel pour toutes les surfaces : **Le Folio Botanique** (remplace La Ligne claire,
-partie au musée au commit). Light **et** dark livrés.
+Toute l'UI : E1 PIN, Tableau de bord (nouvel accueil), E2 Inventaire, E3 fiche + E5
+Déclaration express, E4 formulaire, E6 observatoire Boucle, E7 journal de pertinence.
+Next.js *static export* servi par FastAPI, derrière tailnet, auth PIN. Mode **Operate**.
+Mobile (au pied de la plante) **et** desktop (au bureau) sont deux usages de premier
+rang. Light **et** dark livrés. Remplace « Le Folio Botanique » (DA v2, partie au musée
+au commit de la refonte).
 
 ## Audience & job
 
-Arnaud, unique utilisateur. Debout devant la plante, téléphone en main (déclaration
-express), ou au bureau (observatoire, édition). Les libellés parlent le glossaire
-(Boucle, Source, Déclaration, État d'une plante, Conseil, Inventaire, Sollicitation,
-Mode dégradé), jamais de jargon de dev. Contraintes actées : pas de photo de plante
-(placeholder neutre, photos M4) ; l'UI reflète et saisit, ne pousse jamais — Hermes
-seul canal d'initiative ; badges = les 4 États (air sec, air humide, froid, chaud) +
-gel/canicule + retards ; 5 types de Déclaration ; nav = 2 onglets (Inventaire,
-Boucle) à toutes les largeurs ; desktop ≥1024 = vis-à-vis Inventaire × Boucle.
-Champs Inventaire actés (amendement minimal additif) : emplacement, pot_matiere,
-date_acquisition, substrat, humidite_cible (héritée espèce > plante, ne calcule rien) ;
-fréquence d'arrosage affichée en dérivé du calendrier par groupe.
+Arnaud, unique utilisateur. Mobile : debout, téléphone dans une main, arrosoir dans
+l'autre — déclarer en un geste, voir les États d'un coup d'œil. Desktop : suivi de la
+semaine, observatoire, édition de l'Inventaire. Libellés en glossaire `CONTEXT.md`
+uniquement ; aucun jargon de dev à l'écran (pas de codes F/P/ADR, pas d'endpoint, pas
+de nom de fonction). L'UI reflète et saisit, ne pousse jamais (Hermes seul canal
+d'initiative) ; aucune action qui écrit dans Home Assistant. Les 5 types de
+Déclaration actés (arrosage, rempotage, taille, bouturage, engrais), pas un de plus.
+Aucune donnée inventée : un bloc sans donnée réelle est omis ou dit qu'il attend.
 
 ## Direction choisie
 
-**Le Folio Botanique** (folio de planches botaniques à échelle fixe) — challenger
-« competitive » du re-roll 1 (registre bolder), verrouillé par Arnaud le 22/11/2026,
-avec une fusion épinglée par lui : **le tampon daté** du Carnet du Jardin (monde
-éliminé, élément traduit — le tampon d'accession est natif aux planches d'herbier).
-Le monde : crème chaud, filets sépia 1px, plaques à échelle fixe alignées sur une
-même baseline, noms d'espèces en italique, mesures et tampons en mono, deux écritures
-de voix (graphite = l'agent ; encre tamponnée = Arnaud). Sketch de référence :
-`.impeccable/mocks/decision/folio-botanique.html` (390×844, corrigé au build).
+**Référence épinglée par Arnaud (28/11/2026) : l'export Google Stitch
+« AgentJardinier Botanical System »** — archivé dans `.impeccable/mocks/reference/stitch/`
+(captures des 13 écrans + design system). Décisions du grilling du 28/11 :
 
-## Moment mémorable
+1. Monde visuel Stitch intégral (palette, Crimson Pro, conteneurs sauge, rayons doux,
+   pastilles, mises en page) ; **contenu réel** (API + glossaire), sections sans donnée
+   omises.
+2. Navigation : sidebar desktop ≥1024 (260px) + bottom nav mobile ; 4 entrées :
+   Tableau de bord (accueil `/`), Inventaire (`/inventaire`), Boucle, Journal.
+3. Ajouts retenus : Tableau de bord + calendrier de la semaine (endpoint lecture seule
+   `GET /calendar` depuis `calendar.yaml`) ; notation Pertinent / Non pertinent sur la
+   fiche (portée par la dernière Sollicitation de la plante — la Sollicitation reste
+   l'unité notée) ; jauges climat de la pièce vs seuils résolus sur la fiche ; encart
+   « Préremplir par photo » désactivé marqué M4.
+4. Retirés : jargon technique, « Brumiser tout le salon », « Interroger Home
+   Assistant », la Brumisation comme type de Déclaration.
+5. Illustrations : silhouettes SVG par espèce redessinées dans la tuile Stitch
+   (hors ligne, recolorées par État) ; les raster Stitch hébergés chez Google sont
+   écartés.
 
-**Le tampon daté** : la Déclaration d'Arnaud tombe comme un cachet d'accession sur
-la planche — boîte contour datée légèrement inclinée, encre selon le type de geste ;
-l'agent répond à la **graphite** en marge (annotation italique du dernier Conseil,
-visible sans navigation sur E2/E3). Deux voix, une planche.
-
-## Décisions non résolues (à caler au build / au finish)
-
-- Desktop ≥1024 : composition exacte du vis-à-vis Inventaire × Boucle au folio.
-- Dark « le folio sous lampe » : traduction luminance des couleurs d'État (audit
-  contraste ≥ 4,5:1 au finish, les deux modes).
-- E7 : composition folio du registre des Sollicitations notées (notation un-tap +
-  refetch, table ratings inchangée).
-- Le tampon : inclinaison (−2°) réservée aux gestes d'Arnaud ; jamais sur les
-  annotations de l'agent.
+Écarts assumés à la référence, imposés par le craft floor : pas de kicker au-dessus
+des titres (la pièce passe dans la ligne méta sous le nom), icônes en SVG inline
+(Material Symbols, Apache 2.0) au lieu de la police d'icônes CDN, polices auto-hébergées
+(KNAS hors ligne).
 
 ## Direction contract
 
-THESIS: L'app est un folio botanique suivi à échelle fixe — chaque plante une planche
-alignée sur la même baseline, chaque geste d'Arnaud un tampon daté encré, la voix de
-l'agent une annotation graphite en marge ; elle refuse le look « app de plantes », le
-tableau de bord générique et tout retour de la Ligne claire (pas de trait noir épais,
-pas d'aplat de case, pas de phylactère).
+THESIS: L'app est un carnet d'herbier contemporain tenu avec la rigueur d'un
+observatoire domotique — titres botaniques en Crimson Pro, surfaces minérales sauge,
+mesures nettes en mono, un vert forêt qui agit et une terre cuite qui alerte ; elle
+refuse le tableau de bord SaaS générique, le jargon de dev à l'écran et tout retour du
+Folio (pas de tampon incliné, pas de filet sépia, pas de crème).
 
-OWN-WORLD: Light = crème chaud #F7F3E9, planches #FBF8F1, filets sépia 1px #D8CBB4 ;
-dark = « le folio sous lampe », charbon sépia chaud #1E1B17, planches #26231D, filets
-#4A443A. États : vert botanique #3E6B4F (ok), ocre #C9A227 (hors zone), rouge-fruit
-#A63A2E (retard, destructive) ; gel/canicule en étiquettes teintées. Graphite #6B6862
-= annotations de l'agent ; encre #2B2B2B = entrées d'Arnaud. Commissioner (italique
-pour les espèces) + Source Code Pro (mesures, tampons, jetons). Rayon ≤ 2px, zéro
-ombre, zéro pilule ; miniatures SVG recolorées par État dans plaques 44×44 ; tampon =
-contour 1,5px daté, incliné −2°.
+OWN-WORLD: Light = surface #FBFBF9, conteneurs #F0F3EF / #E4EAE2, tuiles internes
+#FFFFFF, encre #1E2421, outline #707E75 (bordures à 15 %), primaire vert forêt #1B4332
+(accent #2D6A4F, secondaire #406A55), terracotta #964527. Dark = surface #131715,
+conteneurs #1B221E / #232D28, encre #E1E6E2, primaire #74C69D, terracotta #F49774.
+États : succès #15803D (dans la zone), ambre #B45309 (air sec / hors zone), bleu
+#1D4ED8 (froid, gel), rouge #B91C1C (retard, destructif). Crimson Pro 600 (titres,
+noms de plantes, espèces en italique) + Commissioner (interface) + Source Code Pro
+(mesures). Rayons 6/10/14/20/28 + pastilles ; ombres quasi absentes (bordures
+outline/15), bottom-sheet mobile avec ombre douce teintée vert ; motion ease-out
+120-220ms.
 
-STORY: Arnaud feuillette le folio : les plaques alignées disent l'État au coup d'œil ;
-devant la plante il déclare et son geste tombe en tampon daté dans l'historique ;
-l'agent annotate à la graphite (dernier Conseil sans navigation) ; l'observatoire et
-le journal se lisent comme les autres cahiers du folio. L'UI reflète et saisit —
-elle ne pousse pas.
+STORY: Arnaud ouvre l'app sur le Tableau de bord : le soin prioritaire, le prochain
+arrosage et la guidance de saison d'un regard, la semaine en calendrier, le climat
+par pièce. Devant la plante il ouvre la fiche, déclare en un tap (tuile « Arrosage —
+dernier il y a 6 j ») et le retour tombe sous le pouce. Au bureau, l'observatoire
+montre Sources et matrice des États ; le journal note la pertinence. L'UI reflète et
+saisit — elle ne pousse pas.
 
-FIRST VIEWPORT: 390×844 selon l'esquisse `.impeccable/mocks/decision/folio-botanique.html`
-corrigée : ligne de tête mono « AGENTJARDINIER · FOLIO / HIVER » ; titre Inventaire +
-compteur « 6 plantes · 4 hors zone · Salon 38 % · 19,8 °C » ; « + » vert plein ; chips
-filtres ; six plaques 44×44 alignées (miniature recolorée par État, nom, espèce
-italique, étiquette d'État mono caps, « arrosé il y a N j », relevé de saison dérivé
-du calendrier du groupe — jamais de stade de cycle de vie inventé) ; annotation
-graphite sous la première plante hors zone ; tampon compact sur la dernière
-Déclaration de chaque plante ; bottom nav 2 onglets. Interaction signature : la
-Déclaration confirmée tombe en tampon daté (step net, pas de fade).
+FIRST VIEWPORT: Desktop 1440 : sidebar 260 (marque, 4 entrées, encart santé des
+Sources, session PIN + Verrouiller en pied) ; contenu max 1280 : titre Crimson 40
+« Tableau de bord », actions à droite (« Déclarer un soin » primaire) ; rangée de
+trois cartes (soin prioritaire, prochain arrosage, guidance saisonnière) ; calendrier
+7 jours (jour courant cerné vert forêt) à gauche, climat par pièce + météo + dernière
+Sollicitation à droite. Mobile 390 : en-tête sticky, mêmes blocs empilés, calendrier
+en liste de jours, bottom nav 4 icônes. Interaction signature : la Déclaration
+express depuis une tuile de la fiche, confirmée sous le pouce.
 
-FORM: Chosen form = challenger card « Le Folio Botanique » (catalogId
-editorial-sequence-montage-botanical-folio-season), re-roll 1 registre bolder, choix
-d'Arnaud sur le canal question structurée (page fermée sans réponse) ; fusion épinglée
-par Arnaud : le tampon daté du Carnet du Jardin (monde éliminé, élément traduit).
-SEED REFERENCE: seed:6a5684d3b1fe0371
+FORM: Chosen form = référence externe épinglée par l'utilisateur (export Google Stitch,
+13 écrans), adaptée au contenu réel par le grilling du 28/11/2026 ; build code-led
+(surface Operate), les captures Stitch servent de référence de critique au finish.
+SEED REFERENCE: seed: none (direction pinned by user — Stitch export)
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish
-review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+review, the verdict, and DESIGN.md (+ sidecar) rewritten for the new world.

@@ -1,317 +1,408 @@
 ---
 name: AgentJardinier
-description: Le Folio Botanique - the app is a fixed-scale botanical folio; every plant a plate, every Déclaration a dated stamp, every Conseil a graphite margin note.
+description: Herbier & précision domotique - a contemporary herbarium notebook kept with the rigor of a home-automation observatory; botanical Crimson Pro titles, mineral sage containers, crisp mono measures, a forest green that acts and a terracotta that marks the pot.
 colors:
-  papier: "#f7f3e9"
-  plaque: "#fbf8f1"
-  plaque-hors: "#f5eddc"
-  plaque-retard: "#f6e9e3"
-  encre: "#2b2b2b"
-  graphite: "#6b6862"
-  filet: "#d8cbb4"
-  filet-fort: "#a69678"
-  vert: "#3e6b4f"
-  vert-hover: "#2f5440"
-  vert-fond: "#e8efe6"
-  ocre: "#8a6510"
-  ocre-vif: "#c9a227"
-  ocre-fond: "#f3e7c9"
-  sur-ocre: "#2b2b2b"
-  rouge: "#a63a2e"
-  rouge-hover: "#8c2f25"
-  rouge-fond: "#f6e8e4"
-  gel-fond: "#dde4ee"
-  gel-texte: "#41506b"
-  canicule-fond: "#f6e3ce"
-  canicule-texte: "#8a5a18"
-  feuille-air-humide: "#5a8fa6"
-  feuille-froid: "#5a7aa6"
-  feuille-chaud: "#b5762e"
+  surface: "#fbfbf9"
+  conteneur: "#f0f3ef"
+  conteneur-haut: "#e4eae2"
+  tuile: "#ffffff"
+  encre: "#1e2421"
+  encre-douce: "#57645c"
+  outline: "#707e75"
+  bord: "rgb(112 126 117 / 0.2)"
+  bord-fort: "rgb(112 126 117 / 0.42)"
+  primaire: "#1b4332"
+  primaire-survol: "#24563f"
+  sur-primaire: "#ffffff"
+  accent: "#2d6a4f"
+  sauge: "#e8efe9"
+  terre: "#964527"
+  terre-fond: "#f8ebe4"
+  succes: "#15803d"
+  succes-fond: "#eaf6ee"
+  ambre: "#b45309"
+  ambre-fond: "#fdf3e3"
+  bleu: "#1d4ed8"
+  bleu-fond: "#ecf1fd"
+  teal: "#0e7490"
+  teal-fond: "#e6f4f7"
+  orange: "#c2410c"
+  orange-fond: "#fdeee6"
+  rouge: "#b91c1c"
+  rouge-survol: "#991b1b"
+  rouge-fond: "#fdecec"
+  sur-danger: "#ffffff"
+  voile: "rgb(19 23 21 / 0.42)"
 typography:
   display:
-    fontFamily: "Commissioner, sans-serif"
+    fontFamily: "Crimson Pro, Georgia, serif"
+    fontSize: "40px"
+    fontWeight: 600
+    lineHeight: "48px"
+    letterSpacing: "-0.5px"
+  headline:
+    fontFamily: "Crimson Pro, Georgia, serif"
     fontSize: "22px"
     fontWeight: 600
-    lineHeight: 1.2
-  headline:
-    fontFamily: "Commissioner, sans-serif"
-    fontSize: "15.5px"
-    fontWeight: 600
+    lineHeight: "28px"
   title:
-    fontFamily: "Commissioner, sans-serif"
-    fontSize: "12px"
+    fontFamily: "Crimson Pro, Georgia, serif"
+    fontSize: "19px"
     fontWeight: 600
-    letterSpacing: "0.12em"
-  body:
-    fontFamily: "Commissioner, sans-serif"
+    lineHeight: 1.2
+  espece:
+    fontFamily: "Crimson Pro, Georgia, serif"
     fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.5
-  espece:
-    fontFamily: "Commissioner, sans-serif"
-    fontSize: "12.5px"
+  body:
+    fontFamily: "Commissioner, system-ui, sans-serif"
+    fontSize: "14px"
     fontWeight: 400
-  annotation:
-    fontFamily: "Commissioner, sans-serif"
-    fontSize: "12.5px"
+    lineHeight: 1.45
+  label:
+    fontFamily: "Commissioner, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+  parole:
+    fontFamily: "Commissioner, system-ui, sans-serif"
+    fontSize: "14.5px"
     fontWeight: 400
-    lineHeight: 1.5
-  mono-tete:
-    fontFamily: "Source Code Pro, monospace"
-    fontSize: "9px"
-    fontWeight: 400
-    letterSpacing: "0.14em"
-  mono-etat:
-    fontFamily: "Source Code Pro, monospace"
-    fontSize: "10px"
-    fontWeight: 400
-    letterSpacing: "0.08em"
-  mono-tampon:
-    fontFamily: "Source Code Pro, monospace"
-    fontSize: "9px"
-    fontWeight: 400
-    letterSpacing: "0.1em"
-  mono-mesure:
-    fontFamily: "Source Code Pro, monospace"
-    fontSize: "11px"
-    fontWeight: 400
+    lineHeight: 1.6
+  mesure:
+    fontFamily: "Source Code Pro, ui-monospace, monospace"
+    fontSize: "13.5px"
+    fontWeight: 500
+    fontFeature: "\"tnum\" 1"
 rounded:
-  boite: "2px"
-  point: "50%"
+  sm: "6px"
+  base: "10px"
+  md: "14px"
+  lg: "20px"
+  xl: "28px"
+  pastille: "999px"
 spacing:
-  ecart: "8px"
-  respiration: "10px"
-  colonne: "12px"
-  page: "14px"
-  section: "16px"
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  carte: "18px"
+  carte-bureau: "26px"
+  page: "16px"
+  page-bureau: "44px"
 components:
   bouton-primaire:
-    backgroundColor: "{colors.vert}"
-    textColor: "{colors.papier}"
-    rounded: "{rounded.boite}"
-    padding: "12px 16px"
+    backgroundColor: "{colors.primaire}"
+    textColor: "{colors.sur-primaire}"
+    rounded: "{rounded.sm}"
+    padding: "0 18px"
+    height: "44px"
   bouton-primaire-hover:
-    backgroundColor: "{colors.vert-hover}"
-  bouton-neutre:
-    backgroundColor: "{colors.plaque}"
-    textColor: "{colors.encre}"
-    rounded: "{rounded.boite}"
-    padding: "12px 16px"
-  bouton-neutre-hover:
-    backgroundColor: "{colors.encre}"
-    textColor: "{colors.papier}"
-  bouton-destructif:
+    backgroundColor: "{colors.primaire-survol}"
+  bouton-second:
+    backgroundColor: "{colors.conteneur}"
+    textColor: "{colors.primaire}"
+    rounded: "{rounded.sm}"
+    padding: "0 18px"
+    height: "44px"
+  bouton-second-hover:
+    backgroundColor: "{colors.conteneur-haut}"
+  bouton-danger:
     backgroundColor: "{colors.rouge}"
-    textColor: "{colors.papier}"
-    rounded: "{rounded.boite}"
-  bouton-plus:
-    backgroundColor: "{colors.vert}"
-    textColor: "{colors.papier}"
-    rounded: "{rounded.boite}"
-    size: "42px"
-  puce-filtre:
-    backgroundColor: "{colors.plaque}"
+    textColor: "{colors.sur-danger}"
+    rounded: "{rounded.sm}"
+    padding: "0 18px"
+    height: "44px"
+  bouton-danger-hover:
+    backgroundColor: "{colors.rouge-survol}"
+  puce:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.encre}"
-    rounded: "{rounded.boite}"
-    padding: "0 14px"
+    rounded: "{rounded.pastille}"
+    padding: "0 16px"
     height: "40px"
-  puce-filtre-active:
-    backgroundColor: "{colors.encre}"
-    textColor: "{colors.papier}"
-  puce-filtre-horszone-active:
-    backgroundColor: "{colors.ocre-vif}"
-    textColor: "{colors.sur-ocre}"
-  plaque-plante:
-    backgroundColor: "{colors.plaque}"
-    textColor: "{colors.encre}"
-    rounded: "{rounded.boite}"
-    padding: "9px 12px"
-    width: "100%"
-  plaque-plante-horszone:
-    backgroundColor: "{colors.plaque-hors}"
-  plaque-plante-retard:
-    backgroundColor: "{colors.plaque-retard}"
-  champ:
-    backgroundColor: "{colors.plaque}"
-    textColor: "{colors.encre}"
-    rounded: "{rounded.boite}"
-    padding: "10px 12px"
-  modal-declaration:
-    backgroundColor: "{colors.papier}"
-    textColor: "{colors.encre}"
-    rounded: "{rounded.boite}"
-    width: "340px"
-  onglet-active:
-    backgroundColor: "{colors.vert}"
-    textColor: "{colors.papier}"
-    height: "54px"
-  badge-gel:
-    backgroundColor: "{colors.gel-fond}"
-    textColor: "{colors.gel-texte}"
-    rounded: "{rounded.boite}"
-    padding: "1px 7px"
-  badge-canicule:
-    backgroundColor: "{colors.canicule-fond}"
-    textColor: "{colors.canicule-texte}"
-    rounded: "{rounded.boite}"
-    padding: "1px 7px"
-  badge-retard:
+  puce-active:
+    backgroundColor: "{colors.primaire}"
+    textColor: "{colors.sur-primaire}"
+  pastille-ok:
+    backgroundColor: "{colors.succes-fond}"
+    textColor: "{colors.succes}"
+    rounded: "{rounded.pastille}"
+    padding: "2px 10px"
+  pastille-air-sec:
+    backgroundColor: "{colors.ambre-fond}"
+    textColor: "{colors.ambre}"
+    rounded: "{rounded.pastille}"
+    padding: "2px 10px"
+  pastille-air-humide:
+    backgroundColor: "{colors.teal-fond}"
+    textColor: "{colors.teal}"
+    rounded: "{rounded.pastille}"
+    padding: "2px 10px"
+  pastille-froid:
+    backgroundColor: "{colors.bleu-fond}"
+    textColor: "{colors.bleu}"
+    rounded: "{rounded.pastille}"
+    padding: "2px 10px"
+  pastille-chaud:
+    backgroundColor: "{colors.orange-fond}"
+    textColor: "{colors.orange}"
+    rounded: "{rounded.pastille}"
+    padding: "2px 10px"
+  pastille-retard:
     backgroundColor: "{colors.rouge-fond}"
     textColor: "{colors.rouge}"
-    rounded: "{rounded.boite}"
-    padding: "1px 7px"
+    rounded: "{rounded.pastille}"
+    padding: "2px 10px"
+  carte:
+    backgroundColor: "{colors.conteneur}"
+    textColor: "{colors.encre}"
+    rounded: "{rounded.lg}"
+    padding: "{spacing.carte}"
+  tuile:
+    backgroundColor: "{colors.tuile}"
+    textColor: "{colors.encre}"
+    rounded: "{rounded.base}"
+    padding: "12px 14px"
+  carte-plante:
+    backgroundColor: "{colors.conteneur}"
+    textColor: "{colors.encre}"
+    rounded: "{rounded.lg}"
+    padding: "14px"
+  champ:
+    backgroundColor: "{colors.tuile}"
+    textColor: "{colors.encre}"
+    rounded: "{rounded.sm}"
+    padding: "10px 14px"
+    height: "48px"
+  nav-laterale-active:
+    backgroundColor: "{colors.primaire}"
+    textColor: "{colors.sur-primaire}"
+    rounded: "{rounded.sm}"
+    padding: "0 14px"
+    height: "46px"
+  nav-basse-active:
+    backgroundColor: "{colors.sauge}"
+    textColor: "{colors.primaire}"
+    rounded: "{rounded.pastille}"
+    height: "48px"
+  echeance-arrosage:
+    backgroundColor: "{colors.bleu-fond}"
+    textColor: "{colors.bleu}"
+    rounded: "{rounded.sm}"
+    padding: "5px 9px"
+  echeance-engrais:
+    backgroundColor: "{colors.ambre-fond}"
+    textColor: "{colors.ambre}"
+    rounded: "{rounded.sm}"
+    padding: "5px 9px"
+  echeance-retard:
+    backgroundColor: "{colors.rouge-fond}"
+    textColor: "{colors.rouge}"
+    rounded: "{rounded.sm}"
+    padding: "5px 9px"
+  choix-type:
+    backgroundColor: "{colors.tuile}"
+    textColor: "{colors.encre}"
+    rounded: "{rounded.sm}"
+    height: "72px"
+  choix-type-active:
+    backgroundColor: "{colors.primaire}"
+    textColor: "{colors.sur-primaire}"
+  bouton-note-pertinent:
+    backgroundColor: "{colors.tuile}"
+    textColor: "{colors.succes}"
+    rounded: "{rounded.pastille}"
+    padding: "0 14px"
+    height: "36px"
+  bouton-note-non-pertinent:
+    backgroundColor: "{colors.tuile}"
+    textColor: "{colors.rouge}"
+    rounded: "{rounded.pastille}"
+    padding: "0 14px"
+    height: "36px"
+  feuille-declaration:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.encre}"
+    rounded: "{rounded.xl}"
+    padding: "10px 18px 18px"
+    width: "480px"
+  toast:
+    backgroundColor: "{colors.primaire}"
+    textColor: "{colors.sur-primaire}"
+    rounded: "{rounded.md}"
+    padding: "12px 16px"
 ---
 
 # Design System: AgentJardinier
 
 ## Overview
 
-**Creative North Star: "Le Folio Botanique"**
+**Creative North Star: "Herbier & précision domotique"**
 
-The app is a botanical folio kept at fixed scale. Each plant is a plate — a 44×44 miniature on a 1px sepia hairline, aligned on the same baseline across the inventory — and the whole UI reads as a set of quires: a mono head line, a counters line, quiet cream grounds, hairline rules under every section. The world refuses the generic "plant app" look, the dashboard cliché, and any return of the discarded comic-strip world (« La Ligne claire »): no heavy ink borders, no saturated all-over state grounds, no speech bubbles.
+The app is a contemporary herbarium notebook kept with the rigor of a home-automation observatory. Botanical titles, plant names and Latin species are set in Crimson Pro; the interface speaks Commissioner; every measured value (temperature, humidity, ages, counters, PIN digits) is set in Source Code Pro with tabular numerals. Surfaces are mineral: a near-white page, sage containers with a 1px outline-tinted border, white inner tiles that hold the readings and the botanical drawings. One forest green acts (primary buttons, the current navigation entry, the toast, today in the calendar); terracotta is the pot and the structural gestures; a small set of state hues (succès, ambre, bleu, teal, orange, rouge) carries the État of each plant, always as a tinted pill or a recolored leaf, never as a painted card. The direction was pinned by the user on a Google Stitch export (« AgentJardinier Botanical System », archived in `.impeccable/mocks/reference/stitch/`) and adapted to real content by the grilling of 2026-11-28.
 
-The folio carries two ink voices. The agent writes in **graphite italic** — margin annotations (the latest Conseil, readable without navigation) and the Latin species names. Arnaud writes in **full encre**: his Déclarations land as **dated stamps** — a 1.5px outlined box tilted −2°, inked by gesture type (water-green for arrosage, ocre for engrais, full encre for structural gestures). State is not painted loudly: it lives in the recolored leaf of the miniature (via the `--feuille` variable), a mono uppercase state word, and — only for hors zone and retard — a quiet tinted plate ground.
+Density is calm but complete. Mobile is the gesture at the foot of the plant: sticky header, stacked blocks, a bottom nav under the thumb, the Déclaration rising as a bottom sheet with the confirmation landing as a toast under the thumb. Desktop is the follow-up at the desk: a 260px sage sidebar (brand, four entries, Sources health, PIN session), content capped at 1280px, 40px Crimson titles and multi-column grids. The UI reflects and captures, it never pushes: no control writes to Home Assistant, the only write is a Déclaration (exactly 5 types: arrosage, rempotage, taille, bouturage, engrais) or a Pertinent / Non pertinent rating. Labels are glossary French from `CONTEXT.md`, with no dev jargon on screen; a block without real data is omitted or says it is waiting.
 
-Light and dark are one world. Dark is « le folio sous lampe »: the same folio seen under a lamp, every state color luminance-translated (charbon sépia `#1E1B17` family; exact values in the sidecar's `darkMode` extension), with the dedicated `--sur-ocre` ink token keeping dark ink on ocre fills in both modes. Motion is a page turn, not a dissolve: `steps(2)` jumps only, reduced-motion gated. Zéro ombre, zéro pilule, zéro dégradé; the corner radius ceiling is 2px.
+The world refuses the generic SaaS dashboard and any return of its replaced predecessor, « Le Folio Botanique » (DA v2), retired by this redesign. Light and dark ship as one world: dark is a deep green-black (`#131715` family) with a mint primary and luminance-translated state hues; values live in the sidecar's `darkMode`. Motion is short and ease-out (120ms state changes, 220ms entrances), with every entrance gated behind `prefers-reduced-motion`.
+
+Deliberate deviations from the Stitch reference: no eyebrow or kicker above any heading (the room moves into the meta line under the name); icons are inlined SVG paths from Material Symbols (Apache-2.0) and the three families are self-hosted woff2, with no icon font and no CDN, because the KNAS is offline; the species illustrations are offline SVG line drawings instead of Stitch's Google-hosted rasters; the Stitch 4px side stripe on the Conseil card became a 1px primaire-tinted border (finish review).
 
 **Key Characteristics:**
-- Fixed-scale 44×44 botanical plates on 1px sepia hairlines; radius 2px; zero shadows, zero gradients
-- Two ink voices: graphite italic = the agent (annotations, species names); encre + dated stamp tilted −2° = Arnaud
-- State system: vert = ok, ocre = hors zone, rouge-fruit reserved for retard + destructive, gel/canicule as tinted labels
-- Commissioner 400–700 + Source Code Pro 400–600, self-hosted woff2 (offline KNAS); italics are synthesized (`font-synthesis: style`)
-- Step motion: `steps(2)` at 140–160ms (feuille-entre, feuillet-pose, tampon-tombe), never a fade, `prefers-reduced-motion` gated
-- Light + dark (« le folio sous lampe »), luminance-translated, `--sur-ocre` ink on ocre fills in both modes
+- Crimson Pro 600 for titles and plant names, Crimson Pro italic for species, Commissioner for the interface, Source Code Pro 500 tabular for every measure; all self-hosted
+- Mineral layering: near-white surface, sage containers (radius 20px), white inner tiles (radius 10px), 1px outline borders at 20% alpha
+- One forest green that acts; terracotta for the pot and structural gestures; État carried by tinted pills and the recolored leaf
+- Soft radii scale 6 / 10 / 14 / 20 / 28 plus full pills for États, filters, ratings
+- Near-flat depth: only the bottom sheet and the toast cast a soft green-tinted shadow
+- Sidebar 260px at ≥1024px, bottom nav of 4 entries below; light + dark; ease-out motion 120-220ms, reduced-motion gated
 
 ## Colors
 
-A warm paper palette: creams and sepia hairlines carry the page, one botanical green acts, two earth inks (ocre, rouge-fruit) warn, and gel/canicule arrive as small tinted labels. Dark values for every token live in the sidecar (`darkMode`); the frontmatter carries the light canonicals.
+A mineral sage palette: near-white and sage carry the page, one forest green acts, terracotta grounds the pot, and six state hues each come as an ink plus a pale ground. Dark values for every token live in the sidecar (`darkMode`); the frontmatter carries the light canonicals.
 
 ### Primary
-- **Vert botanique** (`#3e6b4f`): the affirmative ink. Primary buttons and the « + », the active tab, the focus ring, confirmation borders, the arrosage stamp, the ok state word, and the resting leaf fill (`--feuille` default). Hover deepens to **vert botanique profond** (`#2f5440`); **fond vert** (`#e8efe6`) tints confirmations and quick-action hovers.
+- **Vert forêt** (primaire): the acting color. Primary buttons, the current sidebar entry (filled), the current bottom-nav label, pressed filter chips and Déclaration types, the toast, every h1-h3, filled PIN dots and the validate key, and the 2px ring around today in the desktop calendar. Hover deepens to **vert forêt survol** (primaire-survol). Ink on it is **sur primaire** (white in light, deep green `#082b1c` in dark).
+- **Vert feuille** (accent): the focus ring (2px outline, 2px offset), the caret, focused field borders, and the resting leaf fill of the botanical drawings (`--feuille` default, État « dans la zone »).
+- **Sauge** (sauge): the quiet green ground. Today's row in the calendar, the seasonal guidance box, the weather strip, the active bottom-nav icon pill, the agent's round avatar, hover on Déclaration tiles and PIN keys.
 
 ### Secondary
-- **Ocre** (`#8a6510`): the hors-zone voice at text grade — state words (`mot-etat--hors`), hors-zone plate borders, the engrais stamp. **Ocre vif** (`#c9a227`) is the fill grade: the active « hors zone » filter, the air-sec leaf tint, the kalanchoe flowers. **Fond ocre** (`#f3e7c9`) backs badges and the text selection. Ink set on any ocre-vif fill is always **encre sur ocre** (`--sur-ocre`, `#2b2b2b` light / `#1e1b17` dark) — never white, in either mode.
+- **Terre cuite** (terre / terre-fond): the pot of every botanical drawing (stroke terre on terre-fond) and the structural Déclaration family (rempotage, taille, bouturage) in history rounds and icons. It is a material color, not an alarm.
 
 ### Tertiary
-- **Rouge-fruit** (`#a63a2e`): reserved for retard and destructive. Retard badges (on **fond rouge-fruit** `#f6e8e4`), retard plate borders and grounds, the destructive button (hover `#8c2f25`), error boxes. It never decorates.
-- **Gel** (fond `#dde4ee` / texte `#41506b`) and **canicule** (fond `#f6e3ce` / texte `#8a5a18`): weather labels only, small mono caps on tinted ground — never state grounds, never buttons.
-- **Feuille tints** — feuille air humide (`#5a8fa6`), feuille froid (`#5a7aa6`), feuille chaud (`#b5762e`): the miniature's leaf recolors by État; air sec borrows ocre-vif, ok keeps vert.
+State hues, always used as an ink on its own pale ground (the `-fond` token), in pills, calendar items, history rounds and gauges:
+- **Succès** (succes): « Dans la zone », Sources ok, the Pertinent rating, the gauge's comfort band (succes at 18%).
+- **Ambre** (ambre): air sec, and the engrais family.
+- **Bleu** (bleu): froid and gel, and the arrosage family (calendar items, water-drop icons).
+- **Teal** (teal): air humide.
+- **Orange** (orange): chaud and canicule; also the kalanchoe flowers.
+- **Rouge** (rouge): retard, errors, the Non pertinent rating, destructive buttons (hover rouge-survol), a failing Source.
 
 ### Neutral
-- **Crème chaud** (`#f7f3e9`): the page ground (papier). **Planche crème** (`#fbf8f1`): every resting surface — plates, chips, inputs, keyboard keys. **Planche hors zone** (`#f5eddc`) and **planche retard** (`#f6e9e3`): the only tinted grounds, and they are quiet.
-- **Encre pleine** (`#2b2b2b`): Arnaud's ink and all primary text; in dark it becomes the lamp-lit light ink. **Graphite** (`#6b6862`): the agent's ink — annotations, species names, counters, placeholders, secondary mono.
-- **Filet sépia** (`#d8cbb4`): the 1px hairline everywhere (borders, rules, dividers). **Filet sépia fort** (`#a69678`): interactive borders (chips, inputs, neutral buttons), the stamp's default ink, underlines of links, and the miniature's pot.
+- **Surface** (surface): the page ground, inputs-adjacent chip ground, the bottom sheet.
+- **Conteneur** (conteneur) and **conteneur haut** (conteneur-haut): sage containers (cards, the sidebar, the secondary button) and their hover / track / skeleton step.
+- **Tuile** (tuile): white inner tiles inside containers: measures, illustrations, entries, Sollicitations, form fields, PIN keys.
+- **Encre** (encre): all body text. **Encre douce** (encre-douce): meta lines, labels, units, placeholders, inactive navigation.
+- **Bord** (bord): the 1px border of every container and divider. **Bord fort** (bord-fort): interactive borders (chips, fields, secondary buttons, rating buttons, Déclaration tiles), table header rules, dashed waiting states, the sheet handle. **Outline** (outline): field hover border only.
+- **Voile** (voile): the scrim behind the Déclaration sheet.
 
 ### Named Rules
-**The Two Inks Rule.** Two inks, one plate. Graphite italic speaks for the agent — annotations and Latin names, and nothing else. Full encre speaks for Arnaud and for the interface itself. A screen that says something in a third voice is wrong.
+**The One Acting Green Rule.** Forest green fills only what acts or what is current: the primary button, the current entry, a pressed choice, the toast, today. Everything at rest is sage, white or near-white.
 
-**The Fruit-Red Reserve Rule.** Rouge-fruit is reserved: retards, destructive buttons, errors. Ocre carries hors-zone and attention. Vert carries ok and every affirmative action. Gel and canicule are tinted labels, never grounds.
+**The Ink-on-Its-Ground Rule.** A state hue never appears as a solid fill. It is always its ink on its own `-fond` ground (pills, calendar items, rounds), or a leaf tint in a drawing. Rouge is reserved for retard, errors, Non pertinent and destructive actions.
 
 ## Typography
 
-**Display Font:** Commissioner (fallback `sans-serif`) — self-hosted variable woff2, weights 400–700, via `next/font/local`
-**Body Font:** Commissioner
-**Label/Mono Font:** Source Code Pro (fallback `monospace`) — self-hosted variable woff2, weights 400–600
+**Display Font:** Crimson Pro (fallback Georgia, serif), self-hosted variable woff2 200-900, roman and true italic
+**Body Font:** Commissioner (fallback system-ui, sans-serif), self-hosted variable woff2 400-700, roman only
+**Label/Mono Font:** Source Code Pro (fallback ui-monospace, monospace), self-hosted variable woff2 400-600
 
-**Character:** a humanist grotesque for the living text, a drafting mono for everything measured or dated — the plate label versus the accession record. No CDN: the KNAS serves offline, the fonts ship beside the code with their OFL.
+**Character:** a bookish old-style serif for what is botanical (titles, names, species) against a clean humanist grotesque for the interface, with a drafting mono for every number the Sources measure. The three ship beside the code with their OFL (`ui/src/fonts/OFL.txt`); `font-synthesis: style` is set globally: Commissioner ships no italic cut, so the agent's italic voice is synthesized, as in the Stitch reference; weights are never faked.
 
 ### Hierarchy
-- **Display** (600, 22px, 1.2): screen titles (Inventaire, fiche). Set 18px inside the ≥1024px observatory panel.
-- **Headline** (600, 15.5px): plate plant names (truncated, single line) and modal titles (15px).
-- **Title** (600, 12px, +0.12em, uppercase): section headers, sitting on a 1px hairline.
-- **Body** (400, 14px, 1.5): base text and form fields; definition rows run 13px, quick actions 12.5px.
-- **Espece** (400, 12.5px, italic, graphite): Latin species names, everywhere, always italic.
-- **Annotation** (400, 12.5px, italic, graphite): the agent's margin voice, opened by a mono caps kicker (8.5px, +0.1em, normal style).
-- **Mono-tête** (400, 9px, +0.14em, uppercase, graphite): the folio head line and footers.
-- **Mono-état** (400, 10px, +0.08em, uppercase): state words and the état line on plates.
-- **Mono-tampon** (400, 9px, +0.1em, uppercase): dated stamps (badges run 9.5px, source words 9.5px).
-- **Mono-mesure** (400, 11px, tabular-nums): counters and measurements; PIN cells run 22px mono.
+- **Display** (Crimson 600, 40px / 48px, -0.5px): page titles at ≥1024px and the fiche plant name; 24px / 30px in the mobile sticky header, 30px on the PIN card.
+- **Headline** (Crimson 600, 22px / 28px): card heads at ≥1024px (20px / 26px on mobile), signal-card values (21-22px), the fiche name on mobile, bottom-sheet title (24px).
+- **Title** (Crimson 600, 19px, 1.2): plant names on inventory cards (22px at ≥1024px), room names in the climate block.
+- **Espèce** (Crimson italic 400, 14px, encre douce): Latin species names everywhere; 16px in the form's species field.
+- **Body** (Commissioner 400, 14px, 1.45): base text; definition rows 13.5px; fields 15px.
+- **Label** (Commissioner 600, 13px): field labels, signal-card labels, Déclaration tile names, filter chips (14px), navigation (14.5px sidebar, 11px bottom nav).
+- **Parole** (Commissioner 400 italic, synthesized, 14.5px, 1.6, max 75ch): the agent's words (Conseil, Sollicitation) inside a white tile, quoted with « ». History notes and the fiche meta line share the italic.
+- **Mesure** (Source Code Pro 500, 13.5px, tabular): temperatures, humidities, rhythms, ages (« il y a 2 j »), card meta; 15px in room tiles and gauges, 22px on PIN keys.
 
 ### Named Rules
-**The Latin Name Rule.** Species names are always Commissioner italic, sentence case, graphite. The shipped cut has no italic file: the italic is synthesized (`font-synthesis: style`), and that is the system's intent — never substitute small caps or mono for it.
+**The Botanical Serif Rule.** Crimson Pro carries what belongs to the herbarium (page and card titles, plant and room names, species in true italic) and nothing else. Buttons, labels, navigation and paragraphs stay Commissioner.
 
-**The Measured-Mono Rule.** Everything that measures or is dated goes to Source Code Pro, uppercase, letterspaced, tabular: the head line, counters, state words, stamps, badges, source words. Living text stays Commissioner. The mono never carries paragraphs.
+**The Measured-Mono Rule.** Every value a Source measures or a clock dates goes to Source Code Pro 500 with tabular numerals, sentence case, no letterspacing. The mono never carries a sentence.
 
 ## Layout
 
-Mobile-first, designed at 390×844, served as a static export. The page frame is a 14px padding (`--folio`); the inventory list runs single-column with an 8px gap between plates; sections follow at 16px; definition rows sit on 1px hairlines with 7px vertical padding. The accueil frame is full-height (`100dvh`): header and bottom nav pinned, the plate list scrolling inside.
+Mobile-first, served as a static export. Below 1024px: a sticky header (blurred surface at 92%, 1px bottom border) holding an optional round back button, the 24px title, a 12px meta line and the actions; content padded 16px with 104px bottom room for the fixed bottom nav (4 equal entries, 48px targets, safe-area aware). Blocks stack with a 16px gap; filter chips scroll horizontally edge to edge.
 
-Navigation is two tabs (Inventaire, Boucle) at every width below 1024px: a sticky bottom bar, 54px tall, on a 1px filet-fort top rule. At ≥1024px the folio opens « en vis-à-vis »: the plates reflow into a 2-column grid, the observatoire Boucle docks right as a fixed 420px panel (18px gap), and the bottom nav disappears — both quires share one screen. Below 1024px the panel is absent from the DOM render (`display: none`).
+At ≥1024px the shell becomes a grid: a 260px sticky sage sidebar and a content column capped at 1280px, padded 28px 44px 56px. The header turns static with a breadcrumb above the 40px title and actions aligned to its baseline; block gap grows to 24px; cards pad 26px. Grids: signal cards 3 columns; inventory 2 columns from 720px and 3 from 1280px; the dashboard main grid adds a 340px right column at 1440px; the fiche runs `1fr / 400px`; the form runs `360px / 1fr` (400px at 1280px); the observatory runs 5fr / 7fr; Sollicitations 2 then 3 columns at 1440px. The week calendar is a list of day rows on mobile and a 7-column grid at ≥1280px. Mobile and desktop share one DOM order (`display: contents` columns with `order`), so the thumb reaches the Déclaration tiles first.
 
-Modals are sheets of the folio, not overlays on a different grid: max-width 340px, centered, 16px padding, on a darkened veil (light `rgba(20,18,14,0.4)` / dark `rgba(0,0,0,0.55)`).
+Spacing rhythm: 4 / 8 / 12 / 16 / 24px, with 18px (mobile) and 26px (desktop) card padding. Breakpoints: 720, 1024, 1280, 1440px.
 
 ## Elevation & Depth
 
-No shadows exist in this system, and none are wanted: the shipped CSS contains zero `box-shadow` and zero gradients. Depth is drawn, not cast — 1px sepia hairlines separate and frame, quiet tinted grounds (hors zone, retard) lift a plate within the quire, and the modal sits on a darkened veil. Hover never lifts or glows: a plate's border simply strengthens from filet to filet-fort. The stamp's −2° tilt signals a gesture, not an elevation.
+Depth is tonal layering, not shadow: near-white surface, sage containers on a 1px bord border, white tiles inside them. Hover strengthens a border (bord to bord-fort, or a 40% primaire tint on plant cards) or steps a ground (conteneur to conteneur-haut); nothing lifts. Only two floating elements cast a shadow, both soft and green-tinted in light, black in dark: the Déclaration sheet and the toast. The sticky header and bottom nav use a translucent surface with a 10px backdrop blur instead of a shadow.
 
 ### Shadow Vocabulary
-None. This is a flat system by doctrine; see **The Hairline Rule** below.
+- **Ombre feuille** (`box-shadow: 0 -10px 36px rgb(27 67 50 / 0.16)`; dark `rgb(0 0 0 / 0.5)`): the bottom sheet, rising from below.
+- **Ombre toast** (`box-shadow: 0 8px 28px rgb(27 67 50 / 0.24)`; dark `rgb(0 0 0 / 0.5)`): the confirmation toast.
 
 ### Named Rules
-**The Hairline Rule.** No shadows, ever — no `box-shadow`, no glow, no gradient. Depth is 1px sépia hairlines, quiet tinted grounds, and the modal's veil. Nothing floats; everything is laid on the folio.
+**The Two Floating Things Rule.** Only the Déclaration sheet and the toast float. Cards, tiles, buttons and chips stay flat and separate by tone and a 1px border.
 
 ## Shapes
 
-The corner language is a 2px ceiling: every box in the shipped CSS corners at exactly 2px — buttons, chips, plates, inputs, badges, stamps, the modal, the keyboard keys. The single 50% radius is the 8px status dot. Strokes follow the same discipline: container borders are 1px hairlines (filet; filet-fort for interactive elements), the stamp outline is 1.5px — the system's only heavier stroke — and the 2px strokes that do exist are lines drawn *as* lines, not container borders: the annotation's left margin rule and the 2px vert focus outline. Empty and awaiting states are dashed 1px filet-fort boxes. The native select arrow is replaced by a drawn chevron (inline SVG, filet-styled); browser chrome is themed to the folio (ocre-fond selection, thin filet-fort scrollbar, 2px vert focus ring at 2px offset).
+Soft, nested radii that tighten inward: the PIN card and the sheet top at 28px, containers and plant cards at 20px, the calendar frame, Sollicitations and the agent's word tile at 14px, inner tiles, illustrations and entries at 10px, buttons, fields, keys and calendar items at 6px. Full pills (999px) are reserved for États, filter chips, rating buttons, round icon buttons and avatars, and the active bottom-nav icon. Borders are 1px everywhere; waiting states and the photo slot use a 1.5px dashed bord-fort border. The botanical drawings are line work at 1.3px in the encre token, leaf fills in `--feuille`, the pot in terre cuite. The native select arrow is replaced by a drawn Material chevron.
 
 ### Named Rules
-**The 2px Ceiling Rule.** Every box corners at 2px, never more — no pills, no lozenges, no bubbles. The only circle in the system is the 8px status dot.
-
-**The Tilted-Stamp Rule.** The −2° incline and the 1.5px outline exist only on Arnaud's dated stamps. The agent's annotations stand straight behind their margin rule; a leaning annotation is a forged stamp.
+**The Nested Radius Rule.** A child's radius is smaller than its parent's: 20px container, 10px tile, 6px control. Pills are for state and filters only, never for a primary action button.
 
 ## Components
 
-State changes snap — no CSS transitions ship on any control. The only motion in the system is three step animations, each gated behind `prefers-reduced-motion: no-preference`: **feuille-entre** (page enters, 140ms `steps(2)`, 12px slide), **feuillet-pose** (modal sheet is laid down, 140ms `steps(2)`, 10px drop), **tampon-tombe** (the confirming stamp falls, 160ms `steps(2)`, scale 1.18 → 1).
-
-### Named Rules
-**The Step Rule.** Motion moves in steps, never fades: feuille-entre (140ms steps(2)), feuillet-pose (140ms steps(2)), tampon-tombe (160ms steps(2)) — all gated behind prefers-reduced-motion: no-preference. A folio page turns; nothing cross-dissolves.
+Every control transitions color, background and border in 120ms ease-out. Entrances use 220ms `cubic-bezier(0.2, 0, 0, 1)`: the sheet rises 24px, the toast rises 16px, the scrim fades in 160ms, all inside `prefers-reduced-motion: no-preference`; under `reduce` all transitions drop to 0ms.
 
 ### Buttons
-- **Shape:** sharp-edged at the ceiling (2px radius); label 13px/600; padding 12px 16px.
-- **Primary:** vert fill, papier text — Valider, OK, notation. Hover: vert-hover fill. Disabled: filet fill, graphite text.
-- **Neutral (« blanc »):** plaque fill, encre text, 1px filet-fort border — Annuler, Modifier, retour. Hover inverts to encre fill, papier text.
-- **Destructive:** rouge-fruit fill, papier text; hover rouge-hover.
-- **« + »:** 42×42 vert square, 24px/600 glyph, on the header line.
-- **Quick actions** (5 Déclarations) and keyboard keys: plaque fill on a 1px filet-fort border, hover fond vert + vert border. A chosen notation stays full encre.
+- **Shape:** gently rounded (6px), 44px tall, 0 18px padding, Commissioner 600 14px, icon + label with an 8px gap.
+- **Primary:** forest green fill, sur-primaire text; hover primaire-survol. Disabled: conteneur-haut fill, encre douce text.
+- **Secondary:** conteneur fill, primaire text, 1px bord-fort border; hover conteneur-haut.
+- **Danger:** rouge fill, white text (deep red ink in system dark); hover rouge-survol.
+- **Icon / round:** 44px square or 40px round; the round back/close button sits on conteneur.
+- **Action link:** primaire 600 text with a chevron, underline on hover, 40px target.
 
 ### Chips
-- **Style:** plaque fill, 1px filet-fort border, 2px radius, min-height 40px, 12px/500, tabular numerals.
-- **State:** pressed = full encre fill, papier text. The « hors zone » chip pressed = ocre-vif fill with `--sur-ocre` ink, both modes.
+- **Filter chip (puce):** surface ground, 1px bord-fort, full pill, 40px, Commissioner 600 14px, tabular counts; pressed fills forest green.
+- **État pill (pastille):** full pill, 12px 500, a 6px dot in currentColor, the state ink on its `-fond` ground with a 32% currentColor border; « neutre » (no plant, no measure) is encre douce on white.
 
 ### Cards / Containers
-- **La plaque:** the signature card. Grid `44px / 1fr / auto`, 12px column gap, 9px 12px padding, 1px filet border, plaque ground; hover raises only the border to filet-fort. Variants: hors zone (plaque-hors ground, ocre border), retard (plaque-retard ground, rouge border). The whole plate is a stretched link target; the title stays a title.
-- **Feuille d'attente:** empty/loading/error states — dashed 1px filet-fort box, plaque ground, graphite 13px/500; `role="alert"` switches it to the rouge-fruit vocabulary.
-- **Modal de Déclaration:** papier sheet, max 340px, 1px filet-fort border, 16px padding, titled over a hairline; enters as feuillet-pose.
-- **Observatoire panel (≥1024px):** 420px fixed column, plaque ground, its own scroll.
+- **Corner Style:** 20px for cards, 10px for inner tiles.
+- **Background:** conteneur cards on the surface; tuile for anything nested inside.
+- **Shadow Strategy:** none (see Elevation & Depth).
+- **Border:** 1px bord; the Conseil card takes a 1px border of primaire at 40%; a plant in retard takes rouge at 35%.
+- **Internal Padding:** 18px mobile, 26px desktop; card heads carry an icon in primaire, a Crimson title, and an optional mono meta on the right.
+- **Signal card:** a label / value tile (13px label, Crimson value, 13.5px detail, a state-colored icon top right), the whole card a link.
 
 ### Inputs / Fields
-- **Style:** plaque fill, 1px filet-fort border, 2px radius, 14px text, 10px 12px padding; labels (« étiquette ») 11px/600 uppercase.
-- **Focus:** 2px solid vert outline, 1px offset (global ring: 2px offset 2px). Placeholders graphite at 90%; help text 11px graphite.
-- **Error:** `.erreur` — rouge-fond ground, rouge border and text, 13px/600. **Confirmation:** fond vert ground, vert border, and the falling stamp inside.
+- **Style:** white ground, 1px bord-fort, 6px radius, 48px tall, 15px text, label 13px 600 above; textarea 92px min; species field in Crimson italic, numeric fields in mono.
+- **Focus:** 2px accent outline at 0 offset and an accent border; hover darkens the border to outline.
+- **Error / Disabled:** the error box is rouge on rouge-fond with a 35% rouge border, 13.5px 600, a warning icon; the draft-restored note is succès on succès-fond. The « Préremplir par photo » slot is a dashed disabled block marked M4.
 
 ### Navigation
-Sticky bottom tab bar: 1px filet-fort top rule, two equal 54px tabs, 13px/600 uppercase +0.08em, separated by a 1px filet; the current tab is vert-filled with papier text. Hidden at ≥1024px. Back links are « retour » buttons (12px/600 uppercase, 1px filet-fort, hover fond vert).
+- **Sidebar (≥1024px):** conteneur ground, 1px right border; brand (44px forest-green round logo, Crimson 21px name); entries 46px, icon 22px + Commissioner 600 14.5px in encre douce, hover conteneur-haut + primaire, current entry filled forest green. Below them the Sources box (white tile, one mono line per Source, succès or rouge) and the PIN session footer with « Verrouiller ».
+- **Bottom nav (<1024px):** translucent surface with blur, 1px top border, 4 entries (Accueil, Inventaire, Boucle, Journal), icon over an 11px label; the current entry turns primaire 600 and its icon sits in a sauge pill.
+- **Breadcrumb (≥1024px):** 14px encre douce above the title, the current crumb in primaire.
 
-### Signature: La Plaque, Le Tampon, L'Annotation, La Miniature
-- **La plaque** states the plant at a glance: the 44×44 miniature whose leaf fill carries the État, the name, the italic species, the état line (8px dot in the feuille tint + mono caps « arrosé il y a N j » + retard badges), the mono caps state word top-right, and the compact dated stamp of the last Déclaration. On the inventory, the graphite annotation appears only under the first hors-zone plate.
-- **Le tampon** is Arnaud's dated gesture: 1.5px outlined box, −2°, mono caps 9px, transparent ground, inked by type — vert for arrosage, ocre for engrais, full encre for structural gestures (rempotage, taille, bouturage).
-- **L'annotation** is the agent's voice: 12.5px italic graphite behind a 2px filet margin rule, opened by a mono caps kicker (« Annotation de l'agent · [date] »).
-- **La miniature** is line botanical drawing, not iconography: 44×44 SVG (viewBox 48), 1.5px encre stroke, fills in `--feuille`, pot in filet-fort — one silhouette per species with a generic fallback. This is the only ink line in the system.
+### Carte plante (signature)
+The inventory card: a white illustration tile (64px square on mobile, 16:9 at ≥1024px) with the species drawing whose leaf takes the État tint, the Crimson name, the État pill top right, the italic species, a meta line (room · pot), retard pills when late, a white tile of mono measures (desktop), and a footer above a 1px border with the last watering and « Fiche plante & Déclarer ». The whole card is a stretched link; the edit pencil sits above it.
+
+### Déclaration express (signature)
+On the fiche, five tiles (one per Déclaration type, icon in a family-tinted round, last date in encre douce) open the sheet with plant and type preset. The sheet is a bottom sheet (28px top corners, handle, ombre feuille) below 720px and a centered 480px dialog (20px radius) above: Crimson title, the 5 type tiles in a 3-column grid (pressed = forest green), a « Maintenant / Hier soir » segmented control, an optional note, and a `1fr / 2fr` footer (Annuler, Déclarer …). On success a forest-green toast with a check icon lands under the thumb (80px above the bottom edge on mobile, centered in the content column on desktop) for 4 seconds.
+
+### Notation
+Pertinent / Non pertinent as two 36px pill buttons on white with a thumb icon, succès or rouge ink and a 40% tinted border; hover or pressed fills the matching `-fond` and the border goes full ink. The label above reads the current state in French.
+
+### Climat par pièce
+One white tile per room: Crimson room name, État pill (or « Pas de mesure » / « Aucune plante »), two conteneur measure cells (Température, Humidité) in 15px mono, the hosted plants in 12.5px; then the outdoor weather on a sauge strip with a gel or canicule pill. On the fiche, gauges show the room value as a 4px marker on an 8px pill track with the comfort band in succès at 18%.
+
+### Feuille d'attente
+Loading, empty and error states: a 1.5px dashed bord-fort box on conteneur, 14px encre douce; `role="alert"` switches to rouge on rouge-fond and offers « Nouvel essai ». The raw platform message never reaches the screen.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** carry the État in the leaf: recolor the miniature's fill via `--feuille` (vert ok, ocre-vif air sec, `#5a8fa6` air humide, `#5a7aa6` froid, `#b5762e` chaud) and pair it with the mono caps state word.
-- **Do** frame every box with a 1px hairline (`--filet`) and reserve `--filet-fort` for interactive borders, links and the stamp.
-- **Do** build dark as « le folio sous lampe »: luminance-translate every state color, and keep ink on ocre fills set to `--sur-ocre` in both modes.
-- **Do** draw focus as a 2px vert outline and links as encre underlined in filet-fort, turning vert on hover — never the browser default.
-- **Do** write labels in glossary French (Inventaire, Déclaration, État, Conseil, Boucle) — the folio speaks `CONTEXT.md`.
+- **Do** fill forest green only on what acts or is current (primary button, current entry, pressed choice, toast, today); keep everything at rest sage, white or near-white.
+- **Do** show an État as its ink on its own `-fond` ground in a full pill, and tint the drawing's leaf through `--feuille` (accent, ambre, teal, bleu, orange).
+- **Do** set every measured value in Source Code Pro 500 with tabular numerals, and every plant name and title in Crimson Pro 600, species in Crimson italic.
+- **Do** nest radii inward: 20px container, 10px inner tile, 6px control.
+- **Do** ship both themes from the same tokens and keep icons as inline Material Symbols SVG and fonts as self-hosted woff2 (the KNAS is offline).
+- **Do** write labels in glossary French (Inventaire, Déclaration, État, Conseil, Sollicitation, Boucle, Sources) and omit a block that has no real data.
 
 ### Don't:
-- **Don't** drop a shadow or a gradient; depth is hairlines, tinted grounds and the modal veil only.
-- **Don't** round anything past 2px or into a pill; the 8px status dot is the system's only circle.
-- **Don't** fade anything in or tween a control; motion is `steps(2)` only (140–160ms), always under a `prefers-reduced-motion` guard.
-- **Don't** paint the resting plate: at rest it stays plaque cream. Only hors zone and retard take a quiet tinted ground — a saturated all-over state ground is the discarded v1 world (« La Ligne claire »), not this one.
-- **Don't** border a box with heavy ink (the discarded 2px black trait): the only ink line is the 1.5px botanical stroke inside the SVG miniatures.
-- **Don't** tilt an annotation or lean a hairline; the −2° belongs to Arnaud's stamps alone.
-- **Don't** load fonts from a CDN — Commissioner and Source Code Pro ship as self-hosted woff2 beside the code (the KNAS is offline).
+- **Don't** put an eyebrow or kicker above a heading; the room or context goes in the meta line under it.
+- **Don't** add a side stripe to a card; the Conseil card is distinguished by a 1px primaire border at 40%.
+- **Don't** cast a shadow on a card, tile, button or chip; only the Déclaration sheet and the toast float.
+- **Don't** paint a whole card in a state hue; state lives in pills, calendar items, rounds and the leaf.
+- **Don't** load an icon font, a web font or a raster illustration from a CDN or remote host.
+- **Don't** add a Déclaration type beyond the five, a control that writes to Home Assistant, or a screen element that pushes the user; the UI reflects and captures.
+- **Don't** show dev jargon (codes, endpoints, function names, raw error messages) on screen.
