@@ -23,7 +23,9 @@ export interface DeclarationParType {
 
 export interface Retard {
   type: string;
-  jours: number;
+  jours: number; // days since the last Déclaration of the type
+  frequence_jours: number;
+  jours_retard: number; // days past the seasonal rhythm (what the UI shows)
 }
 
 export interface ConseilPlante {
@@ -38,11 +40,17 @@ export interface Plante {
   piece: string;
   pot: string | null;
   note: string | null;
+  emplacement: string | null;
+  pot_matiere: "terracotta" | "ceramique" | "plastique" | "reserve_eau" | null;
+  date_acquisition: string | null;
+  substrat: string | null;
+  humidite_cible: number | null;
   a_documenter: boolean;
   lumiere: string;
   groupe: string;
   arrosage: string;
   saisonnalite: string;
+  arrosage_frequence_jours: number;
   exigences: Exigences;
   resolved: { air_sec: number; air_humide: number; froid: number; chaud: number };
   etats: { ids: string[]; labels: string[] };
@@ -143,4 +151,33 @@ export interface PlantInput {
   saisonnalite: string;
   pot?: string;
   note?: string;
+  emplacement?: string;
+  pot_matiere?: "terracotta" | "ceramique" | "plastique" | "reserve_eau";
+  date_acquisition?: string;
+  substrat?: string;
+  humidite_cible?: number;
+}
+
+// GET /calendar (DA v3 grilling, 2026-11-28): the week's dues computed by
+// the backend from calendar.yaml + the last Déclarations. Read-only.
+export interface EcheanceCalendrier {
+  plante_id: string;
+  plante: string;
+  type: "arrosage" | "engrais";
+  en_retard: boolean;
+  jours_retard: number;
+}
+
+export interface JourCalendrier {
+  date: string;
+  echeances: EcheanceCalendrier[];
+}
+
+export interface Calendrier {
+  generated_at: string;
+  debut: string;
+  jours: JourCalendrier[];
+  saison: "croissance" | "transition" | "repos";
+  fenetres: { action: string; plantes: { id: string; nom: string }[] }[];
+  notes: { plante_id: string; plante: string; texte: string; fragile: boolean }[];
 }

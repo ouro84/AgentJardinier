@@ -39,6 +39,7 @@ from agentjardinier.calendar import (
     SAISON_REPOS,
     SAISON_TRANSITION,
     Calendar,
+    Note,
     Window,
 )
 from agentjardinier.care import ARROSAGE, Retard, due_care
@@ -355,6 +356,25 @@ def _saison_guidance(
     )
 
 
+def open_windows(
+    plant: Plant, calendar: Calendar, month: int
+) -> list[tuple[str, Window]]:
+    """The guided action windows open for this plant's species this month."""
+    return [
+        (action, calendar.fenetres[action])
+        for action in _GUIDED_ACTIONS
+        if calendar.fenetres[action].is_open(plant.espece, month)
+    ]
+
+
+def open_note(plant: Plant, calendar: Calendar, month: int) -> Note | None:
+    """The species' seasonal note if its window holds this month, else None."""
+    note = calendar.notes.get(plant.espece)
+    if note is not None and month in note.fenetre:
+        return note
+    return None
+
+
 def guidance_sollicitations(
     inventory: Inventory, calendar: Calendar, now: datetime
 ) -> list[Sollicitation]:
@@ -370,16 +390,14 @@ def guidance_sollicitations(
     saison = calendar.saison_for(month)
     out: list[Sollicitation] = []
     for plant in inventory.plants:
-        for action in _GUIDED_ACTIONS:
-            window = calendar.fenetres[action]
-            if window.is_open(plant.espece, month):
-                out.append(_fenetre_guidance(action, plant, window, year))
+        for action, window in open_windows(plant, calendar, month):
+            out.append(_fenetre_guidance(action, plant, window, year))
         if calendar.engrais_ouvert(month):
             out.append(_engrais_guidance(plant, year))
         frequence = calendar.arrosage_jours(plant.groupe, month)
         out.append(_saison_guidance(plant, saison, frequence, year))
-        note = calendar.notes.get(plant.espece)
-        if note is not None and month in note.fenetre:
+        note = open_note(plant, calendar, month)
+        if note is not None:
             out.append(
                 Sollicitation(
                     type_="guidance",

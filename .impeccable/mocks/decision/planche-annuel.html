@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>E2 · Inventaire — La Planche d'Annuel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16181A;--hair:#C9C7C4;--mut:#5B6660;--amber:#B98A2C;--okc:#3E7A54;--airc:#A8701F;--grot:'Commissioner',sans-serif;--mono:'Source Code Pro',monospace}
+*{box-sizing:border-box}
+body{width:390px;height:844px;margin:0;overflow:hidden;position:relative;display:flex;flex-direction:column;background:#F5F4F6;color:var(--ink);font-family:var(--grot)}
+body::before{content:'';position:absolute;inset:-40px;z-index:0;pointer-events:none;background:radial-gradient(560px 420px at 88% 0%,#FAF6F5,transparent 62%),radial-gradient(660px 540px at 0% 100%,#EEF3EF,transparent 62%);animation:drift 46s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-16px,12px)}}
+body>*{position:relative;z-index:1}
+.bar{flex:none;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#F5F4F6;border-bottom:1px solid var(--hair);font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase}
+.bar .dim{color:var(--mut)}
+.head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.head h1{margin:0;font-size:34px;font-weight:500;letter-spacing:-.02em;line-height:1}
+.head button{width:40px;height:40px;border:0;padding:0;background:var(--ink);color:#fff;font-family:var(--mono);font-size:20px;line-height:1}
+main{flex:1;min-height:0;margin:8px 16px 10px;display:flex;flex-direction:column;justify-content:space-between}
+.plate{position:relative;z-index:0;border:1px solid var(--hair);padding:10px 12px}
+.plate.ok{background:#F2F5F1}
+.plate.air{background:#FAF2EB}
+.plate.retard{background:#F5F4F6}
+.plate::before,.plate::after{content:'+';position:absolute;font-family:var(--mono);font-size:10px;line-height:1;opacity:.7}
+.plate::before{top:-6px;right:-6px}
+.plate::after{bottom:-6px;left:-6px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.plate h2{margin:0;font-size:17px;font-weight:600;line-height:1.15}
+.tok{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.14em;white-space:nowrap}
+.tok.ok{color:var(--okc)}
+.tok.air{color:var(--airc)}
+.tok.retard{color:var(--amber)}
+.latin{margin:3px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.credits{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--hair);font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--mut)}
+.caption{margin:8px 0 0;font-size:13px;line-height:1.4}
+.stamp{position:absolute;top:-14px;right:-20px;width:76px;height:76px;z-index:-1;animation:spin 25s linear infinite}
+.stamp svg{display:block;width:100%;height:100%}
+@keyframes spin{to{transform:rotate(360deg)}}
+nav{flex:none;height:54px;display:flex;gap:8px;padding:8px 12px;background:#F5F4F6;border-top:1px solid var(--hair)}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
+.tab.on{background:var(--ink);color:#fff}
+.tab.off{background:#F5F4F6;color:var(--ink);outline:1px solid var(--hair);outline-offset:-1px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span>AGENTJARDINIER</span>
+  <span class="dim">6 PLANTES · 4 HORS ZONE · SALON 38 % · 19,8 °C</span>
+</header>
+<div class="head">
+  <h1>Inventaire</h1>
+  <button aria-label="Ajouter une plante">+</button>
+</div>
+<main>
+  <section class="plate air">
+    <div class="stamp"><svg viewBox="0 0 76 76" aria-hidden="true">
+      <circle cx="38" cy="38" r="33" fill="none" stroke="#16181A"/>
+      <circle cx="38" cy="38" r="24" fill="#DCDDF3"/>
+      <path id="ring" d="M38 5a33 33 0 1 1 0 66a33 33 0 1 1 0-66" fill="none"/>
+      <text font-family="'Source Code Pro',monospace" font-size="7.5" letter-spacing="0.7" fill="#16181A"><textPath href="#ring">BULLETIN DE L'AGENT · ÉMIS LE 18 NOV ·</textPath></text>
+      <text x="38" y="37" text-anchor="middle" font-family="'Source Code Pro',monospace" font-size="10" fill="#16181A">∷</text>
+      <text x="38" y="48" text-anchor="middle" font-family="'Source Code Pro',monospace" font-size="9" letter-spacing="1" fill="#16181A">AGENT</text>
+    </svg></div>
+    <div class="row"><h2>plante Bastien</h2><span class="tok air">AIR SEC</span></div>
+    <p class="latin">Phlebodium aureum</p>
+    <p class="credits">RELEVÉ A. · ARROSÉ 16 NOV · 38 % &lt; 40 %</p>
+    <p class="caption">Rapprocher de la fenêtre est ; brumiser les frondes le matin.</p>
+  </section>
+  <section class="plate ok">
+    <div class="row"><h2>Croton</h2><span class="tok ok">OK</span></div>
+    <p class="latin">Codiaeum variegatum</p>
+    <p class="credits">RELEVÉ A. · ARROSÉ 19 NOV · 19,8 °C</p>
+  </section>
+  <section class="plate air">
+    <div class="row"><h2>Grand Pothos</h2><span class="tok air">AIR SEC</span></div>
+    <p class="latin">Epipremnum aureum</p>
+    <p class="credits">RELEVÉ A. · ARROSÉ 12 NOV · 38 % &lt; 40 %</p>
+  </section>
+  <section class="plate air">
+    <div class="row"><h2>Petit Pothos</h2><span class="tok air">AIR SEC</span></div>
+    <p class="latin">Epipremnum aureum</p>
+    <p class="credits">RELEVÉ A. · ARROSÉ 12 NOV · 38 % &lt; 40 %</p>
+  </section>
+  <section class="plate ok">
+    <div class="row"><h2>Plante ZZ</h2><span class="tok ok">OK</span></div>
+    <p class="latin">Zamioculcas zamiifolia</p>
+    <p class="credits">RELEVÉ A. · ARROSÉ 10 NOV · 22,4 °C</p>
+  </section>
+  <section class="plate retard">
+    <div class="row"><h2>Kalanchoé</h2><span class="tok retard">RETARD · 18 J</span></div>
+    <p class="latin">Kalanchoe blossfeldiana</p>
+    <p class="credits">RELEVÉ A. · ARROSÉ 28 OCT · EN RETARD DE 18 J</p>
+  </section>
+</main>
+<nav>
+  <span class="tab on">Inventaire</span>
+  <span class="tab off">Boucle</span>
+</nav>
+</body>
+</html>

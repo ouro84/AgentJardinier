@@ -1,14 +1,15 @@
-// E4 édition : la fiche existante pré-remplit le formulaire ; les seuils
-// à source « plante » y sont, les autres restent vides (héritage).
+// E4 edit: the existing fiche prefills the form; thresholds whose source is
+// "plante" are filled, the others stay empty (inheritance).
 
 "use client";
 
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { FormulairePlante } from "@/components/FormulairePlante";
-import { PlancheAttente } from "@/components/PlancheAttente";
-import { Onglets } from "@/components/Onglets";
+import { Cadre } from "@/components/Cadre";
+import { FormulairePlante, ID_FORMULAIRE } from "@/components/FormulairePlante";
+import { FeuilleAttente } from "@/components/FeuilleAttente";
+import { Icone } from "@/components/Icone";
 import { useEcran } from "@/lib/hooks";
 import type { Fiche, Inventaire } from "@/lib/types";
 
@@ -16,36 +17,46 @@ function ModifierInterne() {
   const parametres = useSearchParams();
   const id = parametres.get("id") ?? "";
   const inventaire = useEcran<Inventaire>("/inventory");
-  const fiche = useEcran<Fiche>(id === "" ? "/inventory" : `/inventory/plants/${encodeURIComponent(id)}`);
-
-  const erreur = inventaire.erreur ?? (id === "" ? "Aucune plante demandée." : fiche.erreur);
+  const fiche = useEcran<Fiche>(id === "" ? null : `/inventory/plants/${encodeURIComponent(id)}`);
+  const plante = fiche.donnees?.plante ?? null;
+  const lienFiche = id === "" ? "/inventaire" : `/plante?id=${encodeURIComponent(id)}`;
+  const erreur = inventaire.erreur ?? fiche.erreur;
 
   return (
-    <main className="planche planche-entre">
-      <div className="cartouche">
-        <Link
-          href={id === "" ? "/" : `/plante?id=${encodeURIComponent(id)}`}
-          className="retour"
-          aria-label="Retour à la fiche"
-        >
-          ←
-        </Link>
-        <h1>Modifier</h1>
-      </div>
-      {erreur !== null && <PlancheAttente erreur={erreur} />}
-      {(inventaire.chargement || (id !== "" && fiche.chargement)) && <PlancheAttente chargement />}
-      {inventaire.donnees !== null && (id === "" || fiche.donnees !== null) && (
-        <FormulairePlante inventaire={inventaire.donnees} plante={fiche.donnees?.plante ?? null} />
+    <Cadre
+      titre={plante !== null ? `Modifier ${plante.nom}` : "Modifier"}
+      retour={{ href: lienFiche, libelle: "Retour à la fiche" }}
+      fil={[
+        { href: "/inventaire", libelle: "Inventaire" },
+        ...(plante !== null ? [{ href: lienFiche, libelle: plante.nom }] : []),
+        { libelle: "Modifier" },
+      ]}
+      actions={
+        <>
+          <Link href={lienFiche} className="bouton bouton--second seulement-desktop">
+            Annuler
+          </Link>
+          <button type="submit" form={ID_FORMULAIRE} className="bouton seulement-desktop">
+            <Icone nom="check" taille={20} />
+            Enregistrer
+          </button>
+        </>
+      }
+    >
+      {id === "" && <FeuilleAttente vide="Aucune plante demandée : choisissez-la dans l'Inventaire." />}
+      {erreur !== null && <FeuilleAttente erreur={erreur} />}
+      {(inventaire.chargement || fiche.chargement) && erreur === null && <FeuilleAttente chargement />}
+      {inventaire.donnees !== null && plante !== null && (
+        <FormulairePlante inventaire={inventaire.donnees} plante={plante} />
       )}
-      <Onglets />
-    </main>
+    </Cadre>
   );
 }
 
 export default function ModifierPage() {
   // useSearchParams needs a Suspense boundary under static export.
   return (
-    <Suspense fallback={<main className="planche"><PlancheAttente chargement /></main>}>
+    <Suspense fallback={<FeuilleAttente chargement />}>
       <ModifierInterne />
     </Suspense>
   );

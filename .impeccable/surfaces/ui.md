@@ -5,86 +5,94 @@ primary_target: "ui"
 related_targets: []
 ---
 
-# Surface brief — AgentJardinier app M3 (ui/)
+# Surface brief — AgentJardinier app M3 (ui/) — refonte DA v3 « Herbier & précision domotique »
 
 ## Scope & mode
 
-Toute l'UI M3 (E1-E7) : Next.js *static export* servi par FastAPI, mobile-first 390px
-derrière tailnet, auth PIN. Mode **Operate** — la tâche d'Arnaud : voir les États d'un
-coup d'œil, gérer l'Inventaire, déclarer en un geste devant la plante. Un seul monde
-visuel pour toutes les surfaces : La Ligne claire.
+Toute l'UI : E1 PIN, Tableau de bord (nouvel accueil), E2 Inventaire, E3 fiche + E5
+Déclaration express, E4 formulaire, E6 observatoire Boucle, E7 journal de pertinence.
+Next.js *static export* servi par FastAPI, derrière tailnet, auth PIN. Mode **Operate**.
+Mobile (au pied de la plante) **et** desktop (au bureau) sont deux usages de premier
+rang. Light **et** dark livrés. Remplace « Le Folio Botanique » (DA v2, partie au musée
+au commit de la refonte).
 
 ## Audience & job
 
-Arnaud, unique utilisateur. Debout devant la plante, téléphone en main (déclaration
-express), ou au bureau (observatoire, édition). Il connaît son projet : les libellés
-parlent le glossaire (Boucle, Source, Déclaration, État, Conseil, Inventaire,
-Sollicitation, Mode dégradé), jamais de jargon de dev (E4/P2/F13/M4/ADR interdits dans
-l'UI). Contraintes actées : pas de photo de plante en M3 (placeholder neutre, photos
-M4) ; l'UI reflète et saisit, ne pousse jamais — Hermes seul canal d'initiative ;
-badges = les 4 États du contrat (air sec, air humide, froid, chaud) + gel/canicule +
-retards ; 5 types de Déclaration ; nav = 2 onglets (Inventaire, Boucle).
+Arnaud, unique utilisateur. Mobile : debout, téléphone dans une main, arrosoir dans
+l'autre — déclarer en un geste, voir les États d'un coup d'œil. Desktop : suivi de la
+semaine, observatoire, édition de l'Inventaire. Libellés en glossaire `CONTEXT.md`
+uniquement ; aucun jargon de dev à l'écran (pas de codes F/P/ADR, pas d'endpoint, pas
+de nom de fonction). L'UI reflète et saisit, ne pousse jamais (Hermes seul canal
+d'initiative) ; aucune action qui écrit dans Home Assistant. Les 5 types de
+Déclaration actés (arrosage, rempotage, taille, bouturage, engrais), pas un de plus.
+Aucune donnée inventée : un bloc sans donnée réelle est omis ou dit qu'il attend.
 
 ## Direction choisie
 
-**La Ligne claire** (BD franco-belge, Hergé) — carte « IMPECCABLE'S PICK » de la
-deuxième main, choisie par Arnaud sur la page de décision du 20/11/2026. Le monde :
-papier planche #F7F3E8, trait noir uniforme 2px (cases, filets, miniatures), aplats
-plats sans dégradé ni ombre (vert #4C9F70 = ok, rouge #D64545 = air sec, jaune
-#E9B44C = accents/action, ciel #BFE3F0 = fonds de case), gouttières blanches, Rubik
-(capitales BD + corps). Geste signature : **la case de planche** — chaque plante une
-case bordée noir dont l'aplat de fond EST l'État, la miniature botanique dessinée au
-trait recolorée par état, le dernier Conseil dans un phylactère. Écran de référence
-(choisi, fixe) : `.impeccable/mocks/decision/ligne-claire.html` (390×844).
+**Référence épinglée par Arnaud (28/11/2026) : l'export Google Stitch
+« AgentJardinier Botanical System »** — archivé dans `.impeccable/mocks/reference/stitch/`
+(captures des 13 écrans + design system). Décisions du grilling du 28/11 :
 
-## Moment mémorable
+1. Monde visuel Stitch intégral (palette, Crimson Pro, conteneurs sauge, rayons doux,
+   pastilles, mises en page) ; **contenu réel** (API + glossaire), sections sans donnée
+   omises.
+2. Navigation : sidebar desktop ≥1024 (260px) + bottom nav mobile ; 4 entrées :
+   Tableau de bord (accueil `/`), Inventaire (`/inventaire`), Boucle, Journal.
+3. Ajouts retenus : Tableau de bord + calendrier de la semaine (endpoint lecture seule
+   `GET /calendar` depuis `calendar.yaml`) ; notation Pertinent / Non pertinent sur la
+   fiche (portée par la dernière Sollicitation de la plante — la Sollicitation reste
+   l'unité notée) ; jauges climat de la pièce vs seuils résolus sur la fiche ; encart
+   « Préremplir par photo » désactivé marqué M4.
+4. Retirés : jargon technique, « Brumiser tout le salon », « Interroger Home
+   Assistant », la Brumisation comme type de Déclaration.
+5. Illustrations : silhouettes SVG par espèce redessinées dans la tuile Stitch
+   (hors ligne, recolorées par État) ; les raster Stitch hébergés chez Google sont
+   écartés.
 
-Le phylactère : le dernier Conseil du produit — poussé par l'agent via Hermes —
-s'affiche en bulle dans la case de la plante, comme la voix de l'agent dans la
-planche. L'UI reflète ce que l'agent a dit, elle ne parle pas d'elle-même.
-
-## Décisions non résolues
-
-- Desktop ≥1024px : la planche passe en deux colonnes de cases + observatoire en
-  vis-à-vis (split panel style maquette Stitch, refonte en ligne claire) — à caler au
-  build.
-- Traitement du trait de miniature par espèce (une plante de connaissance de domaine
-  sans illustration = silhouette générique recolorée) — à caler au build.
-- E7 (journal de pertinence) : pas encore dessiné — à composer en ligne claire quand
-  l'écran sera construit (canal de notation toujours ouvert jusqu'à M5).
+Écarts assumés à la référence, imposés par le craft floor : pas de kicker au-dessus
+des titres (la pièce passe dans la ligne méta sous le nom), icônes en SVG inline
+(Material Symbols, Apache 2.0) au lieu de la police d'icônes CDN, polices auto-hébergées
+(KNAS hors ligne).
 
 ## Direction contract
 
-THESIS: L'app est une planche de BD franco-belge — chaque plante une case au trait
-noir uniforme et aux aplats francs, l'État porté par la couleur de fond de la case,
-le Conseil vivant dans un phylactère ; elle refuse le look « app de plantes » aux
-cartes molles pastel et le look tableau de bord générique.
+THESIS: L'app est un carnet d'herbier contemporain tenu avec la rigueur d'un
+observatoire domotique — titres botaniques en Crimson Pro, surfaces minérales sauge,
+mesures nettes en mono, un vert forêt qui agit et une terre cuite qui alerte ; elle
+refuse le tableau de bord SaaS générique, le jargon de dev à l'écran et tout retour du
+Folio (pas de tampon incliné, pas de filet sépia, pas de crème).
 
-OWN-WORLD: Papier planche #F7F3E8 ; trait noir uniforme 2px (bordures de cases,
-filets, miniatures botaniques) ; aplats plats : vert #4C9F70 = ok, rouge #D64545 =
-air sec, jaune #E9B44C = accents et action primaire, ciel #BFE3F0 = fonds de case ;
-gouttières blanches ; Rubik pour capitales BD et corps ; zéro dégradé, zéro ombre
-portée, coins de case nets (rayon 0 sur les bordures de trait, arrondis réservés aux
-bulles).
+OWN-WORLD: Light = surface #FBFBF9, conteneurs #F0F3EF / #E4EAE2, tuiles internes
+#FFFFFF, encre #1E2421, outline #707E75 (bordures à 15 %), primaire vert forêt #1B4332
+(accent #2D6A4F, secondaire #406A55), terracotta #964527. Dark = surface #131715,
+conteneurs #1B221E / #232D28, encre #E1E6E2, primaire #74C69D, terracotta #F49774.
+États : succès #15803D (dans la zone), ambre #B45309 (air sec / hors zone), bleu
+#1D4ED8 (froid, gel), rouge #B91C1C (retard, destructif). Crimson Pro 600 (titres,
+noms de plantes, espèces en italique) + Commissioner (interface) + Source Code Pro
+(mesures). Rayons 6/10/14/20/28 + pastilles ; ombres quasi absentes (bordures
+outline/15), bottom-sheet mobile avec ombre douce teintée vert ; motion ease-out
+120-220ms.
 
-STORY: Arnaud repère d'un coup d'œil les cases rouges (hors zone), entre dans une
-case comme dans une vignette (fiche plante), déclare en un geste ; l'observatoire se
-lit comme une planche d'exposition — Sources → États → activité ; il comprend que
-l'agent pilote (les phylactères) et que l'UI reflète et saisit sans jamais pousser.
+STORY: Arnaud ouvre l'app sur le Tableau de bord : le soin prioritaire, le prochain
+arrosage et la guidance de saison d'un regard, la semaine en calendrier, le climat
+par pièce. Devant la plante il ouvre la fiche, déclare en un tap (tuile « Arrosage —
+dernier il y a 6 j ») et le retour tombe sous le pouce. Au bureau, l'observatoire
+montre Sources et matrice des États ; le journal note la pertinence. L'UI reflète et
+saisit — elle ne pousse pas.
 
-FIRST VIEWPORT: 390×844 mobile-first, selon l'esquisse choisie
-`.impeccable/mocks/decision/ligne-claire.html` : cartouche titre « INVENTAIRE »
-(capitales, bordure noire 2px) + sous-ligne « 6 plantes · 4 hors zone · Salon
-38 % · 19,8 °C » + bouton « + » carré jaune bordé noir ; chips filtre « Toutes (6) »
-/ « Hors zone (4) » ; puis cases réglées une par plante (miniature trait noir
-recolorée par état, nom en capitales, latin en petites capitales, « Arrosé il y a N
-j ») ; phylactère du dernier Conseil sur la première case hors zone ; bottom nav 2
-onglets (Inventaire actif jaune, Boucle). Interaction signature : l'ouverture d'une
-case (fiche) = un changement de planche, pas un fade.
+FIRST VIEWPORT: Desktop 1440 : sidebar 260 (marque, 4 entrées, encart santé des
+Sources, session PIN + Verrouiller en pied) ; contenu max 1280 : titre Crimson 40
+« Tableau de bord », actions à droite (« Déclarer un soin » primaire) ; rangée de
+trois cartes (soin prioritaire, prochain arrosage, guidance saisonnière) ; calendrier
+7 jours (jour courant cerné vert forêt) à gauche, climat par pièce + météo + dernière
+Sollicitation à droite. Mobile 390 : en-tête sticky, mêmes blocs empilés, calendrier
+en liste de jours, bottom nav 4 icônes. Interaction signature : la Déclaration
+express depuis une tuile de la fiche, confirmée sous le pouce.
 
-FORM: Chosen form = pick card « La Ligne claire » de la deuxième main de direction
-(paye servie key a700d5f8, réponse optionId "ligne-claire", buildPath code non
-flippé). SEED REFERENCE: seed:cfe23a178afad148
+FORM: Chosen form = référence externe épinglée par l'utilisateur (export Google Stitch,
+13 écrans), adaptée au contenu réel par le grilling du 28/11/2026 ; build code-led
+(surface Operate), les captures Stitch servent de référence de critique au finish.
+SEED REFERENCE: seed: none (direction pinned by user — Stitch export)
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish
-review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+review, the verdict, and DESIGN.md (+ sidecar) rewritten for the new world.

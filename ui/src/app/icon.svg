@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- La Ligne claire : une feuille au trait, fond papier planche. -->
-  <rect width="32" height="32" fill="#F7F3E8"/>
-  <path d="M16 26V10" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M16 16C11 15 8 11 8 5C13 7 16 11 16 16Z" fill="#4C9F70" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M16 16C21 15 24 11 24 5C19 7 16 11 16 16Z" fill="#4C9F70" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M12 26H20L18.5 30H13.5Z" fill="#E9B44C" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Herbier & précision domotique (DA v3): the potted plant on forest green. -->
+  <rect width="32" height="32" rx="9" fill="#1B4332"/>
+  <svg x="5" y="5" width="22" height="22" viewBox="0 -960 960 960"><path fill="#FFFFFF" d="M317-140h326l48-190H269l48 190Zm0 60q-20 0-36.29-12.54Q264.43-105.08 259-125l-52-205h546l-52 205q-5.43 19.92-21.71 32.46Q663-80 643-80H317ZM180-390h600v-100H180v100Zm301-251q0-87 75-160.5T719-880q-3 81-67 150.5T510-645v95h330v160q0 24.75-17.62 42.37Q804.75-330 780-330H180q-24.75 0-42.37-17.63Q120-365.25 120-390v-160h330v-95q-78-15-141.5-84.5T241-880q88 5 164 78t76 161Z"/></svg>
 </svg>

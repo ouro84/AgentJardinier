@@ -20,6 +20,7 @@
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -45,7 +46,21 @@ _REQUIRED_FIELDS = (
     "arrosage",
     "saisonnalite",
 )
-_OPTIONAL_FIELDS = ("pot", "note", "a_documenter")
+_OPTIONAL_FIELDS = (
+    "pot",
+    "note",
+    "a_documenter",
+    "emplacement",
+    "pot_matiere",
+    "date_acquisition",
+    "substrat",
+    "humidite_cible",
+)
+# Identity fields added by the DA-redesign grilling (Q13, 2026-11-22): all
+# optional, all descriptive, none read by a rule (the État computation is
+# untouched). ``pot_matiere`` is a closed vocabulary; the UI shows the
+# French labels, the YAML stores the slug.
+_POT_MATIERES = ("terracotta", "ceramique", "plastique", "reserve_eau")
 
 
 @dataclass(frozen=True)
@@ -73,6 +88,11 @@ class Plant:
     saisonnalite: str
     pot: str | None = None
     note: str | None = None
+    emplacement: str | None = None
+    pot_matiere: str | None = None
+    date_acquisition: str | None = None
+    substrat: str | None = None
+    humidite_cible: float | None = None
     a_documenter: bool = False
 
 
@@ -128,6 +148,23 @@ def _optional_text(raw: dict[str, Any], key: str, context: str) -> str | None:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{context}: '{key}' must be a non-empty string")
     return value.strip()
+
+
+def _optional_date(raw: dict[str, Any], key: str, context: str) -> str | None:
+    value = raw.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(
+            f"{context}: '{key}' must be an ISO date string (YYYY-MM-DD)"
+        )
+    try:
+        date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(
+            f"{context}: '{key}' must be an ISO date (YYYY-MM-DD), got {value!r}"
+        ) from exc
+    return value
 
 
 def _requirement(values: Any, context: str) -> PlantRequirements:
@@ -197,6 +234,27 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
     if not isinstance(a_documenter, bool):
         raise ValueError(f"{context}: 'a_documenter' must be a boolean")
 
+    pot_matiere = raw.get("pot_matiere")
+    if pot_matiere is not None and pot_matiere not in _POT_MATIERES:
+        raise ValueError(
+            f"{context}: pot_matiere must be one of {list(_POT_MATIERES)}, "
+            f"got {pot_matiere!r}"
+        )
+    humidite_cible = raw.get("humidite_cible")
+    if humidite_cible is not None:
+        if isinstance(humidite_cible, bool) or not isinstance(
+            humidite_cible, (int, float)
+        ):
+            raise ValueError(
+                f"{context}: humidite_cible must be a number, got {humidite_cible!r}"
+            )
+        humidite_cible = float(humidite_cible)
+        if not 0 < humidite_cible <= 100:
+            raise ValueError(
+                f"{context}: humidite_cible must be within (0, 100], "
+                f"got {humidite_cible!r}"
+            )
+
     return Plant(
         id=plant_id,
         nom=nom,
@@ -209,6 +267,11 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
         saisonnalite=_text(raw, "saisonnalite", context),
         pot=_optional_text(raw, "pot", context),
         note=_optional_text(raw, "note", context),
+        emplacement=_optional_text(raw, "emplacement", context),
+        pot_matiere=pot_matiere,
+        date_acquisition=_optional_date(raw, "date_acquisition", context),
+        substrat=_optional_text(raw, "substrat", context),
+        humidite_cible=humidite_cible,
         a_documenter=a_documenter,
     )
 

@@ -1,7 +1,17 @@
 // French formatting helpers: the vitest surface (pure functions, no DOM).
 
 import { describe, expect, it } from "vitest";
-import { ageCourt, hierSoir, ilYaNJours, joursDepuis, nombreFr } from "./format";
+import {
+  ageCourt,
+  cleJour,
+  hierSoir,
+  ilYaNJours,
+  jourRelatif,
+  jourSemaine,
+  joursDepuis,
+  moisAnnee,
+  nombreFr,
+} from "./format";
 
 describe("nombreFr", () => {
   it("formats with the French decimal comma", () => {
@@ -45,5 +55,28 @@ describe("hierSoir", () => {
     attendu.setHours(20, 0, 0, 0);
     const d = new Date(hierSoir(now));
     expect(d.getTime()).toBe(attendu.getTime());
+  });
+});
+
+
+describe("calendar day helpers", () => {
+  it("reads YYYY-MM-DD as a local day", () => {
+    expect(jourSemaine("2026-11-30")).toEqual({ nom: "Lun.", numero: "30" });
+    expect(cleJour(new Date(2026, 10, 3))).toBe("2026-11-03");
+  });
+
+  it("says today and tomorrow in words", () => {
+    const ref = new Date(2026, 10, 28, 21, 0);
+    expect(jourRelatif("2026-11-28", ref)).toBe("aujourd'hui");
+    expect(jourRelatif("2026-11-29", ref)).toBe("demain");
+    expect(jourRelatif("2026-12-01", ref)).toBe("mardi 1");
+  });
+});
+
+describe("moisAnnee", () => {
+  it("names one month, or both when the week crosses", () => {
+    expect(moisAnnee("2026-11-02", "2026-11-08")).toBe("Novembre 2026");
+    expect(moisAnnee("2026-11-28", "2026-12-04")).toBe("Novembre – décembre 2026");
+    expect(moisAnnee("2026-12-29", "2027-01-04")).toBe("Décembre 2026 – janvier 2027");
   });
 });

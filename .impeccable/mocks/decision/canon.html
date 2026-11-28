@@ -1,64 +1,158 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<title>E2 · Inventaire — canon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Source+Code+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-  body { width: 390px; height: 844px; overflow: hidden; background: #F6F7F9; color: #111827; position: relative; }
-  .head { display: flex; align-items: center; justify-content: space-between; padding: 24px 20px 12px; }
-  .head h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-  .head .sub { font-size: 13.5px; color: #6B7280; margin-top: 4px; }
-  .add { width: 48px; height: 48px; border-radius: 999px; background: #16A34A; color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(22,163,74,0.30); }
-  .search { margin: 8px 20px; background: #ECEEF1; border-radius: 14px; padding: 13px 16px; font-size: 14px; color: #9CA3AF; }
-  .chips { display: flex; gap: 8px; padding: 6px 20px 2px; }
-  .chip { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #fff; color: #4B5563; border: 1px solid #E5E7EB; }
-  .chip.on { background: #16A34A; color: #fff; border-color: #16A34A; }
-  .list { padding: 10px 20px 0; display: flex; flex-direction: column; gap: 12px; }
-  .card { background: #fff; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 2px 8px rgba(17,24,39,0.06); }
-  .av { width: 44px; height: 44px; border-radius: 999px; background: #DCFCE7; color: #15803D; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex: none; }
-  .bd { flex: 1; min-width: 0; }
-  .bd .nm { font-size: 15px; font-weight: 600; }
-  .bd .lt { font-size: 12.5px; color: #9CA3AF; font-style: italic; }
-  .bd .mt { font-size: 12.5px; color: #6B7280; margin-top: 3px; }
-  .badge { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 5px 10px; flex: none; }
-  .dry { background: #FEF3C7; color: #B45309; }
-  .okb { background: #DCFCE7; color: #15803D; }
-  .nav { position: absolute; bottom: 0; left: 0; right: 0; height: 72px; background: #fff; box-shadow: 0 -4px 14px rgba(17,24,39,0.05); display: flex; align-items: center; justify-content: space-around; }
-  .tab { font-size: 13px; font-weight: 600; color: #9CA3AF; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-  .tab.on { color: #16A34A; }
-  .tab .dot { width: 22px; height: 22px; border-radius: 999px; background: #E5E7EB; }
-  .tab.on .dot { background: #16A34A; }
+* { box-sizing: border-box; }
+body {
+  width: 390px; height: 844px; margin: 0; overflow: hidden;
+  background: #FFFFFF; font-family: 'Commissioner', sans-serif; position: relative;
+}
+.header {
+  background: linear-gradient(135deg, #10B981, #34D399);
+  border-radius: 0 0 24px 24px; padding: 20px 16px 18px; color: #FFFFFF;
+}
+.header h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.header .sub { margin: 3px 0 10px; font-size: 13px; color: rgba(255,255,255,.85); line-height: 1.3; }
+.search {
+  height: 40px; background: #FFFFFF; border-radius: 999px;
+  display: flex; align-items: center; padding: 0 14px;
+  font-size: 13px; color: #9CA3AF;
+}
+.counter {
+  padding: 12px 16px 2px; font-family: 'Source Code Pro', monospace;
+  font-size: 11px; color: #6B7280;
+}
+.pills { display: flex; gap: 6px; padding: 8px 16px; }
+.pill {
+  border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 1;
+  padding: 6px 10px; background: #F3F4F6; color: #374151;
+}
+.pill.active { background: linear-gradient(135deg, #10B981, #34D399); color: #FFFFFF; }
+.card {
+  background: #FFFFFF; border-radius: 16px; padding: 12px; margin: 0 16px 10px;
+  box-shadow: 0 2px 8px rgba(16,185,129,.12);
+}
+.row { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  width: 44px; height: 44px; border-radius: 50%; background: #D1FAE5;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.meta { flex: 1; min-width: 0; }
+.name { font-size: 15px; font-weight: 600; color: #111827; }
+.latin {
+  font-family: 'Source Code Pro', monospace; font-style: italic;
+  font-size: 10px; color: #9CA3AF; margin-top: 1px;
+}
+.badge {
+  font-size: 10.5px; font-weight: 600; line-height: 1; white-space: nowrap;
+  border-radius: 999px; padding: 5px 9px;
+}
+.badge.ok { background: #ECFDF5; color: #047857; }
+.badge.air { background: #FFFBEB; color: #B45309; }
+.badge.late { background: #FEF2F2; color: #B91C1C; }
+.sub { font-size: 12px; color: #6B7280; margin-top: 5px; line-height: 1.35; }
+.tip {
+  margin-top: 6px; background: #ECFDF5; border-radius: 12px; padding: 8px 10px;
+  font-size: 12.5px; color: #047857; line-height: 1.35;
+}
+.fab {
+  position: fixed; right: 16px; bottom: 76px; width: 52px; height: 52px;
+  border-radius: 50%; background: linear-gradient(135deg, #10B981, #34D399);
+  color: #FFFFFF; font-size: 26px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 18px rgba(16,185,129,.45);
+}
+.nav {
+  position: fixed; left: 16px; right: 16px; bottom: 12px; height: 52px;
+  background: #111827; border-radius: 999px; padding: 4px;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.nav-item { font-size: 13px; font-weight: 600; color: #9CA3AF; padding: 8px 18px; border-radius: 999px; }
+.nav-item.active { background: #10B981; color: #FFFFFF; }
 </style>
 </head>
 <body>
-  <div class="head">
-    <div>
-      <h1>Mes plantes 🌱</h1>
-      <div class="sub">6 plantes · 4 à surveiller</div>
-    </div>
-    <div class="add">+</div>
-  </div>
 
-  <div class="search">🔍 Rechercher…</div>
+<div class="header">
+  <h1>Bonjour</h1>
+  <div class="sub">Voici l'état de vos plantes aujourd'hui</div>
+  <div class="search">Rechercher une plante…</div>
+</div>
 
-  <div class="chips">
-    <span class="chip on">Toutes (6)</span>
-    <span class="chip">Air sec (4)</span>
-  </div>
+<div class="counter">6 plantes · 4 à surveiller · Salon 38&nbsp;% · 19,8&nbsp;°C</div>
 
-  <div class="list">
-    <div class="card"><div class="av">PB</div><div class="bd"><div class="nm">plante Bastien</div><div class="lt">Phlebodium aureum</div><div class="mt">Salon · Arrosé il y a 6 j</div></div><span class="badge dry">air sec</span></div>
-    <div class="card"><div class="av">C</div><div class="bd"><div class="nm">Croton</div><div class="lt">Codiaeum variegatum</div><div class="mt">Salon · Arrosé il y a 3 j</div></div><span class="badge dry">air sec</span></div>
-    <div class="card"><div class="av">GP</div><div class="bd"><div class="nm">Grand Pothos</div><div class="lt">Epipremnum aureum</div><div class="mt">Salon · Arrosé il y a 6 j</div></div><span class="badge dry">air sec</span></div>
-    <div class="card"><div class="av">PP</div><div class="bd"><div class="nm">Petit Pothos</div><div class="lt">Epipremnum aureum</div><div class="mt">Salon · Arrosé il y a 6 j</div></div><span class="badge dry">air sec</span></div>
-    <div class="card"><div class="av">ZZ</div><div class="bd"><div class="nm">Plante ZZ</div><div class="lt">Zamioculcas zamiifolia</div><div class="mt">Salon · Arrosé il y a 12 j</div></div><span class="badge okb">ok</span></div>
-    <div class="card"><div class="av">K</div><div class="bd"><div class="nm">Kalanchoé</div><div class="lt">Kalanchoe blossfeldiana</div><div class="mt">Salon · Arrosé il y a 9 j</div></div><span class="badge okb">ok</span></div>
-  </div>
+<div class="pills">
+  <div class="pill active">Toutes (6)</div>
+  <div class="pill">À surveiller (4)</div>
+  <div class="pill">Salon (6)</div>
+</div>
 
-  <div class="nav">
-    <div class="tab on"><span class="dot"></span>Inventaire</div>
-    <div class="tab"><span class="dot"></span>Boucle</div>
+<div class="card">
+  <div class="row">
+    <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="#065F46"/><path d="M5 19C9 15 13 11 17 7" stroke="#ECFDF5" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div class="meta"><div class="name">plante Bastien</div><div class="latin">Phlebodium aureum</div></div>
+    <div class="badge air">Air sec</div>
   </div>
+  <div class="sub">Humidité 38&nbsp;% — arrosé il y a 6 j</div>
+  <div class="tip">💡 Conseil&nbsp;: rapprochez-la de la fenêtre est et brumisez les frondes le matin.</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="#065F46"/><path d="M5 19C9 15 13 11 17 7" stroke="#ECFDF5" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div class="meta"><div class="name">Croton</div><div class="latin">Codiaeum variegatum</div></div>
+    <div class="badge ok">En forme</div>
+  </div>
+  <div class="sub">Arrosé il y a 3 j</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="#065F46"/><path d="M5 19C9 15 13 11 17 7" stroke="#ECFDF5" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div class="meta"><div class="name">Grand Pothos</div><div class="latin">Epipremnum aureum</div></div>
+    <div class="badge air">Air sec</div>
+  </div>
+  <div class="sub">Humidité 38&nbsp;% — arrosé il y a 8 j</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="#065F46"/><path d="M5 19C9 15 13 11 17 7" stroke="#ECFDF5" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div class="meta"><div class="name">Petit Pothos</div><div class="latin">Epipremnum aureum</div></div>
+    <div class="badge air">Air sec</div>
+  </div>
+  <div class="sub">Humidité 38&nbsp;% — arrosé il y a 8 j</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="#065F46"/><path d="M5 19C9 15 13 11 17 7" stroke="#ECFDF5" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div class="meta"><div class="name">Plante ZZ</div><div class="latin">Zamioculcas zamiifolia</div></div>
+    <div class="badge ok">En forme</div>
+  </div>
+  <div class="sub">Arrosé il y a 12 j</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div class="avatar"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14Z" fill="#065F46"/><path d="M5 19C9 15 13 11 17 7" stroke="#ECFDF5" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div class="meta"><div class="name">Kalanchoé</div><div class="latin">Kalanchoe blossfeldiana</div></div>
+    <div class="badge late">Arrosage en retard</div>
+  </div>
+  <div class="sub">Arrosé il y a 18 j</div>
+</div>
+
+<div class="fab">+</div>
+
+<div class="nav">
+  <div class="nav-item active">Inventaire</div>
+  <div class="nav-item">Boucle</div>
+</div>
+
 </body>
 </html>

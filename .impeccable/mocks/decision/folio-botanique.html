@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Folio Botanique — Inventaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;margin:0;overflow:hidden;background:#F7F3E9;color:#2B2B2B;font-family:'Commissioner',sans-serif}
+.top{display:flex;justify-content:space-between;padding:10px 16px 0;font:500 9px 'Source Code Pro',monospace;letter-spacing:.1em;color:#6B6862}
+.head{display:flex;align-items:center;padding:8px 16px}
+.head h1{font-size:22px;font-weight:600;line-height:1.15}
+.meta{font:400 11px 'Source Code Pro',monospace;color:#6B6862;margin-top:3px}
+.add{margin-left:auto;width:40px;height:40px;border-radius:50%;background:#3E6B4F;color:#FBF8F1;font:500 20px/40px 'Commissioner';text-align:center;flex:none}
+.filters{display:flex;gap:8px;padding:4px 16px 0}
+.chip{border:1px solid #D8CBB4;border-radius:2px;background:transparent;color:#2B2B2B;padding:5px 10px;font:500 12px 'Commissioner'}
+.chip.on{background:#2B2B2B;border-color:#2B2B2B;color:#FBF8F1}
+.list{margin:8px 16px 0}
+.row{display:grid;grid-template-columns:44px 1fr auto;column-gap:12px;padding:10px 0}
+.row+.row{border-top:1px solid #D8CBB4}
+.plate{width:44px;height:44px;background:#FBF8F1;border:1px solid #D8CBB4;border-radius:2px;display:flex;align-items:center;justify-content:center}
+.name{font-weight:600;font-size:15.5px;line-height:1.25}
+.species{font-style:italic;font-weight:400;font-size:12px;color:#6B6862;margin-top:1px}
+.strip{display:flex;align-items:center;gap:5px;margin-top:7px}
+.strip i{width:5px;height:5px;border-radius:50%;border:1px solid #D8CBB4}
+.strip i.on{background:#6B6862;border-color:#6B6862}
+.stade{margin-left:6px;font:500 8.5px 'Source Code Pro',monospace;letter-spacing:.08em;color:#6B6862}
+.right{text-align:right;padding-top:2px}
+.state{font:600 9.5px 'Source Code Pro',monospace;letter-spacing:.08em}
+.s-ok{color:#3E6B4F}.s-sec{color:#C9A227}.s-ret{color:#A63A2E}
+.last{margin-top:4px;font:400 10px 'Source Code Pro',monospace;color:#6B6862}
+.ink{grid-column:1/-1;margin-top:8px;font:500 9.5px 'Source Code Pro',monospace;letter-spacing:.04em;color:#2B2B2B}
+.note{grid-column:1/-1;margin-top:7px;border-left:2px solid #D8CBB4;padding-left:8px;font-style:italic;font-weight:400;font-size:12.5px;line-height:1.45;color:#6B6862}
+nav{position:fixed;left:0;right:0;bottom:0;height:54px;display:flex;border-top:1px solid #D8CBB4;background:#FBF8F1}
+nav span{flex:1;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#2B2B2B}
+nav .on{background:#3E6B4F;color:#FBF8F1}
+</style>
+</head>
+<body>
+<div class="top"><span>AGENTJARDINIER · FOLIO</span><span>HIVER — STADE : CÔQUE</span></div>
+<div class="head">
+  <div>
+    <h1>Inventaire</h1>
+    <div class="meta">6 plantes · 4 hors zone · Salon 38 % · 19,8 °C</div>
+  </div>
+  <div class="add">+</div>
+</div>
+<div class="filters">
+  <span class="chip on">Toutes (6)</span>
+  <span class="chip">Hors zone (4)</span>
+  <span class="chip">Salon (6)</span>
+</div>
+<div class="list">
+  <div class="row">
+    <div class="plate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 4C11 4 4 11 4 20C13 20 20 13 20 4Z" stroke="#C9A227" stroke-width="1.5"/></svg></div>
+    <div>
+      <div class="name">plante Bastien</div>
+      <div class="species">Phlebodium aureum</div>
+      <div class="strip"><i></i><i></i><i></i><i></i><i class="on"></i><span class="stade">STADE : CÔQUE</span></div>
+    </div>
+    <div class="right"><div class="state s-sec">AIR SEC</div><div class="last">arrosé il y a 6 j</div></div>
+    <div class="ink">arrosé · 16 nov · relevé 38 % (norme ≥ 40 %)</div>
+    <div class="note">annotation · 18 nov — rapprocher de la fenêtre est ; brumiser les frondes le matin.</div>
+  </div>
+  <div class="row">
+    <div class="plate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 4C11 4 4 11 4 20C13 20 20 13 20 4Z" stroke="#3E6B4F" stroke-width="1.5"/></svg></div>
+    <div>
+      <div class="name">Croton</div>
+      <div class="species">Codiaeum variegatum</div>
+      <div class="strip"><i></i><i></i><i></i><i></i><i class="on"></i><span class="stade">STADE : CÔQUE</span></div>
+    </div>
+    <div class="right"><div class="state s-ok">OK</div><div class="last">arrosé il y a 3 j</div></div>
+  </div>
+  <div class="row">
+    <div class="plate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 4C11 4 4 11 4 20C13 20 20 13 20 4Z" stroke="#C9A227" stroke-width="1.5"/></svg></div>
+    <div>
+      <div class="name">Grand Pothos</div>
+      <div class="species">Epipremnum aureum</div>
+      <div class="strip"><i></i><i></i><i></i><i></i><i class="on"></i><span class="stade">STADE : CÔQUE</span></div>
+    </div>
+    <div class="right"><div class="state s-sec">AIR SEC</div><div class="last">arrosé il y a 8 j</div></div>
+  </div>
+  <div class="row">
+    <div class="plate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 4C11 4 4 11 4 20C13 20 20 13 20 4Z" stroke="#C9A227" stroke-width="1.5"/></svg></div>
+    <div>
+      <div class="name">Petit Pothos</div>
+      <div class="species">Epipremnum aureum</div>
+      <div class="strip"><i></i><i></i><i></i><i></i><i class="on"></i><span class="stade">STADE : CÔQUE</span></div>
+    </div>
+    <div class="right"><div class="state s-sec">AIR SEC</div><div class="last">arrosé il y a 8 j</div></div>
+  </div>
+  <div class="row">
+    <div class="plate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 4C11 4 4 11 4 20C13 20 20 13 20 4Z" stroke="#3E6B4F" stroke-width="1.5"/></svg></div>
+    <div>
+      <div class="name">Plante ZZ</div>
+      <div class="species">Zamioculcas zamiifolia</div>
+      <div class="strip"><i></i><i></i><i></i><i></i><i class="on"></i><span class="stade">STADE : CÔQUE</span></div>
+    </div>
+    <div class="right"><div class="state s-ok">OK</div><div class="last">arrosé il y a 12 j</div></div>
+  </div>
+  <div class="row">
+    <div class="plate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M20 4C11 4 4 11 4 20C13 20 20 13 20 4Z" stroke="#A63A2E" stroke-width="1.5"/></svg></div>
+    <div>
+      <div class="name">Kalanchoé</div>
+      <div class="species">Kalanchoe blossfeldiana</div>
+      <div class="strip"><i></i><i></i><i></i><i></i><i class="on"></i><span class="stade">STADE : CÔQUE</span></div>
+    </div>
+    <div class="right"><div class="state s-ret">RETARD 18 J</div><div class="last">arrosé il y a 18 j</div></div>
+  </div>
+</div>
+<nav><span class="on">Inventaire</span><span>Boucle</span></nav>
+</body>
+</html>

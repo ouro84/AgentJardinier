@@ -1,8 +1,7 @@
-// Les miniatures botaniques au trait (geste signature de La Ligne claire) :
-// une par espèce de l'Inventaire, silhouette générique en fallback. Trait
-// noir uniforme 2px, aplat de feuille recoloré par État via --feuille.
-
-const TRAIT = "#1A1A1A";
+// Botanical line drawings, one per Inventaire species with a generic
+// fallback (DA v3: drawn inside the white Stitch tile, offline). The stroke
+// is the ink token (it flips in dark), the leaf fill carries the État via
+// --feuille, the pot is terracotta.
 
 function Phlebodium() {
   // Fougère : trois frondes arquées sortant d'une couronne basse.
@@ -65,22 +64,22 @@ function Zamioculcas() {
 }
 
 function Kalanchoe() {
-  // Kalanchoé : feuilles charnues basses + grappe de fleurs (aplat jaune).
+  // Kalanchoé : feuilles charnues basses + grappe de fleurs (orange).
   return (
     <>
       <path d="M24 34V18" />
       <path d="M24 34C18 34 13 30 12 24C18 24 23 27 24 34Z" style={{ fill: "var(--feuille)" }} />
       <path d="M24 34C30 34 35 30 36 24C30 24 25 27 24 34Z" style={{ fill: "var(--feuille)" }} />
-      <circle cx="20" cy="13" r="3" fill="var(--jaune)" />
-      <circle cx="26" cy="10" r="3" fill="var(--jaune)" />
-      <circle cx="30" cy="15" r="3" fill="var(--jaune)" />
-      <circle cx="24" cy="16" r="3" fill="var(--jaune)" />
+      <circle cx="20" cy="13" r="3" fill="var(--orange)" />
+      <circle cx="26" cy="10" r="3" fill="var(--orange)" />
+      <circle cx="30" cy="15" r="3" fill="var(--orange)" />
+      <circle cx="24" cy="16" r="3" fill="var(--orange)" />
     </>
   );
 }
 
 function Generique() {
-  // Silhouette générique (l'esquisse de référence) : deux feuilles + tige.
+  // Silhouette générique : deux feuilles + tige.
   return (
     <>
       <path d="M24 34V12" />
@@ -90,7 +89,7 @@ function Generique() {
   );
 }
 
-const POT = <path d="M13 34H35L31.5 46H16.5Z" fill="var(--jaune)" />;
+const POT = <path d="M13 34H35L31.5 46H16.5Z" fill="var(--terre-fond)" stroke="var(--terre)" />;
 
 const ESPECES: Record<string, () => React.JSX.Element> = {
   phlebodium: Phlebodium,
@@ -105,14 +104,27 @@ function cleEspeces(espece: string): string {
   return mot in ESPECES ? mot : "generique";
 }
 
-export function Miniature({ espece }: { espece: string }) {
+export function Miniature({ espece, feuille }: { espece: string; feuille?: string }) {
   const Dessin = ESPECES[cleEspeces(espece)] ?? Generique;
   return (
-    <svg className="mini" viewBox="0 0 48 48" aria-hidden="true">
-      <g fill="none" stroke={TRAIT} strokeWidth="2" strokeLinejoin="round">
+    <svg
+      className="mini"
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      style={feuille !== undefined ? ({ "--feuille": feuille } as React.CSSProperties) : undefined}
+    >
+      <g fill="none" stroke="var(--encre)" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round">
         <Dessin />
         {POT}
       </g>
     </svg>
+  );
+}
+
+export function Illustration({ espece, feuille }: { espece: string; feuille?: string }) {
+  return (
+    <span className="illustration">
+      <Miniature espece={espece} feuille={feuille} />
+    </span>
   );
 }
