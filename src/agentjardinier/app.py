@@ -683,6 +683,12 @@ def _serve_static(static_dir: Path, full_path: str) -> FileResponse:
     M3 routing decision): ``/plante`` resolves to ``plante.html``. Assets
     (``_next/...``, fonts) resolve as exact files. Traversal attempts are
     rejected by containment check before any read.
+
+    Cache policy: content-hashed build assets (``_next/static/``) are
+    immutable; everything else (pages, RSC ``.txt`` payloads, icon) must
+    revalidate on every use, so a redeploy is seen at once instead of the
+    browser replaying an old build from its heuristic cache. An unknown
+    page gets the export's own ``404.html`` (themed), still status 404.
     """
     root = static_dir.resolve()
     relative = Path(full_path)
@@ -698,8 +704,23 @@ def _serve_static(static_dir: Path, full_path: str) -> FileResponse:
         if root != resolved and root not in resolved.parents:
             continue  # containment check, never trust the request path
         if resolved.is_file():
-            return FileResponse(resolved)
+            return FileResponse(resolved, headers={"Cache-Control": _cache_control(root, resolved)})
+    not_found = root / "404.html"
+    if not_found.is_file():
+        return FileResponse(not_found, status_code=404, headers={"Cache-Control": _NO_CACHE})
     raise HTTPException(status_code=404, detail="Not found")
+
+
+_NO_CACHE = "no-cache"
+_IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+def _cache_control(root: Path, resolved: Path) -> str:
+    """Immutable for Next.js content-hashed assets, revalidate for the rest."""
+    parts = resolved.relative_to(root).parts
+    if parts[:2] == ("_next", "static"):
+        return _IMMUTABLE
+    return _NO_CACHE
 
 
 def states_payload(store: Any, thresholds: Thresholds) -> dict[str, object] | None:

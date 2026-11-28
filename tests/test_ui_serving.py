@@ -23,8 +23,11 @@ def export_dir(tmp_path):
     (out / "_next" / "static" / "chunk.js").write_text("console.log(1)")
     (out / "index.html").write_text("<html>inventaire</html>")
     (out / "plante.html").write_text("<html>fiche</html>")
-    for page in ("journal", "boucle", "nouvelle", "modifier", "connexion"):
+    for page in ("journal", "boucle", "nouvelle", "modifier", "connexion", "inventaire"):
         (out / f"{page}.html").write_text(f"<html>{page}</html>")
+    # Next.js RSC payload, fetched by the client router on navigation.
+    (out / "connexion.txt").write_text("rsc connexion")
+    (out / "404.html").write_text("<html>page introuvable</html>")
     return out
 
 
@@ -148,3 +151,33 @@ def test_dev_origin_enables_cors(clean_env, export_dir):
 def test_no_dev_origin_no_cors(static_client):
     response = static_client.get("/health", headers={"Origin": "http://localhost:3000"})
     assert "access-control-allow-origin" not in response.headers
+
+
+# Cache policy (bug 2026-11-28: after the DA v3 deploy the PIN screen and the
+# home kept the old design - the HTML and RSC payloads carried no
+# Cache-Control, so browsers cached them heuristically and kept the old build).
+
+
+@pytest.mark.parametrize("path", ["/", "/connexion", "/inventaire", "/plante"])
+def test_pages_must_revalidate(static_client, path):
+    response = static_client.get(path)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+
+
+def test_rsc_payloads_must_revalidate(static_client):
+    response = static_client.get("/connexion.txt")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+
+
+def test_hashed_build_assets_are_immutable(static_client):
+    response = static_client.get("/_next/static/chunk.js")
+    assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_unknown_page_serves_the_export_404(static_client):
+    response = static_client.get("/aucune-page")
+    assert response.status_code == 404
+    assert "page introuvable" in response.text
+    assert response.headers["cache-control"] == "no-cache"

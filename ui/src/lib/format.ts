@@ -64,14 +64,6 @@ export function dateAcquisitionFr(iso: string): string {
   return `${morceaux[2]}/${morceaux[1]}/${morceaux[0]}`;
 }
 
-// La saison courante (relevé de saison du folio, dérivée du mois).
-export function saisonCourte(now: Date = new Date()): string {
-  const mois = now.getMonth() + 1;
-  if (mois <= 2 || mois === 12) return "hiver";
-  if (mois <= 5) return "printemps";
-  if (mois <= 8) return "été";
-  return "automne";
-}
 
 // Calendar dates (YYYY-MM-DD) read as local calendar days, no UTC shift.
 function jourLocal(iso: string): Date {
