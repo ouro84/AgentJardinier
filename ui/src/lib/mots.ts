@@ -47,12 +47,3 @@ export const MATIERES_POT_CHOICES: { valeur: string; libelle: string }[] = [
   { valeur: "plastique", libelle: "Plastique" },
   { valeur: "reserve_eau", libelle: "Réserve d'eau" },
 ];
-
-// L'encre du tampon selon le geste : l'arrosage à l'eau (vert), l'engrais
-// à l'ocre, les gestes de structure (rempotage, taille, bouturage) à
-// l'encre pleine. Trois encres, une grille.
-export function classeTampon(type: string): string {
-  if (type === "arrosage") return "tampon--vert";
-  if (type === "engrais") return "tampon--ocre";
-  return "tampon";
-}
