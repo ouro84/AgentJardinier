@@ -13,6 +13,12 @@ per family.
   Copyright 2010-2019 Adobe Systems Incorporated
   (https://github.com/adobe-fonts/source-code-pro)
 
+- crimson-pro-latin-200-900.woff2, crimson-pro-latin-200-900-italic.woff2
+  Crimson Pro, variable weights 200-900, roman + italic (DA v3, the
+  Stitch-referenced herbier world: headings, plant names, species italics).
+  Copyright 2018 The Crimson Pro Project Authors
+  (https://github.com/Fonthausen/CrimsonPro)
+
 (Rubik, the single face of the 2026-11-20 « La Ligne claire » build, left
 the artifact with that world: see the git history for its files and
 license copy.)

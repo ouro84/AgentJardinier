@@ -1,7 +1,6 @@
-// Les trois états de feuille : chargement, erreur, vide. Un seul geste :
-// une feuille en pointillés qui dit ce qui se passe, mot du glossaire.
-// L'erreur ne rend jamais le message brut de la plateforme : elle nomme le
-// problème en français et propose la reprise.
+// The three waiting states: loading, error, empty. The error never shows
+// the platform's raw message: it names the problem in French and offers the
+// retry.
 
 export function FeuilleAttente({
   chargement,
@@ -14,24 +13,24 @@ export function FeuilleAttente({
 }) {
   if (erreur !== undefined && erreur !== null) {
     return (
-      <div className="feuille-attente" role="alert">
+      <div className="attente" role="alert">
         <p>La Boucle ne répond pas.</p>
         <p>Vérifiez votre accès tailnet, puis réessayez.</p>
-        <button
-          type="button"
-          className="bouton bouton--blanc"
-          onClick={() => window.location.reload()}
-        >
+        <button type="button" className="bouton bouton--second" onClick={() => window.location.reload()}>
           Nouvel essai
         </button>
       </div>
     );
   }
   if (chargement === true) {
-    return <div className="feuille-attente">Le folio se tourne…</div>;
+    return (
+      <div className="attente" aria-busy="true">
+        Lecture de la Boucle…
+      </div>
+    );
   }
   if (vide !== undefined && vide !== null) {
-    return <div className="feuille-attente">{vide}</div>;
+    return <div className="attente">{vide}</div>;
   }
   return null;
 }

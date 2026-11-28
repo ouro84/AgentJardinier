@@ -72,3 +72,48 @@ export function saisonCourte(now: Date = new Date()): string {
   if (mois <= 8) return "été";
   return "automne";
 }
+
+// Calendar dates (YYYY-MM-DD) read as local calendar days, no UTC shift.
+function jourLocal(iso: string): Date {
+  const [a, m, j] = iso.split("-").map(Number);
+  return new Date(a ?? 1970, (m ?? 1) - 1, j ?? 1);
+}
+
+export function cleJour(d: Date = new Date()): string {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const j = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${j}`;
+}
+
+// "lun." / "30" for the week grid.
+export function jourSemaine(iso: string): { nom: string; numero: string } {
+  const d = jourLocal(iso);
+  const nom = new Intl.DateTimeFormat("fr-FR", { weekday: "short" }).format(d);
+  return { nom: nom.charAt(0).toUpperCase() + nom.slice(1), numero: String(d.getDate()) };
+}
+
+// "aujourd'hui", "demain", else "lundi 30".
+export function jourRelatif(iso: string, aujourdhui: Date = new Date()): string {
+  const ecart = Math.round(
+    (jourLocal(iso).getTime() - jourLocal(cleJour(aujourdhui)).getTime()) / 86_400_000,
+  );
+  if (ecart === 0) return "aujourd'hui";
+  if (ecart === 1) return "demain";
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric" }).format(jourLocal(iso));
+}
+
+// "Novembre 2026", or "Novembre – décembre 2026" when the range crosses a month.
+export function moisAnnee(debut: string, fin?: string): string {
+  const a = jourLocal(debut);
+  const b = fin !== undefined ? jourLocal(fin) : a;
+  const mois = (d: Date) => new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(d);
+  let texte: string;
+  if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) {
+    texte = `${mois(a)} ${a.getFullYear()}`;
+  } else if (a.getFullYear() === b.getFullYear()) {
+    texte = `${mois(a)} – ${mois(b)} ${a.getFullYear()}`;
+  } else {
+    texte = `${mois(a)} ${a.getFullYear()} – ${mois(b)} ${b.getFullYear()}`;
+  }
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}

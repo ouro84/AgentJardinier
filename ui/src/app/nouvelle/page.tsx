@@ -1,12 +1,13 @@
-// E4 - Nouvelle plante. L'Inventaire fournit les pièces (mesurées, SPEC
-// fait loi) et les espèces déjà suivies pour l'autocomplétion.
+// E4 - Nouvelle plante. The Inventaire provides the rooms (measured, SPEC
+// fait loi) and the species already tracked for the autocomplete.
 
 "use client";
 
 import Link from "next/link";
-import { FormulairePlante } from "@/components/FormulairePlante";
+import { Cadre } from "@/components/Cadre";
+import { FormulairePlante, ID_FORMULAIRE } from "@/components/FormulairePlante";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
-import { Onglets } from "@/components/Onglets";
+import { Icone } from "@/components/Icone";
 import { useEcran } from "@/lib/hooks";
 import type { Inventaire } from "@/lib/types";
 
@@ -14,17 +15,25 @@ export default function NouvellePage() {
   const { donnees, erreur, chargement } = useEcran<Inventaire>("/inventory");
 
   return (
-    <main className="folio feuille-entre">
-      <div className="entete">
-        <Link href="/" className="retour" aria-label="Retour à l'Inventaire">
-          ←
-        </Link>
-        <h1>Nouvelle plante</h1>
-      </div>
+    <Cadre
+      titre="Ajouter une plante"
+      retour={{ href: "/inventaire", libelle: "Retour à l'Inventaire" }}
+      fil={[{ href: "/inventaire", libelle: "Inventaire" }, { libelle: "Nouvelle plante" }]}
+      actions={
+        <>
+          <Link href="/inventaire" className="bouton bouton--second seulement-desktop">
+            Annuler
+          </Link>
+          <button type="submit" form={ID_FORMULAIRE} className="bouton seulement-desktop">
+            <Icone nom="check" taille={20} />
+            Enregistrer
+          </button>
+        </>
+      }
+    >
       {erreur !== null && <FeuilleAttente erreur={erreur} />}
       {chargement && <FeuilleAttente chargement />}
       {donnees !== null && <FormulairePlante inventaire={donnees} />}
-      <Onglets />
-    </main>
+    </Cadre>
   );
 }
