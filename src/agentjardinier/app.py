@@ -658,10 +658,12 @@ def create_app(
     # MCP mount. Explicit API routes above match first; POST /mcp falls
     # through to the transport (this catch-all is GET-only). GET /mcp now
     # answers 404 here instead of reaching the transport - its GET/SSE
-    # surface is unused in the stateless JSON mode Hermes consumes.
+    # surface is unused in the stateless JSON mode Hermes consumes. HEAD is
+    # served too: Next.js prefetches with HEAD, which otherwise fell through
+    # to the bearer-guarded MCP mount (401 on every nav link).
     if settings.static_dir is not None and Path(settings.static_dir).is_dir():
 
-        @app.get("/{full_path:path}", include_in_schema=False)
+        @app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
         def serve_ui(full_path: str) -> FileResponse:
             return _serve_static(Path(settings.static_dir), full_path)
 

@@ -176,6 +176,15 @@ def test_hashed_build_assets_are_immutable(static_client):
     assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
 
 
+@pytest.mark.parametrize("path", ["/", "/inventaire", "/connexion.txt"])
+def test_head_reaches_the_export_not_the_mcp_mount(static_client, path):
+    # Next.js prefetches with HEAD; GET-only routing sent it to the bearer-
+    # guarded MCP mount (401 on every nav link).
+    response = static_client.head(path)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-cache"
+
+
 def test_unknown_page_serves_the_export_404(static_client):
     response = static_client.get("/aucune-page")
     assert response.status_code == 404
