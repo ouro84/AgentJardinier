@@ -38,9 +38,9 @@ export default function ConnexionPage() {
         router.replace("/");
         return;
       }
-      setErreur("Code incorrect. Réessayez.");
+      setErreur("Code incorrect. Réessaie.");
     } catch {
-      setErreur("L'app ne répond pas. Êtes-vous sur le tailnet ?");
+      setErreur("L'app ne répond pas. Es-tu bien sur le tailnet ?");
     }
     setCode("");
     setVerification(false);
@@ -58,7 +58,7 @@ export default function ConnexionPage() {
           Accès local par le tailnet
         </p>
         <p className="consigne" id="consigne-pin">
-          Entrez votre code PIN
+          Entre ton code PIN
         </p>
         <div className="points-pin" aria-hidden="true">
           {Array.from({ length: LONGUEUR_PIN }, (_, i) => (

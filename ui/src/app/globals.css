@@ -2826,6 +2826,11 @@ a.carte-signal:hover {
     min-width: 0;
   }
 
+  /* Edit mode: no side column, the form takes the full width (critique 2026-11-29). */
+  .grille-form--seule {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .formulaire {
     gap: 26px;
   }

@@ -4,7 +4,8 @@
 // (grilling Q10); picking a tracked species takes over its settings
 // (thresholds, group, descriptions). An empty threshold = inherit from the
 // room (the placeholders show the room's resolution). The photo prefill
-// (P8) waits for M4: shown, disabled.
+// (P8, issue #21) is announced on add only, disabled; the edit form keeps
+// the full field set (impeccable critique 2026-11-29). Copy speaks "tu".
 
 "use client";
 
@@ -142,7 +143,7 @@ export function FormulairePlante({
         router.push(`/plante?id=${encodeURIComponent(cree.id)}`);
       }
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+      setErreur(e instanceof Error ? e.message : "L'enregistrement a échoué. Réessaie.");
       setEnvoi(false);
     }
   }
@@ -155,7 +156,7 @@ export function FormulairePlante({
       await apiDelete(`/inventory/plants/${encodeURIComponent(courante.id)}`);
       router.push("/inventaire");
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+      setErreur(e instanceof Error ? e.message : "Le retrait a échoué. Réessaie.");
       setEnvoi(false);
       setConfirmeSuppression(false);
     }
@@ -164,40 +165,27 @@ export function FormulairePlante({
   const annuler = courante !== null ? `/plante?id=${encodeURIComponent(courante.id)}` : "/inventaire";
 
   return (
-    <div className="grille-form">
-      <div>
-        <section className="carte ordre-2" aria-labelledby="titre-photo">
-          <div className="carte-tete">
-            <Icone nom="photo_camera" taille={24} />
-            <h2 id="titre-photo">Analyse photo</h2>
-            <span className="etiquette-m4">M4</span>
-          </div>
-          <p className="texte-carte" style={{ marginBottom: 14 }}>
-            Bientôt : une photo de la plante, l&apos;agent reconnaît l&apos;espèce et préremplit les
-            seuils issus de la connaissance de domaine. Disponible avec la Source image.
-          </p>
-          <div className="photo-m4" aria-disabled="true">
-            <span className="rond">
-              <Icone nom="photo_camera" taille={28} />
-            </span>
-            <b>Préremplissage par photo indisponible</b>
-            <span style={{ fontSize: 13 }}>Arrive avec le jalon M4</span>
-          </div>
-        </section>
-        <section className="carte ordre-3" aria-labelledby="titre-regle">
-          <div className="carte-tete">
-            <Icone nom="info" taille={22} />
-            <h2 id="titre-regle" style={{ fontSize: 18 }}>
-              Des seuils révisables
-            </h2>
-          </div>
-          <p className="texte-carte">
-            Les seuils sont des données que vous éditez ici, jamais de la logique codée en dur. Un
-            seuil laissé vide hérite de la pièce ; les règles d&apos;État s&apos;ajustent au cycle
-            suivant.
-          </p>
-        </section>
-      </div>
+    <div className={`grille-form${edition ? " grille-form--seule" : ""}`}>
+      {!edition && (
+        <div>
+          <section className="carte ordre-2" aria-labelledby="titre-photo">
+            <div className="carte-tete">
+              <Icone nom="photo_camera" taille={24} />
+              <h2 id="titre-photo">Ajouter par photo</h2>
+            </div>
+            <p className="texte-carte" style={{ marginBottom: 14 }}>
+              Bientôt, une photo suffira : l&apos;agent reconnaîtra l&apos;espèce et remplira sa fiche
+              à partir de ses sources. En attendant, remplis le formulaire.
+            </p>
+            <div className="photo-m4" aria-disabled="true">
+              <span className="rond">
+                <Icone nom="photo_camera" taille={28} />
+              </span>
+              <b>Pas encore disponible</b>
+            </div>
+          </section>
+        </div>
+      )}
 
       <div>
         <form
@@ -311,7 +299,10 @@ export function FormulairePlante({
 
           <section className="form-section" aria-labelledby="titre-seuils">
             <h2 id="titre-seuils">Seuils & exigences</h2>
-            <p className="chapeau">Les limites que lisent les règles d&apos;État. Vide = héritage de la pièce.</p>
+            <p className="chapeau">
+              Au-delà de ces limites, la plante passe en État (air sec, froid…). Laisse un champ vide
+              pour suivre la pièce.
+            </p>
             <div className="champs champs--4">
               {SEUILS.map(([cle, libelle]) => (
                 <div className="champ" key={cle}>
@@ -342,7 +333,7 @@ export function FormulairePlante({
                   inputMode="decimal"
                   placeholder="Ex. : 65"
                 />
-                <p className="aide">Repère, n&apos;ouvre pas d&apos;État : la règle reste sur le seuil min.</p>
+                <p className="aide">Simple repère pour les Conseils : seul le seuil Air sec déclenche un État.</p>
               </div>
               <div className="champ">
                 <label className="etiquette" htmlFor="groupe">
@@ -352,19 +343,20 @@ export function FormulairePlante({
                   <option value="" disabled>
                     Choisir…
                   </option>
-                  <option value="A">A · terreau jamais sec</option>
-                  <option value="B">B · frais, léger séchage</option>
-                  <option value="C">C · séchage complet</option>
-                  <option value="D">D · très épisodique</option>
+                  <option value="A">A · tropicale tolérante : sec sur 2-3 cm, puis à fond</option>
+                  <option value="B">B · tropicale de l&apos;humidité : frais, jamais détrempé</option>
+                  <option value="C">C · succulente : sec complet entre deux arrosages</option>
+                  <option value="D">D · épiphyte : substrat aéré, environ une fois par semaine</option>
+                  <option value="E">E · sous-bois frais : sec sur 1-2 cm</option>
                 </select>
-                <p className="aide">Le rythme d&apos;arrosage en découle selon la saison.</p>
+                <p className="aide">Fixe le rythme d&apos;arrosage du calendrier, selon la saison.</p>
               </div>
             </div>
           </section>
 
           <section className="form-section" aria-labelledby="titre-entretien">
             <h2 id="titre-entretien">Entretien</h2>
-            <p className="chapeau">Les descriptifs que l&apos;agent relit pour formuler ses Conseils.</p>
+            <p className="chapeau">Ce que l&apos;agent relit pour formuler ses Conseils.</p>
             <div className="champs">
               <div className="champ champ--large">
                 <label className="etiquette" htmlFor="lumiere">
@@ -386,7 +378,7 @@ export function FormulairePlante({
                   id="arrosage"
                   value={arrosage}
                   onChange={(e) => setArrosage(e.target.value)}
-                  placeholder="Le geste et le signal"
+                  placeholder="Ex. : quand le terreau est sec sur 2-3 cm, arroser à fond"
                   required
                 />
               </div>
@@ -398,7 +390,7 @@ export function FormulairePlante({
                   id="saisonnalite"
                   value={saisonnalite}
                   onChange={(e) => setSaisonnalite(e.target.value)}
-                  placeholder="Repos, croissance, fenêtres"
+                  placeholder="Ex. : repos de novembre à février, arrosage réduit"
                   required
                 />
               </div>

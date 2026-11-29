@@ -62,7 +62,7 @@ export default function JournalPage() {
                   </span>
                 </div>
                 <p>« {s.texte} »</p>
-                <Notation sollicitation={s} onNote={recharger} libelle="Votre note :" />
+                <Notation sollicitation={s} onNote={recharger} libelle="Ta note :" />
               </article>
             ))}
           </div>

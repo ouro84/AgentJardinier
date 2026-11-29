@@ -48,7 +48,7 @@ export default function BouclePage() {
         </span>
         <p>
           <b>Mode dégradé.</b> Aucun capteur dans la terre des pots : la Boucle déduit l&apos;État de
-          chaque plante du climat de sa pièce, de la météo et de vos Déclarations d&apos;entretien.
+          chaque plante du climat de sa pièce, de la météo et de tes Déclarations d&apos;entretien.
         </p>
       </div>
 

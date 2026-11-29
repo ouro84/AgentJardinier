@@ -15,7 +15,7 @@ export function FeuilleAttente({
     return (
       <div className="attente" role="alert">
         <p>La Boucle ne répond pas.</p>
-        <p>Vérifiez votre accès tailnet, puis réessayez.</p>
+        <p>Vérifie ton accès tailnet, puis réessaie.</p>
         <button type="button" className="bouton bouton--second" onClick={() => window.location.reload()}>
           Nouvel essai
         </button>

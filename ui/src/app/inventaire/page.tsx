@@ -46,7 +46,7 @@ export default function InventairePage() {
             <Icone nom="photo_camera" taille={20} />
             Préremplir par photo
             <span className="etiquette-m4" id="photo-m4">
-              M4
+              Bientôt
             </span>
           </button>
           <Link href="/nouvelle" className="bouton" aria-label="Ajouter une plante">
@@ -116,7 +116,7 @@ export default function InventairePage() {
           <button type="button" className="bouton bouton--second bouton--plein seulement-mobile" disabled>
             <Icone nom="photo_camera" taille={20} />
             Préremplir une plante par photo
-            <span className="etiquette-m4">M4</span>
+            <span className="etiquette-m4">Bientôt</span>
           </button>
 
           {donnees.pieces.some((p) => p.measures.humidity !== null) && (
