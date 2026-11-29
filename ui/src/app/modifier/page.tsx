@@ -43,7 +43,7 @@ function ModifierInterne() {
         </>
       }
     >
-      {id === "" && <FeuilleAttente vide="Aucune plante demandée : choisissez-la dans l'Inventaire." />}
+      {id === "" && <FeuilleAttente vide="Aucune plante demandée : choisis-la dans l'Inventaire." />}
       {erreur !== null && <FeuilleAttente erreur={erreur} />}
       {(inventaire.chargement || fiche.chargement) && erreur === null && <FeuilleAttente chargement />}
       {inventaire.donnees !== null && plante !== null && (

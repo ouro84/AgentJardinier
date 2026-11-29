@@ -187,7 +187,7 @@ function Signaux({ inventaire, calendrier }: { inventaire: Inventaire; calendrie
       return {
         href: "/nouvelle",
         titre: "Aucune plante suivie",
-        detail: "Ajoutez une première plante à l'Inventaire.",
+        detail: "Ajoute une première plante à l'Inventaire.",
         icone: "add" as const,
         ton: "icone--ok",
       };

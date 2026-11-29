@@ -163,7 +163,7 @@ export function FeuilleDeclaration({
         {echec && (
           <p className="erreur" role="alert">
             <Icone nom="warning" taille={18} />
-            La Déclaration n&apos;a pas été enregistrée. Réessayez.
+            La Déclaration n&apos;a pas été enregistrée. Réessaie.
           </p>
         )}
 

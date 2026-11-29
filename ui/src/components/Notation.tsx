@@ -37,7 +37,7 @@ export function Notation({
   return (
     <div className="notation">
       <span className="libelle">
-        {echec ? "La note n'est pas partie. Réessayez." : note === null ? libelle : note.pertinent ? "Noté pertinent" : "Noté non pertinent"}
+        {echec ? "La note n'est pas partie. Réessaie." : note === null ? libelle : note.pertinent ? "Noté pertinent" : "Noté non pertinent"}
       </span>
       <button
         type="button"

@@ -83,7 +83,7 @@ function FicheInterne() {
         ) : undefined
       }
     >
-      {id === "" && <FeuilleAttente vide="Aucune plante demandée : choisissez-la dans l'Inventaire." />}
+      {id === "" && <FeuilleAttente vide="Aucune plante demandée : choisis-la dans l'Inventaire." />}
       <FeuilleAttente chargement={fiche.chargement} erreur={fiche.erreur} />
 
       {plante !== null && etat !== null && (
@@ -183,7 +183,7 @@ function FicheInterne() {
                 {plante.conseil !== null ? (
                   <p className="parole">« {plante.conseil.texte} »</p>
                 ) : (
-                  <FeuilleAttente vide="Demandez-le sur Hermes : le Conseil apparaîtra ici." />
+                  <FeuilleAttente vide="Demande-le sur Hermes : le Conseil apparaîtra ici." />
                 )}
                 {sollicitation !== null && (
                   <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--bord)" }}>
