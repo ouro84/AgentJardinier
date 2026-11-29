@@ -602,3 +602,67 @@ def test_edit_keeps_only_the_overrides(harness):
     assert written["lumiere"] == "sur l'étagère du haut"
     assert "groupe" not in written  # equal to the fiche: not stored
     assert written["exigences"] == {"froid": 14.0}  # air_sec 25 equals the fiche
+
+
+# --- Photo analysis (issue #21 PR B): vision candidates x agent's memory --
+
+
+def _photo_payload(data: bytes = b"\xff\xd8\xff\xe0synthetic", mime: str = "image/jpeg") -> dict:
+    import base64
+
+    return {"image": base64.b64encode(data).decode("ascii"), "mime": mime}
+
+
+def test_photo_analysis_matches_candidates_to_fiches(harness, monkeypatch):
+    from agentjardinier import app as app_module
+    from agentjardinier.llm import Candidat, VisionResult
+
+    seen: list[tuple[bytes, str]] = []
+
+    def fake(image, mime, settings, **kwargs):
+        seen.append((image, mime))
+        return VisionResult(
+            candidats=[
+                Candidat("Epipremnum aureum 'Neon'", "Pothos", 0.92),
+                Candidat("Planta inventa", None, 0.3),
+            ],
+            link="google:gemini-flash-lite-latest",
+        )
+
+    monkeypatch.setattr(app_module, "analyze_photo", fake)
+    _store, _path, client = harness
+    response = client.post("/inventory/photo-analysis", headers=HEADERS, json=_photo_payload())
+    assert response.status_code == 200
+    body = response.json()
+    assert body["maillon"] == "google:gemini-flash-lite-latest"
+    assert seen == [(b"\xff\xd8\xff\xe0synthetic", "image/jpeg")]
+    premier, second = body["candidats"]
+    assert premier["espece"] == "Epipremnum aureum 'Neon'"
+    assert premier["fiche"]["espece"] == "Epipremnum aureum"
+    assert premier["fiche"]["groupe"] == "A"
+    assert premier["fiche"]["sources"]
+    assert second["fiche"] is None  # undocumented: the add is blocked or an Ébauche
+
+
+def test_photo_analysis_rejects_bad_input(harness):
+    _store, _path, client = harness
+    assert client.post("/inventory/photo-analysis", json=_photo_payload()).status_code == 401
+    bad_b64 = {"image": "%%%not-base64%%%", "mime": "image/jpeg"}
+    assert client.post("/inventory/photo-analysis", headers=HEADERS, json=bad_b64).status_code == 422
+    gif = _photo_payload(mime="image/gif")
+    assert client.post("/inventory/photo-analysis", headers=HEADERS, json=gif).status_code == 422
+    big = _photo_payload(data=b"\xff" * (4 * 1024 * 1024 + 1))
+    assert client.post("/inventory/photo-analysis", headers=HEADERS, json=big).status_code == 413
+
+
+def test_photo_analysis_down_is_a_clear_503(harness, monkeypatch):
+    from agentjardinier import app as app_module
+    from agentjardinier.llm import LlmError
+
+    def down(image, mime, settings, **kwargs):
+        raise LlmError("All vision links failed - google: HTTP 503")
+
+    monkeypatch.setattr(app_module, "analyze_photo", down)
+    _store, _path, client = harness
+    response = client.post("/inventory/photo-analysis", headers=HEADERS, json=_photo_payload())
+    assert response.status_code == 503
