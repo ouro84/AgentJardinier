@@ -168,3 +168,68 @@ def test_snapshot_purge_keeps_light_readings(tmp_path):
     store.create_light_reading(T0 - timedelta(days=400), "sombre", "below_horizon", 30.0, 0.0)
     store.purge_before(T0)
     assert len(store.light_readings_since(T0 - timedelta(days=500))) == 1
+
+
+# --- Agent's sourced memory (ADR 0008, issue #21): append-only revisions ---
+
+
+def test_migrate_seeds_the_25_species_fiches(tmp_path):
+    store = _store(tmp_path)
+    fiches = store.species_fiches()
+    assert len(fiches) == 25
+    pothos = next(f for f in fiches if f.espece == "Epipremnum aureum")
+    assert pothos.auteur == "amorce"
+    assert pothos.exigences["froid"] == 13.0
+    assert pothos.sources
+
+
+def test_species_revision_supersedes_without_erasing(tmp_path):
+    store = _store(tmp_path)
+    pothos = next(f for f in store.species_fiches() if f.espece == "Epipremnum aureum")
+    store.create_species_revision(
+        {
+            "espece": "Epipremnum aureum",
+            "rang": "espece",
+            "noms_communs": list(pothos.noms_communs),
+            "synonymes": [],
+            "groupe": "A",
+            "lumiere": pothos.lumiere,
+            "arrosage": pothos.arrosage,
+            "saisonnalite": pothos.saisonnalite,
+            "exigences": {"froid": 12.0},
+            "sources": list(pothos.sources),
+        },
+        auteur="hermes",
+        revise_le=T0,
+    )
+    fiches = store.species_fiches()
+    assert len(fiches) == 25  # still one fiche per species
+    latest = next(f for f in fiches if f.espece == "Epipremnum aureum")
+    assert latest.auteur == "hermes" and latest.exigences == {"froid": 12.0}
+    with store._engine.connect() as connection:
+        total = connection.execute(sa.text("SELECT COUNT(*) FROM connaissances_especes")).scalar()
+    assert total == 26  # the seed revision is kept
+
+
+def test_species_revision_without_source_is_refused(tmp_path):
+    from agentjardinier.species import SpeciesError
+
+    store = _store(tmp_path)
+    with pytest.raises(SpeciesError):
+        store.create_species_revision(
+            {
+                "espece": "Planta inventa",
+                "rang": "espece",
+                "noms_communs": ["Inventée"],
+                "synonymes": [],
+                "groupe": "A",
+                "lumiere": "moyen",
+                "arrosage": "sec",
+                "saisonnalite": "repos",
+                "exigences": {},
+                "sources": [],
+            },
+            auteur="hermes",
+            revise_le=T0,
+        )
+    assert len(store.species_fiches()) == 25

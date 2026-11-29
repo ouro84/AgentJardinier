@@ -13,6 +13,7 @@
 
 import json
 from collections.abc import Sequence
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from alembic.config import Config
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from agentjardinier.ha_client import HaState
+from agentjardinier.species import FicheEspece, fiche_depuis_dict, normaliser
 
 
 class Base(DeclarativeBase):
@@ -114,6 +116,20 @@ class LightReading(Base):
     soleil: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     luminance: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
     saturation: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
+
+
+class SpeciesRevision(Base):
+    """One Fiche espèce revision (ADR 0008, issue #21): append-only, the
+    last appended revision per species is the truth; ``contenu`` is the fiche
+    validated by ``agentjardinier.species``."""
+
+    __tablename__ = "connaissances_especes"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    espece: Mapped[str] = mapped_column(sa.Text, index=True)
+    contenu: Mapped[str] = mapped_column(sa.Text)
+    auteur: Mapped[str] = mapped_column(sa.Text)
+    revise_le: Mapped[str] = mapped_column(sa.Text)
 
 
 def _utc_iso(value: datetime) -> str:
@@ -447,6 +463,43 @@ class SqliteSnapshotStore:
                 }
                 for row in rows
             ]
+
+    def species_fiches(self) -> list[FicheEspece]:
+        """The agent's memory: the latest revision of every species fiche."""
+        with self._session_factory() as session:
+            rows = session.scalars(
+                sa.select(SpeciesRevision).order_by(SpeciesRevision.id)
+            ).all()
+            latest: dict[str, SpeciesRevision] = {}
+            # Insertion order, not revise_le: the last appended revision wins
+            # (a seed dated by its sources' consultation stays superseded).
+            for row in rows:
+                latest[normaliser(row.espece)] = row
+            return [
+                fiche_depuis_dict(json.loads(row.contenu), row.auteur, row.revise_le)
+                for row in latest.values()
+            ]
+
+    def create_species_revision(
+        self, brut: dict[str, Any], auteur: str, revise_le: datetime
+    ) -> FicheEspece:
+        """Append one validated revision; SpeciesError if the fiche is not
+        sourced or breaks the contract (nothing is written then)."""
+        horodatage = _utc_iso(revise_le)
+        fiche = fiche_depuis_dict(brut, auteur, horodatage)
+        contenu = asdict(fiche)
+        contenu.pop("auteur")
+        contenu.pop("revise_le")
+        with self._session_factory() as session, session.begin():
+            session.add(
+                SpeciesRevision(
+                    espece=fiche.espece,
+                    contenu=json.dumps(contenu, ensure_ascii=False),
+                    auteur=auteur,
+                    revise_le=horodatage,
+                )
+            )
+        return fiche
 
     def create_rating(self, sollicitation_id: int, pertinent: bool, rated_at: str) -> int:
         """Append one relevance note; no update, no deletion (E7, grilling Q8)."""

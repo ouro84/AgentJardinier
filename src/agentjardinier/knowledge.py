@@ -1,36 +1,25 @@
-"""Knowledge coverage: inventory species vs docs/knowledge fiches (issue #9).
+"""Knowledge coverage: inventory species vs the agent's sourced memory.
 
-A repo/CI surface only - the boot never depends on the knowledge doc
-(verdict #9: structural validation only, the inventory is self-carried,
-ADR 0007). The enrichment rule lives in ``docs/knowledge/README.md``: a
-species missing from the doc must carry ``a_documenter: true`` in the
-inventory, and any session seeing the gap enriches the doc by direct
-commit (``docs:`` on main, no PR - explicit Arnaud decision).
+Issue #9, re-pointed by ADR 0008 (issue #21). The reference is the Fiche
+espèce memory (seed: ``migrations/seeds/especes_v1.yaml``), no longer the
+markdown doc, which stays as a narrative archive. A repo/CI surface only:
+the boot never depends on it. A species without a fiche must carry
+``a_documenter: true`` - an Ébauche, completed by Hermes (#65).
 """
 
-from pathlib import Path
-
 from agentjardinier.inventory import Plant
+from agentjardinier.species import FicheEspece, rattacher
 
-KNOWLEDGE_DOC = Path("docs/knowledge/entretien-plantes-interieures.md")
 
-
-def coverage_gaps(plants: list[Plant], knowledge_text: str) -> list[str]:
-    """Plant entries whose species is undocumented and unmarked.
-
-    The doc references a species by its latin name in markdown italics
-    (summary table § 1.1 and fiche headers § 1.2); that exact presence is
-    the coverage signal.
-    """
+def coverage_gaps(plants: list[Plant], fiches: list[FicheEspece]) -> list[str]:
+    """Plant entries whose species has no Fiche espèce and no marker."""
     gaps: list[str] = []
     for plant in plants:
-        if f"*{plant.espece}*" in knowledge_text:
-            continue
-        if plant.a_documenter:
+        if plant.a_documenter or rattacher(plant.espece, fiches) is not None:
             continue
         gaps.append(
-            f"plant '{plant.id}' (espece '{plant.espece}') is not documented in "
-            "docs/knowledge/ and carries no 'a_documenter: true' marker: enrich "
-            "the knowledge doc (see docs/knowledge/README.md) or set the marker"
+            f"plant '{plant.id}' (espece '{plant.espece}') has no Fiche espèce in"
+            " the agent's memory and carries no 'a_documenter: true' marker: add"
+            " the sourced fiche (ADR 0008, issue #65) or set the marker"
         )
     return gaps
