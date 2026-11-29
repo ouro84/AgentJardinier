@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { Icone } from "./Icone";
 import { ApiError, apiPost } from "@/lib/api";
 import { dimensionsReduites, motConfiance, nomSuggere, pieceParDefaut } from "@/lib/ajout";
-import { nombreFr } from "@/lib/format";
+import { hoteUrl, nombreFr } from "@/lib/format";
 import type { AnalysePhoto, CandidatPhoto, Inventaire, PlantInput } from "@/lib/types";
 import { erreurApi, lireNombre, validerPlante, type ErreursPlante } from "@/lib/validation";
 
@@ -45,14 +45,6 @@ async function photoReduite(fichier: File): Promise<string> {
   contexte.drawImage(image, 0, 0, largeur, hauteur);
   image.close();
   return toile.toDataURL("image/jpeg", 0.85);
-}
-
-function hote(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
 }
 
 function messagePhoto(e: unknown): string {
@@ -180,14 +172,20 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
         type="file"
         accept="image/*"
         capture="environment"
-        onChange={(e) => void photoChoisie(e.target.files?.[0])}
+        onChange={(e) => {
+          void photoChoisie(e.target.files?.[0]);
+          e.target.value = ""; // the same photo picked again must re-run the analysis
+        }}
       />
       <input
         id="photo-galerie"
         className="visuellement-cache"
         type="file"
         accept="image/*"
-        onChange={(e) => void photoChoisie(e.target.files?.[0])}
+        onChange={(e) => {
+          void photoChoisie(e.target.files?.[0]);
+          e.target.value = ""; // the same photo picked again must re-run the analysis
+        }}
       />
 
       <section className="carte" aria-labelledby="titre-photo">
@@ -354,7 +352,7 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
               <span key={url}>
                 {i > 0 && " · "}
                 <a href={url} target="_blank" rel="noreferrer">
-                  {hote(url)}
+                  {hoteUrl(url)}
                 </a>
               </span>
             ))}

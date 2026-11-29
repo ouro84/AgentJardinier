@@ -1,7 +1,7 @@
 // E2 - Inventaire (Stitch "Inventaire complet"): the plants and their
 // requirements. Filters by room (from the measured rooms) and hors zone;
-// one card per plant. "Préremplir par photo" is shown but disabled until
-// M4 (the photo Source does not exist yet).
+// one card per plant. Adding a plant goes through the photo flow
+// (/nouvelle, issue #21).
 
 "use client";
 
@@ -41,19 +41,10 @@ export default function InventairePage() {
           : `${donnees.compteurs.plantes} plantes suivies · ${donnees.compteurs.hors_zone} hors zone`
       }
       actions={
-        <>
-          <button type="button" className="bouton bouton--second seulement-desktop" disabled aria-describedby="photo-m4">
-            <Icone nom="photo_camera" taille={20} />
-            Préremplir par photo
-            <span className="etiquette-m4" id="photo-m4">
-              Bientôt
-            </span>
-          </button>
-          <Link href="/nouvelle" className="bouton" aria-label="Ajouter une plante">
-            <Icone nom="add" taille={22} />
-            <span className="libelle-long">Ajouter une plante</span>
-          </Link>
-        </>
+        <Link href="/nouvelle" className="bouton" aria-label="Ajouter une plante par photo">
+          <Icone nom="photo_camera" taille={20} />
+          <span className="libelle-long">Ajouter une plante</span>
+        </Link>
       }
     >
       {erreur !== null && <FeuilleAttente erreur={erreur} />}
@@ -99,7 +90,7 @@ export default function InventairePage() {
             </div>
             <p className="note-regle">
               <Icone nom="info" taille={18} />
-              Les seuils sont des données révisables, jamais de la logique figée.
+              Les seuils viennent de la fiche sourcée de chaque espèce ; tu peux les ajuster plante par plante.
             </p>
           </div>
 
@@ -113,11 +104,10 @@ export default function InventairePage() {
             </div>
           )}
 
-          <button type="button" className="bouton bouton--second bouton--plein seulement-mobile" disabled>
+          <Link href="/nouvelle" className="bouton bouton--second bouton--plein seulement-mobile">
             <Icone nom="photo_camera" taille={20} />
-            Préremplir une plante par photo
-            <span className="etiquette-m4">Bientôt</span>
-          </button>
+            Ajouter une plante par photo
+          </Link>
 
           {donnees.pieces.some((p) => p.measures.humidity !== null) && (
             <p className="douce seulement-desktop" style={{ fontSize: 13 }}>

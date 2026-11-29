@@ -109,3 +109,12 @@ export function moisAnnee(debut: string, fin?: string): string {
   }
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
+
+/** A source link said by its site: "rhs.org.uk" rather than the whole URL. */
+export function hoteUrl(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
