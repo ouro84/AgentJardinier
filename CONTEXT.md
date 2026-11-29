@@ -22,6 +22,13 @@ Une entrée de données de la boucle. Sources actées en mode dégradé : climat
 météo (met.no), image (caméra Netatmo).
 _Avoid_ : capteur (réservé à un futur capteur physique dédié plante), intégration
 
+**Relevé lumière** :
+Le constat horaire tiré de la Source image sur la zone des plantes : pièce sombre (caméra en
+vision nocturne infrarouge), lumière naturelle (soleil levé) ou artificielle (soleil couché),
+avec une luminance relative. Seul le relevé est historisé, jamais l'image. Ce n'est pas un État :
+aucune règle ne le juge en M4.
+_Avoid_ : capteur de lumière, mesure lux
+
 **Déclaration** :
 Un événement saisi par Arnaud que les sources ne voient pas : « j'ai arrosé », rempotage,
 taille. Fait partie des données de la boucle au même titre qu'une mesure.
