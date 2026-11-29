@@ -289,3 +289,16 @@ def test_get_recap_returns_the_weekly_text(harness):
     assert store.last_sollicitation_by_key(
         f"recap:{datetime.now(UTC).date().isoformat()}"
     ) is not None
+
+
+def test_get_history_includes_salon_light_readings(harness):
+    store, _spy, client = harness
+    now = datetime.now(UTC)
+    store.create_light_reading(now - timedelta(days=3), "naturelle", "above_horizon", 110.0, 60.0)
+    store.create_light_reading(now - timedelta(hours=1), "artificielle", "below_horizon", 70.0, 40.0)
+    payload = _call(client, "get_history")
+    lumiere = payload["lumiere_salon"]
+    assert lumiere["dernier"]["lumiere"] == "artificielle"
+    assert lumiere["sur_24h"]["releves"] == 1
+    assert lumiere["sur_7j"]["releves"] == 2
+    assert lumiere["sur_7j"]["luminance_moyenne_eclairee"] == 90.0

@@ -99,6 +99,23 @@ class Rating(Base):
     rated_at: Mapped[str] = mapped_column(sa.Text)
 
 
+class LightReading(Base):
+    """One Relevé lumière per polling cycle (M4, issue #20).
+
+    Append-only, never purged: the knowledge base on the salon light. No
+    image, only the category and the ROI measures (null without a frame).
+    """
+
+    __tablename__ = "releves_lumiere"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    horodatage: Mapped[str] = mapped_column(sa.Text, index=True)
+    lumiere: Mapped[str] = mapped_column(sa.Text)
+    soleil: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    luminance: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
+    saturation: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
+
+
 def _utc_iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat()
 
@@ -388,6 +405,45 @@ class SqliteSnapshotStore:
                     "cle": row.cle,
                     "texte": row.texte,
                     "envoyee_le": row.envoyee_le,
+                }
+                for row in rows
+            ]
+
+    def create_light_reading(
+        self,
+        horodatage: datetime,
+        lumiere: str,
+        soleil: str | None,
+        luminance: float | None,
+        saturation: float | None,
+    ) -> None:
+        """Persist one Relevé lumière; never purged (grilling M4)."""
+        with self._session_factory() as session, session.begin():
+            session.add(
+                LightReading(
+                    horodatage=_utc_iso(horodatage),
+                    lumiere=lumiere,
+                    soleil=soleil,
+                    luminance=luminance,
+                    saturation=saturation,
+                )
+            )
+
+    def light_readings_since(self, cutoff: datetime) -> list[dict[str, Any]]:
+        """Relevés lumière at or after ``cutoff``, chronological."""
+        with self._session_factory() as session:
+            rows = session.scalars(
+                sa.select(LightReading)
+                .where(LightReading.horodatage >= _utc_iso(cutoff))
+                .order_by(LightReading.horodatage, LightReading.id)
+            ).all()
+            return [
+                {
+                    "horodatage": row.horodatage,
+                    "lumiere": row.lumiere,
+                    "soleil": row.soleil,
+                    "luminance": row.luminance,
+                    "saturation": row.saturation,
                 }
                 for row in rows
             ]

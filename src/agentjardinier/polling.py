@@ -11,6 +11,10 @@ Locked verdicts (issue #5, arbitrage 6; verdict M1: continuity):
 - Entities reported ``unavailable``/``unknown`` are stored as-is (raw truth,
   arbitrage 4); the states rules (#6) will yield nothing for them.
 - Retention purge runs at most once a day inside the cycle (arbitrage 4).
+- Relevé lumière (M4, issue #20): after the snapshots, one ``camera_proxy``
+  frame is analysed in memory and dropped; ``sun.sun`` and the camera state
+  come from the same listing. Any failure yields an ``indisponible`` reading
+  and never fails the cycle (Mode dégradé).
 """
 
 import asyncio
@@ -19,8 +23,9 @@ from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
 from agentjardinier.ha_client import HaClient, HaClientError, HaConfigError, HaState
+from agentjardinier.light import FrameAnalysis, FrameError, analyze_frame, classify
 from agentjardinier.runtime import CycleState, RuntimeStatus
-from agentjardinier.sources import SOURCE_ENTITY_IDS
+from agentjardinier.sources import IMAGE_SOURCE, SOURCE_ENTITY_IDS, SUN_ENTITY
 from agentjardinier.stores import SnapshotStore
 
 logger = logging.getLogger(__name__)
@@ -83,7 +88,42 @@ class PollingLoop:
             cycle_at.isoformat(),
         )
         self._maybe_purge(cycle_at)
+        await self._record_light(cycle_at, states)
         self._runtime.record_cycle(CycleState.OK, cycle_at)
+
+    async def _record_light(self, cycle_at: datetime, states: list[HaState]) -> None:
+        by_id = {state.entity_id: state for state in states}
+        sun = by_id.get(SUN_ENTITY)
+        soleil = sun.state if sun is not None else None
+        analysis = await self._analyze_image(by_id.get(IMAGE_SOURCE))
+        lumiere = classify(analysis, soleil)
+        try:
+            self._store.create_light_reading(
+                cycle_at,
+                lumiere,
+                soleil,
+                analysis.luminance if analysis else None,
+                analysis.saturation if analysis else None,
+            )
+        except Exception:  # noqa: BLE001 - the light reading never fails a cycle
+            logger.exception("Relevé lumière persistence failed this cycle.")
+            return
+        logger.info("Relevé lumière: %s at %s", lumiere, cycle_at.isoformat())
+
+    async def _analyze_image(self, camera: HaState | None) -> FrameAnalysis | None:
+        if camera is None or camera.state in ("unavailable", "unknown"):
+            logger.warning(
+                "Image source %s not usable this cycle (%s)",
+                IMAGE_SOURCE,
+                "missing" if camera is None else camera.state,
+            )
+            return None
+        try:
+            frame = await self._client.get_camera_frame(IMAGE_SOURCE)
+            return analyze_frame(frame)
+        except (HaClientError, FrameError) as exc:
+            logger.warning("Image source frame unusable this cycle: %s", exc)
+            return None
 
     async def _run_cycle_guarded(self) -> None:
         try:

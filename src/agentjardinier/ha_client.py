@@ -17,6 +17,9 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 DEFAULT_TIMEOUT_SECONDS = 10.0
+# First camera_proxy call goes through the Netatmo cloud and may exceed 45 s
+# (SPEC.md, Caméras Netatmo): a generous dedicated timeout.
+CAMERA_TIMEOUT_SECONDS = 60.0
 
 
 class HaClientError(Exception):
@@ -47,7 +50,7 @@ class HaState(BaseModel):
 
 
 class HaClient:
-    """Async client for the two read endpoints used by the loop."""
+    """Async client for the three read endpoints used by the loop."""
 
     def __init__(
         self,
@@ -68,9 +71,23 @@ class HaClient:
         states = await self._get_states(f"/api/states/{entity_id}")
         return states[0]
 
+    async def get_camera_frame(self, entity_id: str) -> bytes:
+        """``GET /api/camera_proxy/{entity_id}``: the current frame bytes."""
+        response = await self._get(
+            f"/api/camera_proxy/{entity_id}", CAMERA_TIMEOUT_SECONDS
+        )
+        return response.content
+
     async def _get_states(self, path: str) -> list[HaState]:
+        response = await self._get(path, self._timeout_seconds)
+        payload = response.json()
+        if isinstance(payload, dict):
+            payload = [payload]
+        return [HaState.model_validate(item) for item in payload]
+
+    async def _get(self, path: str, timeout_seconds: float) -> httpx.Response:
         try:
-            async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+            async with httpx.AsyncClient(timeout=timeout_seconds) as client:
                 response = await client.get(
                     f"{self._base_url}{path}", headers=self._headers()
                 )
@@ -86,10 +103,7 @@ class HaClient:
             raise HaUnavailableError(
                 f"HA returned {response.status_code} for {path}"
             )
-        payload = response.json()
-        if isinstance(payload, dict):
-            payload = [payload]
-        return [HaState.model_validate(item) for item in payload]
+        return response
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._token.get_secret_value()}"}

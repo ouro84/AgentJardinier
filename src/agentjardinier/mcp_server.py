@@ -34,6 +34,8 @@ from pydantic import SecretStr
 from starlette.requests import Headers
 from starlette.responses import JSONResponse
 
+from agentjardinier.light import light_overview
+
 _DECLARATION_TYPES = "arrosage, rempotage, taille, bouturage, engrais"
 
 # Hermes joins via localhost (same NAS, host network). The endpoint is
@@ -73,10 +75,12 @@ def bearer_protected(asgi_app, api_bearer_token: SecretStr):
     return wrapped
 
 
-def history_payload(store, plante: str | None) -> dict:
-    """Last 20 declarations (plant optional) + latest per type when targeted."""
+def history_payload(store, plante: str | None, now: datetime | None = None) -> dict:
+    """Last 20 declarations (plant optional) + latest per type when targeted,
+    plus the salon Relevés lumière (M4, issue #20)."""
     payload: dict = {
-        "declarations": store.recent_declarations(plante=plante, limit=20)
+        "declarations": store.recent_declarations(plante=plante, limit=20),
+        "lumiere_salon": light_overview(store, now or datetime.now(UTC)),
     }
     if plante is not None:
         latest = store.last_declaration_per_type(plante)
@@ -275,7 +279,9 @@ def mount_mcp(app: FastAPI) -> None:
         description=(
             "Historique des Déclarations : les 20 dernières (plante"
             " optionnelle parmi les noms canoniques) et, pour une plante"
-            " ciblée, la dernière Déclaration par type."
+            " ciblée, la dernière Déclaration par type. Inclut les Relevés"
+            " lumière du salon (dernier relevé, heures sombres / lumière"
+            " naturelle / artificielle et luminance relative sur 24 h et 7 j)."
         )
     )
     def get_history(plante: str | None = None) -> dict:

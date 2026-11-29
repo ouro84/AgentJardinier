@@ -121,3 +121,50 @@ def test_declaration_type_is_free_in_schema(tmp_path):
     with store._engine.connect() as connection:
         count = connection.execute(sa.text("SELECT COUNT(*) FROM declarations")).scalar()
     assert count == 2  # no enum constraint: extending costs no migration (PRD F3)
+
+
+# --- Relevés lumière (M4, issue #20): append-only, never purged -----------
+
+
+def test_migrate_creates_light_readings_table(tmp_path):
+    store = _store(tmp_path)
+    with store._engine.connect() as connection:
+        names = set(sa.inspect(connection).get_table_names())
+    assert "releves_lumiere" in names
+
+
+def test_light_readings_round_trip_in_chronological_order(tmp_path):
+    store = _store(tmp_path)
+    store.create_light_reading(T0 + timedelta(hours=1), "sombre", "below_horizon", 40.2, 0.3)
+    store.create_light_reading(T0, "naturelle", "above_horizon", 105.7, 61.7)
+    rows = store.light_readings_since(T0 - timedelta(minutes=1))
+    assert [row["lumiere"] for row in rows] == ["naturelle", "sombre"]
+    assert rows[0] == {
+        "horodatage": T0.isoformat(),
+        "lumiere": "naturelle",
+        "soleil": "above_horizon",
+        "luminance": 105.7,
+        "saturation": 61.7,
+    }
+
+
+def test_light_reading_without_frame_keeps_null_measures(tmp_path):
+    store = _store(tmp_path)
+    store.create_light_reading(T0, "indisponible", None, None, None)
+    (row,) = store.light_readings_since(T0 - timedelta(minutes=1))
+    assert row["luminance"] is None and row["soleil"] is None
+
+
+def test_light_readings_since_excludes_older_rows(tmp_path):
+    store = _store(tmp_path)
+    store.create_light_reading(T0 - timedelta(days=2), "sombre", "below_horizon", 30.0, 0.0)
+    store.create_light_reading(T0, "naturelle", "above_horizon", 100.0, 60.0)
+    rows = store.light_readings_since(T0 - timedelta(days=1))
+    assert [row["horodatage"] for row in rows] == [T0.isoformat()]
+
+
+def test_snapshot_purge_keeps_light_readings(tmp_path):
+    store = _store(tmp_path)
+    store.create_light_reading(T0 - timedelta(days=400), "sombre", "below_horizon", 30.0, 0.0)
+    store.purge_before(T0)
+    assert len(store.light_readings_since(T0 - timedelta(days=500))) == 1

@@ -46,6 +46,7 @@ from agentjardinier.calendar import Calendar
 from agentjardinier.care import care_schedule, due_care
 from agentjardinier.inventory import Inventory, Plant, plant_from_raw
 from agentjardinier.inventory_writer import write_inventory
+from agentjardinier.light import light_overview
 from agentjardinier.llm import LlmError
 from agentjardinier.polling import PollingLoop
 from agentjardinier.rules import (
@@ -550,7 +551,8 @@ def create_app(
             "L'observatoire en un appel (M3, E6) : Sources vives (dernier"
             " polling = la Boucle tourne) et activité récente fusionnée"
             " (Déclarations, Sollicitations poussées, Conseils),"
-            " antichronologique. Lecture seule."
+            " antichronologique, plus les Relevés lumière du salon en"
+            " chiffres (jamais d'image). Lecture seule."
         ),
     )
     def activity_read(limit: int = 30) -> dict[str, object]:
@@ -569,6 +571,7 @@ def create_app(
             "sources": sources,
             "dernier_polling": dernier_polling,
             "entrees": entrees,
+            "lumiere": light_overview(store, now),
         }
 
     @app.get(
