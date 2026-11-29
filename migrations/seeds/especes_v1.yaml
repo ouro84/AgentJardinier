@@ -1,0 +1,545 @@
+# Amorce de la mémoire sourcée de l'agent (ADR 0008, issue #21).
+# Générée par scripts/build_species_seed.py depuis docs/knowledge/ et
+# config/inventory.yaml — ne pas éditer à la main : régénérer.
+# Chargée une fois par la migration 0006 (auteur « amorce »).
+especes:
+- espece: Monstera deliciosa
+  rang: espece
+  noms_communs:
+  - Monstera
+  - plante fromage suisse
+  synonymes: []
+  groupe: A
+  lumiere: Moyen à fort indirect (est, ouest) ; supporte la faible lumière (classe 100 ft-c Clemson) mais
+    les feuilles ne se percent plus en dessous (Clemson HGIC 1509) ; pas de soleil direct
+  arrosage: 'Signal : terreau sec sur 2-3 cm ou quart supérieur du pot (NC : « top quarter to one-third
+    ») ; croissance ~1×/sem ; repos : garder à peine humide (RHS : « keep just moist in winter »)'
+  saisonnalite: 'Rempotage : Mars-mai, quand la plante en a besoin (NC : « prune or re-pot if needed in
+    the spring ») ; fin de fenêtre : croissance pleinement lancée (juin) ; Bouturage : Avril-juin : fragments
+    de tige porteurs d''un nœud, eau ou terreau (RHS : « stem cuttings » ; NC : marcotage ou boutures
+    de tige) ; Fertilisation : Engrais liquide équilibré mensuel en croissance (RHS), avril-septembre
+    ; fin de fenêtre : arrêt à l''entrée en repos (Clemson HGIC 1450)'
+  exigences:
+    froid: 12.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Racines aériennes à guider vers un tuteur ; toxique (cristaux d'oxalate) ; perforations = indicateur
+    de lumière suffisante
+  sources:
+  - https://www.rhs.org.uk/plants/11192/monstera-deliciosa-f/details
+  - https://plants.ces.ncsu.edu/plants/monstera-deliciosa/
+  - https://hgic.clemson.edu/factsheet/philodendron-pothos-monstera/
+- espece: Epipremnum aureum
+  rang: espece
+  noms_communs:
+  - Pothos
+  - lierre du diable
+  synonymes: []
+  groupe: A
+  lumiere: moyen, faible toléré longtemps
+  arrosage: signal sec sur 2-3 cm ; ~1×/sem en croissance ; 1×/2-3 sem en repos ; excès d'eau = pourriture
+    racinaire
+  saisonnalite: 'repos d''hiver : arrosage espacé, engrais suspendu (knowledge) ; bouturage en eau possible
+    toute l''année, meilleur rendement avril-juin'
+  exigences:
+    froid: 13.0
+    chaud: 30.0
+    air_sec: 40.0
+    air_humide: 60.0
+  derivation: reprise de l'Inventaire (session 2026-11-18)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/epipremnum-aureum/
+  - https://hgic.clemson.edu/factsheet/philodendron-pothos-monstera/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Ficus benjamina
+  rang: espece
+  noms_communs:
+  - Ficus pleureur
+  synonymes: []
+  groupe: A
+  lumiere: Fort indirect (classe moyen Clemson 1450 ; prose Clemson classe le ficus parmi les « high light
+    » — divergence interne documentée § 1.3) ; survive en ombre mais dépérit progressivement
+  arrosage: 'Signal : séchage léger de surface (NC : « just often enough to keep the soil from completely
+    drying out ») ; croissance ~1×/sem ; repos espacé'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 2-3 ans ; Bouturage : Avril-juin, boutures de tige avec
+    hormone (consensus pratique) ; Fertilisation : Légère, après le démarrage des nouvelles pousses puis
+    en fin d''été (NC)'
+  exigences:
+    froid: 15.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Chute massive de feuilles après changement de place ou de luminosité (NC) ; latex (allergie) ;
+    variétés naines pour bonsaï
+  sources:
+  - https://plants.ces.ncsu.edu/plants/ficus-benjamina/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Ficus lyrata
+  rang: espece
+  noms_communs:
+  - Ficus lyre
+  synonymes: []
+  groupe: A
+  lumiere: Fort indirect ; protection contre le soleil direct de l'après-midi (NC) ; ouest ou sud voilé
+  arrosage: 'Signal : terreau sec sur 2-3 cm ; sensible à l''excès d''eau (NC : « sensitive to overwatering
+    ») ; croissance ~1×/sem ; repos espacé'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 2-3 ans ; Bouturage : Avril-juin (boutures de tête, consensus
+    pratique) ; Fertilisation : Dilué mensuel mai-septembre (consensus pratique)'
+  exigences:
+    froid: 16.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Sève laiteuse irritante (NC) ; grandes feuilles à dépoussiérer ; feuilles brunes = excès d'eau
+    ou courant froid
+  sources:
+  - https://plants.ces.ncsu.edu/plants/ficus-lyrata/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Dracaena trifasciata
+  rang: espece
+  noms_communs:
+  - Sansevieria
+  - langue de belle-mère
+  synonymes:
+  - Sansevieria trifasciata
+  groupe: C
+  lumiere: Faible à fort, soleil partiel (2-6 h) toléré (NC) ; classe faible Clemson 1450
+  arrosage: 'Signal : séchage profond (3-5 cm, pot presque entirely sec) ; printemps-automne : laisser
+    sécher entre deux arrosages (NC) ; hiver : 1×/1-2 mois (NC)'
+  saisonnalite: 'Rempotage : Mars-mai, rarement (porte-pot étroit accepté) ; Bouturage : Division au printemps
+    ; boutures de feuilles printemps-été (NC) — les cultivars panachés (ex. ''Laurentii'') reprennent
+    le type sauvage par bouture de feuille ; Fertilisation : Dilué 1×/2 mois mai-septembre, faible besoin'
+  exigences:
+    froid: 10.0
+    air_sec: 25.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Pourriture racinaire par excès d'eau (photo d'avertissement Clemson HGIC 1459) ; floraison rare
+    en intérieur (NC) ; classement succulent par NC
+  sources:
+  - https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-watering/
+- espece: Zamioculcas zamiifolia
+  rang: espece
+  noms_communs:
+  - Zamioculcas
+  - ZZ
+  synonymes: []
+  groupe: C
+  lumiere: faible à fort indirect, soleil direct = brûlures
+  arrosage: signal séchage complet du terreau ; 2×/mois max en croissance ; « wet feet are not tolerated
+    » (NC) ; tubercules de réserve
+  saisonnalite: 'hiver quasi-sec : ~1×/mois novembre-février (groupe C, knowledge) ; se cultive « comme
+    un cactus » (NC)'
+  exigences:
+    froid: 12.0
+    chaud: 30.0
+    air_sec: 25.0
+  derivation: reprise de l'Inventaire (session 2026-11-18)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/zamioculcas-zamiifolia/
+- espece: Goeppertia
+  rang: genre
+  noms_communs:
+  - Calathéa
+  - plante prière
+  synonymes:
+  - Calathea
+  groupe: B
+  lumiere: 'Moyen filtré à fort indirect (RHS : « bright indirect or filtered light ») ; jamais de soleil
+    direct (NC)'
+  arrosage: 'Signal : terreau jamais totalement sec ; croissance : arroser régulièrement pour garder frais
+    mais pas gorgé d''eau (NC) ; repos : juste humide (RHS) ; eau à température ambiante, de préférence
+    douce (consensus pratique, § 3.3)'
+  saisonnalite: 'Rempotage : Mars-mai ; Bouturage : Sans bouture : division fin de printemps (RHS : «
+    division in late spring ») ; Fertilisation : Mensuel dilué avril-septembre (RHS : « balanced liquid
+    fertiliser monthly » ; NC : mensuel printemps-été) ; réduire l''engrais en hiver (NC) ; sensibilité
+    aux sels signalée par la pratique — diluer davantage (§ 3.3)'
+  exigences:
+    froid: 16.0
+    air_sec: 50.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Nyctinastie (feuilles relevées la nuit) ; bords secs = air sec ou eau calcaire ; pointe de sensibilité
+    aux courants d'air (NC)
+  sources:
+  - https://www.rhs.org.uk/plants/386634/goeppertia-insignis/details
+  - https://plants.ces.ncsu.edu/plants/goeppertia-insignis/
+- espece: Phalaenopsis
+  rang: genre
+  noms_communs:
+  - Orchidée papillon
+  synonymes: []
+  groupe: D
+  lumiere: 'Fort indirect ; rebord est ou ouest idéal (RHS positionnement hiver : lumière vive pour fleurir)
+    ; pas de soleil direct d''été (RHS)'
+  arrosage: 'Signal : substrat partiellement sec (racines argentées) ; croissance : ~1×/sem (RHS, NC),
+    plus souvent en chaleur d''été (NC) ; repos : légèrement réduit (RHS) ; eau tiède, de préférence eau
+    de pluie (RHS) ; jamais d''eau dans le cœur de la plante (RHS) ; ne jamais laisser les racines se
+    dessécher complètement ni tremper (RHS)'
+  saisonnalite: 'Rempotage : Tous les ~2 ans, après la floraison (NC : « after blooms have faded » ; substrat
+    écorce, jamais reprendre une sphaigne trop tassée — NC) ; Bouturage : Sans objet pour l''amateur (keikis
+    éventuels séparés quand racinés) ; Fertilisation : Engrais spécial orchidée dilué, régulier en croissance
+    (RHS : « feed lightly but regularly ») ; NC : équilibré 2×/mois à demi-dose ou 1×/sem au quart ; risque
+    d''accumulation de sels si engrais à chaque arrosage (RHS)'
+  exigences:
+    froid: 16.0
+    air_sec: 50.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Racines photosynthétiques → pot transparent (NC) ; écorce grossière, jamais de terreau classique
+    ; fleurit toute l'année selon les hybrides (RHS)
+  sources:
+  - https://www.rhs.org.uk/plants/phalaenopsis/growing-guide
+  - https://www.rhs.org.uk/plants/12596/phalaenopsis/details
+  - https://plants.ces.ncsu.edu/plants/phalaenopsis/
+- espece: Chlorophytum comosum
+  rang: espece
+  noms_communs:
+  - Plante araignée
+  - phalangère
+  synonymes: []
+  groupe: A
+  lumiere: 'Moyen, faible toléré (RHS : « bright or low light ») ; jamais de soleil direct (NC)'
+  arrosage: 'Signal : sec sur 1-2 cm (RHS : arroser régulièrement sans laisser tremper) ; croissance 1-2×/sem
+    ; repos réduit (NC : « reduce watering during winter ») ; eau du robinet déconseillée — chlore/fluorure
+    → pointes brûlées (NC)'
+  saisonnalite: 'Rempotage : Tous les 2-3 ans au printemps, terreau universel (RHS) ; Bouturage : Rejets
+    (plantlets) enracinés dans l''eau ou la terre toute l''année ; division printemps (NC) ; Fertilisation
+    : Dilué mai-septembre ; ne pas surdoser : l''excès d''engrais réduit la formation de rejets (NC)'
+  exigences:
+    froid: 7.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: 'La formation des rejets est pilotée par la photopériode : jours < 12 h pendant ≥ 3 semaines (NC)
+    — signal saisonnier d''automne ; pointes brunes = eau calcaire/chlorée (NC)'
+  sources:
+  - https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/
+  - https://www.rhs.org.uk/plants/spider-plants/growing-guide
+- espece: Hedera helix
+  rang: espece
+  noms_communs:
+  - Lierre commun
+  synonymes: []
+  groupe: E
+  lumiere: Moyen (table Clemson 1450) ; tolère la faible lumière ; la prose Clemson HGIC 1450 le classe
+    parmi les « high light » — divergence interne documentée § 1.3
+  arrosage: 'Signal : sec sur 1-2 cm ; croissance 1-2×/sem ; repos réduit'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 2-3 ans ; les cultivars miniatures et ''Pittsburgh'' s''adaptent
+    bien au pot (RHS) ; Bouturage : Fin d''été : boutures semi-aoûtées de pousses grimpantes (RHS : «
+    semi-ripe cuttings of climbing shoots in late summer ») ; sinon boutures de tête printemps-été ; Fertilisation
+    : Léger, avril-août (consensus pratique)'
+  exigences: {}
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: 'Irritant cutané : gants (RHS) ; redoute la chaleur sèche des radiateurs (consensus) ; excellente
+    plante de pièce fraîche'
+  sources:
+  - https://www.rhs.org.uk/plants/ivy/growing-guide
+  - https://www.rhs.org.uk/plants/43091/hedera-helix/details
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Dracaena marginata
+  rang: espece
+  noms_communs:
+  - Dracéna marginata
+  synonymes: []
+  groupe: A
+  lumiere: 'Moyen à fort indirect (NC : « bright, indirect light is ideal ») ; pas de soleil direct'
+  arrosage: 'Signal : sec sur 2-3 cm (NC : « allow the plants to dry between waterings but not severely
+    ») ; croissance ~1×/sem ; repos 1×/2-3 sem'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 2-3 ans ; Bouturage : Avril-juin : tronçons de tige (cane
+    cuttings) ou boutures de tête ; Fertilisation : Besoin faible : avr-sept, formule à libération contrôlée
+    ou dilué 1×/mois (NC : « low fertilizer requirement »)'
+  exigences:
+    froid: 15.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Sensible au fluorure de l'eau du robinet (décoloration des feuilles, NC) → eau de pluie ou filtrée
+    ; croissance lente ; floraison rare en intérieur (NC)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/dracaena-marginata/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Yucca gigantea
+  rang: espece
+  noms_communs:
+  - Yucca
+  - faux yucca éléphant
+  synonymes:
+  - Yucca elephantipes
+  groupe: C
+  lumiere: Fort à plein soleil ; fenêtre sud idéale en hiver, est/ouest en été avec ombre légère du soleil
+    direct et bonne ventilation (RHS)
+  arrosage: 'Signal : sec sur 3-5 cm ; croissance : arrosage généreux avril-septembre (RHS : « water freely
+    during the growing season from April to September ») ; hiver : parcimonieux, laisser sécher 5 cm puis
+    arroser à fond (RHS)'
+  saisonnalite: 'Rempotage : Mars-mai, quand nécessaire ; substrat drainant + 20-30 % de gravier (RHS)
+    ; Bouturage : Avril-juin : tronçons de tronc ou rejets (NC : propagation par boutures — NC page) ;
+    Fertilisation : Liquide équilibré bimensuel avril-septembre (RHS) ; pas d''engrais en hiver (RHS)'
+  exigences:
+    froid: 7.0
+    air_sec: 25.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Tronc-réserve d'eau ; excès d'eau = risque principal (NC) ; peut sortir dehors fin mai-août à
+    l'abri du vent (RHS) ; bord de feuille coupant par frottement
+  sources:
+  - https://www.rhs.org.uk/plants/yucca/growing-guide
+  - https://plants.ces.ncsu.edu/plants/yucca-gigantea/
+- espece: Aloe vera
+  rang: espece
+  noms_communs:
+  - Aloe véra
+  synonymes: []
+  groupe: C
+  lumiere: 'Fort à plein soleil (NC : « full sun to partial shade ») ; classe fort Clemson 1450 ; fenêtre
+    sud'
+  arrosage: 'Signal : séchage complet du substrat (NC : « allow the soil to completely dry between waterings
+    ») ; croissance 1×/2 sem ; hiver : moins fréquent (NC)'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 2-3 ans ; substrat pour succulentes très drainant, pot
+    en terre cuite avec trous (NC : « clay is best ») ; Bouturage : Rejets (offsets) séparés au printemps-été
+    (NC : propagation par division) ; Fertilisation : Faible : 1-2×/an ou dilué 1×/mois mai-août (consensus
+    pratique)'
+  exigences:
+    froid: 10.0
+    air_sec: 25.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Peut passer l'été dehors à l'ombre légère (NC) ; gel mortel ; AGM RHS (NC)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/aloe-vera/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Crassula ovata
+  rang: espece
+  noms_communs:
+  - Arbre de Jade
+  synonymes: []
+  groupe: C
+  lumiere: Fort ; emplacement lumineux avec un peu d'ombre l'après-midi (NC) ; classe fort Clemson 1450
+    ; sud/ouest
+  arrosage: 'Signal : séchage complet, arroser avec modération (NC : « water in moderation when the soil
+    is dry ») ; croissance 1×/2 sem ; fortement réduit de l''automne à la fin de l''hiver (NC : « reduce
+    watering from fall to late winter »)'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 2-3 ans ; terreau drainant riche en loam (NC) ; Bouturage
+    : Feuille ou fragment de tige, très facile, printemps-été (NC : « easily achieved by leaf cutting
+    ») ; Fertilisation : Dilué mensuel mai-septembre (consensus pratique ; faible besoin)'
+  exigences:
+    froid: 10.0
+    air_sec: 25.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: 'Repos frais + sec de l''hiver favorise la floraison (NC : fleurit rarement en intérieur) ; la
+    pratique « cactus » s''applique'
+  sources:
+  - https://plants.ces.ncsu.edu/plants/crassula-ovata/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Philodendron hederaceum
+  rang: espece
+  noms_communs:
+  - Philodendron grimpant
+  synonymes: []
+  groupe: A
+  lumiere: 'Moyen, très faible toléré longtemps (NC : « survive for long periods in extremely low light
+    ») ; classe moyen Clemson 1450'
+  arrosage: 'Signal : légèrement sec en surface (NC : « keep soil slightly moist ») ; croissance ~1×/sem
+    ; repos : ralentir l''arrosage en hiver (NC)'
+  saisonnalite: 'Rempotage : Au besoin, toute saison acceptable (Clemson HGIC 1509 : « repot overcrowded
+    plants at any season ») ; idéal mars-mai ; Bouturage : Boutures de tige possibles toute l''année (Clemson
+    HGIC 1509) ; meilleur rendement avril-juin ; Fertilisation : Dilué mensuel mai-septembre (Clemson
+    HGIC 1509 : dilué régulier ou slow-release)'
+  exigences:
+    froid: 13.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Yellowing des feuilles basses = manque de lumière ou excès d'eau (Clemson HGIC 1509) ; toxique
+    (oxalates)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/philodendron-hederaceum/
+  - https://hgic.clemson.edu/factsheet/philodendron-pothos-monstera/
+- espece: Aglaonema
+  rang: genre
+  noms_communs:
+  - Aglaonème
+  synonymes: []
+  groupe: A
+  lumiere: Faible à moyen ; excellente plante de faible lumière (NC ; classe faible Clemson 1450) ; lumière
+    diffuse ; jamais de soleil direct
+  arrosage: 'Signal : terreau frais, sec en surface ; printemps-automne : garder frais (NC : « keep the
+    potting mix moist from spring to fall ») ; hiver : réduire sans vraie dormance (NC : « does not require
+    a winter dormancy period but prefers a reduction in watering »)'
+  saisonnalite: 'Rempotage : Mars-mai ; Bouturage : Division printemps ; boutures de tige printemps-été
+    (consensus pratique) ; Fertilisation : Dilué mensuel mai-septembre (consensus pratique)'
+  exigences:
+    froid: 16.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Une des plus faciles (NC) ; devient étiolée avec l'âge (NC) ; toxique
+  sources:
+  - https://plants.ces.ncsu.edu/plants/aglaonema/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Anthurium andraeanum
+  rang: espece
+  noms_communs:
+  - Anthurium
+  synonymes: []
+  groupe: B
+  lumiere: 'Moyen/fort filtré (NC : « bright, indirect sunlight ») ; jamais de soleil direct (NC)'
+  arrosage: 'Signal : sec sur ~2 cm (NC : « top inch of the soil feels dry ») ; croissance ~1×/sem ; repos
+    espacé ; substrat léger et drainant'
+  saisonnalite: 'Rempotage : Tous les 2-3 ans, au printemps (NC : « repotting is recommended during the
+    spring ») ou quand racines débordent ; Bouturage : Division ou boutures de tige au printemps (NC)
+    ; Fertilisation : NC : liquide hebdomadaire dilué en croissance — divergent de la norme mensuelle
+    des autres sources ; retenir « dilué 1×/2-4 sem » et observer (§ 1.3)'
+  exigences:
+    froid: 16.0
+    air_sec: 60.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Fleurs longuement durables ; exigeante en humidité ; toxique (oxalates)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/anthurium-andraeanum/
+- espece: Pilea peperomioides
+  rang: espece
+  noms_communs:
+  - Plante à monnaie chinoise
+  synonymes: []
+  groupe: A
+  lumiere: Moyen/fort indirect (NC) ; jamais de soleil direct ; tourner le pot régulièrement pour l'aplomb
+    (consensus pratique)
+  arrosage: 'Signal : sec sur 1-2 cm, substrat drainant frais (NC : « moist, well-drained ») ; croissance
+    ~1×/sem ; repos espacé'
+  saisonnalite: 'Rempotage : Mars-mai ; Bouturage : Rejets (pups) et boutures de tige, au printemps-début
+    d''été en pleine croissance (NC : « best done in the spring or early summer ») ; Fertilisation : Dilué
+    mensuel mai-août (consensus pratique)'
+  exigences:
+    froid: 12.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Éviter courants d'air et sources de chaleur (NC) ; non toxique (NC) ; peu de littérature institutionnelle
+    hors NC — zone fragile
+  sources:
+  - https://plants.ces.ncsu.edu/plants/pilea-peperomioides/
+- espece: Nephrolepis exaltata
+  rang: espece
+  noms_communs:
+  - Fougère de Boston
+  synonymes: []
+  groupe: B
+  lumiere: 'Moyen indirect (NC : « bright, indirect light ») ; jamais de soleil direct'
+  arrosage: 'Signal : jamais laisser sécher complètement (NC : « moist soil that should never be allowed
+    to dry out ») ; croissance 1-2×/sem ; hiver : réduire, la plante est en repos et l''excès d''eau pourrit
+    (NC)'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 2 ans (suspension ou pot large) ; Bouturage : Sans objet
+    : division du pied au printemps (spores hors de portée amateur) ; Fertilisation : Très dilué, mensuel
+    mai-août (sensible aux sels — consensus pratique fragile)'
+  exigences:
+    froid: 13.0
+    air_sec: 50.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Points noirs au dos des frondes = spores, pas une maladie (NC) ; redoutent les courants d'air
+    chauds et secs
+  sources:
+  - https://plants.ces.ncsu.edu/plants/nephrolepis-exaltata/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Howea forsteriana
+  rang: espece
+  noms_communs:
+  - Kentia
+  synonymes: []
+  groupe: B
+  lumiere: 'Faible à moyen (NC : « requires little light ») ; adapté aux pièces peu lumineuses ; pas de
+    soleil direct'
+  arrosage: 'Signal : terreau riche qui ne doit pas sécher totalement (NC : « does not dry out ») ; croissance
+    ~1×/sem ; repos réduit (consensus)'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 3-4 ans seulement (racines fragiles) ; Bouturage : Sans
+    objet (monocotylédone, pas de division possible chez *Howea* solitaire) ; Fertilisation : Faible et
+    rare : slow-release idéal (NC : « fertilize infrequently »)'
+  exigences:
+    froid: 13.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Croissance lente ; acclimatation longue après achat ; pointes brunes = air sec ou excès de sels
+  sources:
+  - https://plants.ces.ncsu.edu/plants/howea-forsteriana/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Dypsis lutescens
+  rang: espece
+  noms_communs:
+  - Palmier Areca
+  - palmier bambou
+  synonymes: []
+  groupe: B
+  lumiere: 'Moyen/fort indirect (NC : « bright indirect light ») ; jamais de soleil direct derrière vitre'
+  arrosage: 'Signal : terreau frais mais jamais gorgé d''eau (NC : « keep moist but not soggy during the
+    growing season ») ; croissance ~1×/sem ; repos réduit'
+  saisonnalite: 'Rempotage : Tous les 2-3 ans (NC : « repot every 2 or 3 years »), mars-mai ; Bouturage
+    : Sans objet ; division des rejets au printemps possible sur touffes denses (consensus pratique) ;
+    Fertilisation : Dilué mensuel mai-septembre (consensus pratique)'
+  exigences:
+    froid: 15.0
+    air_sec: 50.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: Plus exigeant que le kentia (lumière + humidité) ; stipes annelés type bambou
+  sources:
+  - https://plants.ces.ncsu.edu/plants/dypsis-lutescens/
+- espece: Dieffenbachia seguine
+  rang: espece
+  noms_communs:
+  - Dieffenbachia
+  - canne aux muets
+  synonymes:
+  - Dieffenbachia amoena
+  - Dieffenbachia maculata
+  - Dieffenbachia picta
+  groupe: B
+  lumiere: 'Moyen indirect (NC : « indirect light ») ; jamais de soleil direct (NC) ; panachage plus marqué
+    en lumière moyenne'
+  arrosage: 'Signal : séchage complet sur 2-3 cm (NC : « allow the top 1-inch surface of the soil to dry
+    completely before watering again ») — prévient la pourriture racinaire ; croissance ~1×/sem ; repos
+    espacé'
+  saisonnalite: 'Rempotage : Mars-mai, tous les 1-2 ans ; substrat riche, aéré (NC : « loose, fertile,
+    high organic soil ») ; Bouturage : Division printemps ; tronçons de tige printemps-été (NC : « division
+    or stem/root cuttings ») ; Fertilisation : Dilué mensuel mai-septembre (consensus pratique)'
+  exigences:
+    froid: 16.0
+  derivation: fiche docs/knowledge § 1.2 + tableau § 1.1 (règle mécanique)
+  note: 'Sève très irritante et toxique (« dumbcane » : effet anesthésiant/paralysant sur la voix, NC
+    ; poison severity « high ») → gants pour toute coupe, hors de portée des enfants et animaux ; pointes
+    brunes sur eau calcaire : signalée par la pratique, à valider (§ 3.3)'
+  sources:
+  - https://plants.ces.ncsu.edu/plants/dieffenbachia-seguine/
+  - https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/
+- espece: Phlebodium aureum
+  rang: espece
+  noms_communs:
+  - Polypode doré
+  - fougère patte de lapin
+  synonymes: []
+  groupe: B
+  lumiere: soleil tamisé à ombre légère
+  arrosage: substrat frais mais jamais détrempé (moist but not soggy, NC) ; tolère un léger séchage entre
+    deux arrosages ; couronne sensible à la pourriture en excès d'eau
+  saisonnalite: croissance régulière, réduit en hiver ; jamais totalement sec ; division des rhizomes
+    au printemps
+  exigences:
+    froid: 12.0
+    air_sec: 40.0
+  derivation: reprise de l'Inventaire (session 2026-11-18)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/phlebodium-aureum/
+- espece: Codiaeum variegatum
+  rang: espece
+  noms_communs:
+  - Croton
+  synonymes: []
+  groupe: A
+  lumiere: vif avec un peu de soleil direct pour les coloris ; un feuillage qui verdit manque de lumière
+  arrosage: généreux de printemps à automne, parcimonieux en hiver (NC) ; substrat drainant, sec en surface
+    entre deux arrosages
+  saisonnalite: 'pas de dormance mais repos apprécié d''automne à fin d''hiver : arrosage réduit (NC)'
+  exigences:
+    froid: 10.0
+  derivation: reprise de l'Inventaire (session 2026-11-18)
+  note: sève laiteuse irritante — gants pour tailler (NC)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/codiaeum-variegatum/
+- espece: Kalanchoe blossfeldiana
+  rang: espece
+  noms_communs:
+  - Kalanchoé de Blossfeld
+  synonymes: []
+  groupe: C
+  lumiere: vif indirect ou ombre partielle ; soleil direct prolongé brûle les feuilles (ombre l'après-midi,
+    NC)
+  arrosage: signal sec complet puis arroser à fond (NC) ; substrat cactus/succulentes drainant ; excès
+    d'eau = pourriture racinaire et de tige (NC)
+  saisonnalite: 'floraison pilotée par la photopériode : 14 h d''obscurité par jour pendant au moins 6
+    semaines en automne-hiver (NC) ; hiver sec (groupe C) ; croissance lente'
+  exigences:
+    froid: 10.0
+    air_sec: 25.0
+  derivation: reprise de l'Inventaire (session 2026-11-18)
+  note: toxique (bufadiénolides) — hors de portée des enfants et animaux (NC)
+  sources:
+  - https://plants.ces.ncsu.edu/plants/kalanchoe-blossfeldiana/

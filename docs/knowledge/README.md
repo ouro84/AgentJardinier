@@ -1,5 +1,14 @@
 # docs/knowledge/ — Connaissance de domaine
 
+> **Archive narrative depuis le 2026-11-29 (ADR 0008, issue #21).** La connaissance par espèce vit
+> désormais dans la **mémoire sourcée de l'agent** : une Fiche espèce par espèce, en base, révisée
+> sans jamais effacer une version passée. Les 25 fiches de ce dossier en sont l'**amorce**
+> (`migrations/seeds/especes_v1.yaml`, générée par `scripts/build_species_seed.py`, chargée par la
+> migration 0006). Ce dossier garde le récit : divergences entre sources, zones fragiles, méthode.
+> Le test de couverture compare l'Inventaire à la mémoire, plus au markdown. La règle
+> d'enrichissement ci-dessous sera réécrite par #65 : c'est Hermes qui rédigera les nouvelles
+> fiches sourcées, directement dans la mémoire.
+
 Données horticoles **révisables** : matière première de l'**Inventaire** YAML (ADR 0007) et, en
 M2b, du calendrier saisonnier des règles (PRD F11). Le doc principal :
 `entretien-plantes-interieures.md`.
