@@ -114,3 +114,40 @@ async def test_missing_entity_is_unavailable():
 
 async def test_timeout_constant_is_explicit():
     assert HaClient(BASE_URL, SecretStr("t"))._timeout_seconds == 10.0
+
+
+# --- camera_proxy (M4, issue #20): the frame bytes, read-only GET ---------
+
+FRAME_PATH = "/api/camera_proxy/camera.kamera_salon"
+
+
+async def test_get_camera_frame_returns_jpeg_bytes():
+    frame = (FIXTURES / "kamera_salon_frame_color.jpg").read_bytes()
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.get(f"{BASE_URL}{FRAME_PATH}").respond(
+            200, content=frame, headers={"content-type": "image/jpeg"}
+        )
+        data = await _client().get_camera_frame("camera.kamera_salon")
+    assert data == frame
+    assert route.calls.last.request.headers["Authorization"] == "Bearer ha-token-value"
+
+
+async def test_get_camera_frame_401_is_config_error():
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(f"{BASE_URL}{FRAME_PATH}").respond(401)
+        with pytest.raises(HaConfigError):
+            await _client().get_camera_frame("camera.kamera_salon")
+
+
+async def test_get_camera_frame_500_is_unavailable():
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(f"{BASE_URL}{FRAME_PATH}").respond(500)
+        with pytest.raises(HaUnavailableError):
+            await _client().get_camera_frame("camera.kamera_salon")
+
+
+async def test_get_camera_frame_timeout_is_unavailable():
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(f"{BASE_URL}{FRAME_PATH}").mock(side_effect=httpx.ReadTimeout("slow"))
+        with pytest.raises(HaUnavailableError):
+            await _client().get_camera_frame("camera.kamera_salon")

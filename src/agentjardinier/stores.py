@@ -6,7 +6,7 @@ behind the same calls (verdict arbitrage 6: interface in #5, storage in #7).
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from agentjardinier.ha_client import HaState
 
@@ -20,6 +20,17 @@ class SnapshotStore(Protocol):
         """Rolling retention (arbitrage 4): drop snapshots older than cutoff."""
         ...
 
+    def create_light_reading(
+        self,
+        horodatage: datetime,
+        lumiere: str,
+        soleil: str | None,
+        luminance: float | None,
+        saturation: float | None,
+    ) -> None:
+        """Persist one Relevé lumière (M4, #20); never purged."""
+        ...
+
 
 class InMemorySnapshotStore:
     """In-memory implementation, used until #7 ships the SQLite store."""
@@ -27,6 +38,7 @@ class InMemorySnapshotStore:
     def __init__(self) -> None:
         self.cycles: list[tuple[datetime, list[HaState]]] = []
         self.purge_calls: list[datetime] = []
+        self.light_readings: list[dict[str, Any]] = []
 
     def save_cycle(self, cycle_at: datetime, states: Sequence[HaState]) -> None:
         self.cycles.append((cycle_at, list(states)))
@@ -37,3 +49,21 @@ class InMemorySnapshotStore:
         removed = len(self.cycles) - len(kept)
         self.cycles = kept
         return removed
+
+    def create_light_reading(
+        self,
+        horodatage: datetime,
+        lumiere: str,
+        soleil: str | None,
+        luminance: float | None,
+        saturation: float | None,
+    ) -> None:
+        self.light_readings.append(
+            {
+                "horodatage": horodatage,
+                "lumiere": lumiere,
+                "soleil": soleil,
+                "luminance": luminance,
+                "saturation": saturation,
+            }
+        )

@@ -218,3 +218,100 @@ async def test_run_forever_cycles_until_cancelled():
         with suppress(asyncio.CancelledError):
             await task
         assert len(store.cycles) >= 1
+
+
+# --- Relevé lumière (M4, issue #20): one frame per cycle, never fatal -----
+
+FRAME_ROUTE = f"{BASE_URL}/api/camera_proxy/camera.kamera_salon"
+COLOR_FRAME = (FIXTURES / "kamera_salon_frame_color.jpg").read_bytes()
+IR_FRAME = (FIXTURES / "kamera_salon_frame_ir.jpg").read_bytes()
+
+
+def _listing_with_image(sun_index: int = 0, camera_state: str | None = "streaming"):
+    """Listing + sun.sun (0 = day, 1 = night) + kamera_salon (None = absent)."""
+    listing = [*_listing(), _load("sun.json")[sun_index]]
+    if camera_state is not None:
+        camera = _load("netatmo_kamera_salon_streaming.json")
+        camera["state"] = camera_state
+        listing.append(camera)
+    return listing
+
+
+async def _cycle_with(listing, frame_response=None):
+    with respx.mock(assert_all_called=False) as mock:
+        _mock_listing(mock).respond(200, json=listing)
+        frame = mock.get(FRAME_ROUTE)
+        if frame_response is not None:
+            frame_response(frame)
+        loop, store, runtime, _sleeps = _make_loop([T0])
+        await loop.run_cycle()
+    return store, runtime, frame
+
+
+async def test_lit_frame_by_day_records_natural_light():
+    store, runtime, frame = await _cycle_with(
+        _listing_with_image(0),
+        lambda route: route.respond(200, content=COLOR_FRAME),
+    )
+    assert frame.call_count == 1
+    (reading,) = store.light_readings
+    assert reading["horodatage"] == T0
+    assert reading["lumiere"] == "naturelle"
+    assert reading["soleil"] == "above_horizon"
+    assert reading["saturation"] > 50 and reading["luminance"] > 0
+    assert runtime.last_cycle_state is CycleState.OK
+
+
+async def test_ir_frame_at_night_records_dark_hour():
+    store, _runtime, _frame = await _cycle_with(
+        _listing_with_image(1),
+        lambda route: route.respond(200, content=IR_FRAME),
+    )
+    (reading,) = store.light_readings
+    assert reading["lumiere"] == "sombre"
+    assert reading["soleil"] == "below_horizon"
+
+
+async def test_camera_proxy_failure_records_unavailable_and_cycle_stays_ok():
+    store, runtime, _frame = await _cycle_with(
+        _listing_with_image(0),
+        lambda route: route.respond(500),
+    )
+    (reading,) = store.light_readings
+    assert reading["lumiere"] == "indisponible"
+    assert reading["luminance"] is None and reading["saturation"] is None
+    assert len(store.cycles) == 1
+    assert runtime.last_cycle_state is CycleState.OK
+
+
+async def test_unreadable_frame_records_unavailable():
+    store, _runtime, _frame = await _cycle_with(
+        _listing_with_image(0),
+        lambda route: route.respond(200, content=b"<html>not a frame</html>"),
+    )
+    assert store.light_readings[0]["lumiere"] == "indisponible"
+
+
+async def test_camera_missing_from_listing_skips_the_frame_request():
+    store, runtime, frame = await _cycle_with(_listing_with_image(0, camera_state=None))
+    assert frame.call_count == 0
+    assert store.light_readings[0]["lumiere"] == "indisponible"
+    assert runtime.last_cycle_state is CycleState.OK
+
+
+async def test_unavailable_camera_skips_the_frame_request():
+    store, _runtime, frame = await _cycle_with(
+        _listing_with_image(0, camera_state="unavailable")
+    )
+    assert frame.call_count == 0
+    assert store.light_readings[0]["lumiere"] == "indisponible"
+
+
+async def test_camera_attributes_never_enter_the_snapshots():
+    store, _runtime, _frame = await _cycle_with(
+        _listing_with_image(0),
+        lambda route: route.respond(200, content=COLOR_FRAME),
+    )
+    _cycle_at, states = store.cycles[0]
+    stored = {state.entity_id for state in states}
+    assert "camera.kamera_salon" not in stored and "sun.sun" not in stored

@@ -99,11 +99,35 @@ export interface EntreeActivite {
   texte: string | null;
 }
 
+export type CategorieLumiere = "sombre" | "naturelle" | "artificielle" | "indisponible";
+
+// Relevé lumière (M4, #20) : des chiffres seulement, jamais d'image.
+export interface ReleveLumiere {
+  horodatage: string;
+  lumiere: CategorieLumiere;
+  soleil: string | null;
+  luminance: number | null;
+  saturation: number | null;
+}
+
+export interface ResumeLumiere {
+  releves: number;
+  par_type: Record<CategorieLumiere, number>;
+  luminance_moyenne_eclairee: number | null;
+}
+
+export interface Lumiere {
+  dernier: ReleveLumiere | null;
+  sur_24h: ResumeLumiere;
+  sur_7j: ResumeLumiere;
+}
+
 export interface Activite {
   generated_at: string;
   sources: SourceVive[];
   dernier_polling: string | null;
   entrees: EntreeActivite[];
+  lumiere: Lumiere;
 }
 
 export interface EntreeHistorique {

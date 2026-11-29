@@ -494,3 +494,23 @@ def test_alerts_mirror_mcp_consultation(harness):
     assert "plantes" in body
     for plante in body["plantes"]:
         assert plante["etats"]["ids"]
+
+
+def test_activity_exposes_light_readings_as_numbers_only(harness):
+    store, _path, client = harness
+    now = datetime.now(UTC)
+    store.create_light_reading(now - timedelta(hours=2), "naturelle", "above_horizon", 104.0, 61.0)
+    store.create_light_reading(now - timedelta(hours=1), "sombre", "below_horizon", 31.0, 0.2)
+    body = client.get("/activity", headers=HEADERS).json()
+    lumiere = body["lumiere"]
+    assert lumiere["dernier"]["lumiere"] == "sombre"
+    assert lumiere["sur_24h"]["par_type"]["naturelle"] == 1
+    assert lumiere["sur_24h"]["par_type"]["sombre"] == 1
+    assert lumiere["sur_24h"]["luminance_moyenne_eclairee"] == 104.0
+
+
+def test_activity_light_is_empty_before_any_reading(harness):
+    _store, _path, client = harness
+    body = client.get("/activity", headers=HEADERS).json()
+    assert body["lumiere"]["dernier"] is None
+    assert body["lumiere"]["sur_24h"]["releves"] == 0

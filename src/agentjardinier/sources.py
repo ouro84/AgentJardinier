@@ -24,3 +24,10 @@ SOURCES: tuple[Source, ...] = (
 )
 
 SOURCE_ENTITY_IDS = frozenset(source.entity_id for source in SOURCES)
+
+# Image Source and its auxiliary entity (M4, issue #20; measured 2026-11-29,
+# SPEC.md). Kept OUT of SOURCES on purpose: the polling reads them from the
+# same listing for the Relevé lumière only, so the camera attributes (which
+# carry an access token) never enter the snapshots.
+IMAGE_SOURCE = "camera.kamera_salon"
+SUN_ENTITY = "sun.sun"

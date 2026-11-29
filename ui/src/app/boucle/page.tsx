@@ -1,7 +1,8 @@
 // E6 - Observatoire « Boucle » (Stitch "Observatoire de la Boucle"): the
 // Mode dégradé stated once, the climate Sources per room with their
 // freshness, the États per plant computed by the rules, and the recent
-// activity (Déclarations, Conseils, pushed Sollicitations). Strictly
+// activity (Déclarations, Conseils, pushed Sollicitations), plus the salon
+// Relevés lumière in numbers only (M4, #20 - no image, ever). Strictly
 // read-only: the UI reflects, Hermes pushes.
 
 "use client";
@@ -13,10 +14,10 @@ import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Icone } from "@/components/Icone";
 import { ICONES_SOIN } from "@/components/FeuilleDeclaration";
 import { useEcran } from "@/lib/hooks";
-import { ageCourt, dateCourte, ilYAgoPourDeclaration } from "@/lib/format";
+import { ageCourt, dateCourte, ilYAgoPourDeclaration, nombreFr } from "@/lib/format";
 import { etatPlante, familleSoin } from "@/lib/etat";
-import { motDeclaration, motSollicitation } from "@/lib/mots";
-import type { Activite, EntreeActivite, Inventaire } from "@/lib/types";
+import { motDeclaration, motLumiere, motSollicitation } from "@/lib/mots";
+import type { Activite, CategorieLumiere, EntreeActivite, Inventaire, Lumiere } from "@/lib/types";
 
 export default function BouclePage() {
   const inventaire = useEcran<Inventaire>("/inventory");
@@ -155,6 +156,8 @@ export default function BouclePage() {
             </section>
           </div>
 
+          <CarteLumiere lumiere={act.lumiere} maintenant={maintenant} />
+
           <section className="carte" aria-labelledby="titre-activite">
             <div className="carte-tete">
               <Icone nom="history" taille={24} />
@@ -208,5 +211,54 @@ function EntreeBoucle({ entree }: { entree: EntreeActivite }) {
       </span>
       <span className="quand">{dateCourte(entree.date)}</span>
     </li>
+  );
+}
+
+const ORDRE_LUMIERE: CategorieLumiere[] = ["naturelle", "artificielle", "sombre", "indisponible"];
+
+function CarteLumiere({ lumiere, maintenant }: { lumiere: Lumiere; maintenant: Date }) {
+  const dernier = lumiere.dernier;
+  const jour = lumiere.sur_24h;
+  return (
+    <section className="carte" aria-labelledby="titre-lumiere">
+      <div className="carte-tete">
+        <Icone nom="sensors" taille={24} />
+        <h2 id="titre-lumiere">Lumière · salon</h2>
+        <span className="meta">{jour.releves} relevés sur 24 h</span>
+      </div>
+      {dernier === null ? (
+        <FeuilleAttente vide="Pas encore de Relevé lumière." />
+      ) : (
+        <ul className="liste-etats">
+          <li>
+            <span
+              className={`point-vif${dernier.lumiere === "indisponible" ? " point-vif--ko" : ""}`}
+              aria-hidden="true"
+            />
+            <span style={{ flex: 1, minWidth: 0 }}>Dernier relevé : {motLumiere(dernier.lumiere)}</span>
+            <span className="mono douce" style={{ fontSize: 12.5 }}>
+              {dernier.luminance !== null ? `luminance ${nombreFr(dernier.luminance)} · ` : ""}
+              il y a {ageCourt(dernier.horodatage, maintenant)}
+            </span>
+          </li>
+          {ORDRE_LUMIERE.map((categorie) => (
+            <li key={categorie}>
+              <span style={{ flex: 1, minWidth: 0 }}>{motLumiere(categorie)}</span>
+              <span className="mono douce" style={{ fontSize: 12.5 }}>
+                {jour.par_type[categorie]} h sur 24 h
+              </span>
+            </li>
+          ))}
+          <li>
+            <span style={{ flex: 1, minWidth: 0 }}>Luminance moyenne des heures éclairées</span>
+            <span className="mono douce" style={{ fontSize: 12.5 }}>
+              {jour.luminance_moyenne_eclairee !== null
+                ? `${nombreFr(jour.luminance_moyenne_eclairee)} / 255 (relative)`
+                : "—"}
+            </span>
+          </li>
+        </ul>
+      )}
+    </section>
   );
 }

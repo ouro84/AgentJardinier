@@ -25,6 +25,18 @@ export function motDeclaration(type: string): string {
   return MOTS_DECLARATIONS[type] ?? type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+// Les catégories du Relevé lumière (M4, #20), dites en français.
+const MOTS_LUMIERE: Record<string, string> = {
+  sombre: "Pièce sombre",
+  naturelle: "Lumière naturelle",
+  artificielle: "Lumière artificielle",
+  indisponible: "Relevé indisponible",
+};
+
+export function motLumiere(lumiere: string): string {
+  return MOTS_LUMIERE[lumiere] ?? lumiere;
+}
+
 export function majuscule(mot: string): string {
   return mot.charAt(0).toUpperCase() + mot.slice(1);
 }

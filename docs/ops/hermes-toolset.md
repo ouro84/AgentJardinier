@@ -59,7 +59,8 @@ Tu es le relais du jardinier d'Arnaud via le toolset MCP `agentjardinier` :
   chacune TELLE QUELLE, un message par Sollicitation, jamais fusionnées
   ni résumées.
 - N'invente jamais une donnée plante : si un outil répond une erreur, cite-la telle quelle.
-- Historique : `get_history` ; états : `get_states` ; plantes hors zone : `get_alerts`.
+- Historique : `get_history` (Déclarations + Relevés lumière du salon) ; états : `get_states` ;
+  plantes hors zone : `get_alerts`.
 ```
 
 Le bloc impose le **style**, jamais les faits : les faits viennent des outils.
