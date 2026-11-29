@@ -28,6 +28,12 @@ M3 decisions (grilling 2026-11-20):
   production: same-origin only, no CORS surface at all.
 - No UI secret: the E1 PIN IS ``API_BEARER_TOKEN`` (issue #18, one secret
   total). The UI verifies it against an authenticated endpoint.
+
+M4 decision (issue #21 PR B, probe of 2026-11-29):
+
+- ``VISION_MODELS`` is optional: a dedicated ``provider:model`` cascade for
+  the photo prefill (providers: google, openrouter, zai), separate from the
+  Conseil cascade. Default = the links the probe saw answer right.
 """
 
 from pathlib import Path
@@ -48,6 +54,7 @@ _ENV_KEYS = {
     "openrouter_models": "OPENROUTER_MODELS",
     "zai_models": "ZAI_MODELS",
     "google_model": "GOOGLE_MODEL",
+    "vision_models": "VISION_MODELS",
     "static_dir": "STATIC_DIR",
     "ui_dev_origin": "UI_DEV_ORIGIN",
 }
@@ -69,6 +76,11 @@ class Settings(BaseSettings):
     )
     zai_models: str = "glm-4.7-flash,glm-4.5-flash"
     google_model: str = "gemini-flash-latest"
+    vision_models: str = (
+        "google:gemini-flash-lite-latest,"
+        "openrouter:nvidia/nemotron-3.5-super-vl:free,"
+        "openrouter:google/gemma-4-31b-it:free"
+    )
     static_dir: Path | None = None
     ui_dev_origin: str | None = None
 
@@ -108,6 +120,21 @@ class Settings(BaseSettings):
         if not models:
             raise ValueError("model cascade must contain at least one model id")
         return ",".join(models)
+
+    @field_validator("vision_models")
+    @classmethod
+    def _validate_vision_models(cls, value: str) -> str:
+        links = [link.strip() for link in value.split(",") if link.strip()]
+        if not links:
+            raise ValueError("VISION_MODELS must contain at least one provider:model link")
+        for link in links:
+            provider, _, model = link.partition(":")
+            if provider not in ("google", "openrouter", "zai") or not model:
+                raise ValueError(
+                    f"VISION_MODELS link {link!r} must be provider:model with provider"
+                    " in google, openrouter, zai"
+                )
+        return ",".join(links)
 
     @field_validator("google_model")
     @classmethod

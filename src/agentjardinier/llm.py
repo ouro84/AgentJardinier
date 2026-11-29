@@ -24,6 +24,8 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
   stored with the Conseil in #11 - M5 evaluation surface).
 """
 
+import base64
+import json
 import logging
 from dataclasses import dataclass
 from typing import Callable
@@ -218,3 +220,143 @@ def generate(
     raise LlmError(
         "All LLM links failed; no text was produced - " + "; ".join(failures)
     )
+
+
+# --- Vision: the photo prefill (issue #21 PR B) -----------------------------
+#
+# A dedicated cascade (VISION_MODELS, ``provider:model``), measured by
+# scripts/probe_vision.py on 2026-11-29 on a CC BY photo of Epipremnum aureum:
+# google:gemini-flash-lite-latest 200 in 1.4 s (right), openrouter:nvidia/
+# nemotron-3.5-super-vl:free 200 in 7.4 s (right), gemma-4-31b-it:free 429
+# (quota, kept last), gemini-flash-latest 503 twice (overloaded, dropped),
+# zai:glm-4.6v-flash 200 in 27.8 s but WRONG species (dropped: a wrong link is
+# worse than none). The photo is never logged nor stored.
+
+VISION_PROMPT = (
+    "Identifie la plante d'intérieur sur la photo. Réponds UNIQUEMENT en JSON :"
+    ' {"candidats": [{"espece": "<nom latin binomial>", "nom_courant": "<nom'
+    ' français>", "confiance": <0 à 1>}]} avec au plus 3 candidats, du plus au'
+    " moins probable. Si ce n'est pas une plante, renvoie une liste vide."
+)
+MAX_CANDIDATS = 3
+
+
+@dataclass(frozen=True)
+class Candidat:
+    espece: str
+    nom_courant: str | None
+    confiance: float | None
+
+
+@dataclass(frozen=True)
+class VisionResult:
+    candidats: list[Candidat]
+    link: str
+
+
+def _parse_candidats(text: str) -> list[Candidat]:
+    """The model's JSON answer; ValueError when it is not usable at all."""
+    raw = text.strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`").removeprefix("json").strip()
+    payload = json.loads(raw)
+    entries = payload["candidats"]
+    if not isinstance(entries, list):
+        raise ValueError("candidats must be a list")
+    out: list[Candidat] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        espece = entry.get("espece")
+        if not isinstance(espece, str) or not espece.strip():
+            continue
+        nom = entry.get("nom_courant")
+        confiance = entry.get("confiance")
+        if isinstance(confiance, bool) or not isinstance(confiance, (int, float)):
+            confiance = None
+        else:
+            confiance = min(1.0, max(0.0, float(confiance)))
+        out.append(
+            Candidat(
+                espece=espece.strip(),
+                nom_courant=nom.strip() if isinstance(nom, str) and nom.strip() else None,
+                confiance=confiance,
+            )
+        )
+        if len(out) == MAX_CANDIDATS:
+            break
+    return out
+
+
+def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[httpx.Client, bytes, str], str]:
+    def call(client: httpx.Client, image: bytes, mime: str) -> str:
+        data = base64.b64encode(image).decode("ascii")
+        if provider == "google":
+            response = client.post(
+                f"{GEMINI_BASE_URL}/models/{model}:generateContent",
+                headers={**_SYSTEM_HEADERS, "x-goog-api-key": settings.google_api_key.get_secret_value()},
+                json={"contents": [{"role": "user", "parts": [
+                    {"text": VISION_PROMPT},
+                    {"inline_data": {"mime_type": mime, "data": data}},
+                ]}]},
+            )
+            response.raise_for_status()
+            parts = response.json()["candidates"][0]["content"]["parts"]
+            return "".join(part.get("text", "") for part in parts)
+        url, key = (
+            (f"{OPENROUTER_BASE_URL}/chat/completions", settings.openrouter_api_key)
+            if provider == "openrouter"
+            else (f"{ZAI_BASE_URL}/chat/completions", settings.zai_api_key)
+        )
+        response = client.post(
+            url,
+            headers={**_SYSTEM_HEADERS, "Authorization": f"Bearer {key.get_secret_value()}"},
+            json={"model": model, "messages": [{"role": "user", "content": [
+                {"type": "text", "text": VISION_PROMPT},
+                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}},
+            ]}]},
+        )
+        response.raise_for_status()
+        content = response.json()["choices"][0]["message"]["content"]
+        if not isinstance(content, str):
+            raise ValueError("empty completion")
+        return content
+
+    return call
+
+
+def analyze_photo(
+    image: bytes,
+    mime: str,
+    settings: Settings,
+    *,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    transport: httpx.BaseTransport | None = None,
+) -> VisionResult:
+    """Up to three species candidates for a plant photo, and the winning link.
+
+    Same discipline as ``generate``: one attempt per link, failover on
+    429 / 5xx / timeout / unusable payload, LlmError when exhausted, never an
+    invented answer. An empty list (not a plant) is a valid answer.
+    """
+    failures: list[str] = []
+    with httpx.Client(timeout=timeout, transport=transport) as client:
+        for link in settings.vision_models.split(","):
+            provider, _, model = link.partition(":")
+            try:
+                text = _vision_call(provider, model, settings)(client, image, mime)
+                candidats = _parse_candidats(text)
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                _log_failure(link, "quota" if status == 429 else "transitoire", f"HTTP {status}")
+                failures.append(f"{link}: HTTP {status}")
+            except (httpx.TimeoutException, httpx.TransportError) as exc:
+                _log_failure(link, "transitoire", type(exc).__name__)
+                failures.append(f"{link}: {type(exc).__name__}")
+            except (KeyError, IndexError, TypeError, ValueError) as exc:
+                _log_failure(link, "unusable payload", type(exc).__name__)
+                failures.append(f"{link}: unusable payload")
+            else:
+                logger.info("Vision link %s served the photo analysis", link)
+                return VisionResult(candidats=candidats, link=link)
+    raise LlmError("All vision links failed; no candidate was produced - " + "; ".join(failures))

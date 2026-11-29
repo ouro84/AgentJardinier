@@ -16,6 +16,8 @@
 """
 
 import asyncio
+import base64
+import binascii
 import hmac
 import re
 import unicodedata
@@ -23,7 +25,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -47,7 +49,7 @@ from agentjardinier.care import care_schedule, due_care
 from agentjardinier.inventory import Inventory, Plant, overrides_only, plant_from_raw
 from agentjardinier.inventory_writer import write_inventory
 from agentjardinier.light import light_overview
-from agentjardinier.llm import LlmError
+from agentjardinier.llm import LlmError, analyze_photo
 from agentjardinier.polling import PollingLoop
 from agentjardinier.rules import (
     STATE_LABELS,
@@ -143,6 +145,33 @@ class PlantInput(BaseModel):
             return None
         stripped = value.strip()
         return stripped or None
+
+
+class PhotoInput(BaseModel):
+    """A plant photo for the prefill (issue #21 PR B): base64, never stored."""
+
+    image: str
+    mime: Literal["image/jpeg", "image/png", "image/webp"]
+
+
+PHOTO_MAX_BYTES = 4 * 1024 * 1024  # the UI sends a 1024 px JPEG, far below
+
+
+def _fiche_payload(fiche: Any) -> dict[str, object]:
+    """A Fiche espèce as the form prefill needs it (sources included)."""
+    return {
+        "espece": fiche.espece,
+        "nom_courant": fiche.nom_courant,
+        "groupe": fiche.groupe,
+        "lumiere": fiche.lumiere,
+        "arrosage": fiche.arrosage,
+        "saisonnalite": fiche.saisonnalite,
+        "exigences": dict(fiche.exigences),
+        "note": fiche.note,
+        "sources": list(fiche.sources),
+        "auteur": fiche.auteur,
+        "revise_le": fiche.revise_le,
+    }
 
 
 class RatingInput(BaseModel):
@@ -480,6 +509,49 @@ def create_app(
         write_inventory(app.state.inventory_path, replaced)
         app.state.inventory = inventory.with_plants(replaced)
         return {"id": plant_id, "nom": updated.nom}
+
+    @app.post(
+        "/inventory/photo-analysis",
+        dependencies=[Depends(guard)],
+        description=(
+            "Préremplissage par photo (#21, ADR 0008) : la cascade vision"
+            " propose jusqu'à trois espèces, chacune rattachée à sa Fiche"
+            " espèce sourcée (ou null : espèce non documentée). La photo"
+            " n'est ni stockée ni journalisée."
+        ),
+    )
+    def photo_analysis(payload: PhotoInput) -> dict[str, object]:
+        try:
+            image = base64.b64decode(payload.image, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=422, detail="image must be base64") from exc
+        if len(image) > PHOTO_MAX_BYTES:
+            raise HTTPException(status_code=413, detail="photo too large (4 MB max)")
+        try:
+            result = analyze_photo(image, payload.mime, app.state.settings)
+        except LlmError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Photo analysis unavailable: every vision link failed.",
+            ) from exc
+        store = app.state.snapshot_store
+        fiches = (
+            store.species_fiches()
+            if store is not None and hasattr(store, "species_fiches")
+            else []
+        )
+        candidats = []
+        for candidat in result.candidats:
+            fiche = rattacher(candidat.espece, fiches)
+            candidats.append(
+                {
+                    "espece": candidat.espece,
+                    "nom_courant": candidat.nom_courant,
+                    "confiance": candidat.confiance,
+                    "fiche": None if fiche is None else _fiche_payload(fiche),
+                }
+            )
+        return {"maillon": result.link, "candidats": candidats}
 
     @app.delete(
         "/inventory/plants/{plant_id}",
