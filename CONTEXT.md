@@ -47,9 +47,23 @@ des états, de l'inventaire et de l'historique.
 _Avoid_ : réponse, output
 
 **Inventaire** :
-La vérité sur les plantes suivies : espèce, pot, pièce, exigences (seuils par espèce). Tenu dans
-un fichier YAML versionné, préremplissable depuis l'app via analyse photo d'une plante.
+La vérité sur les plantes suivies : nom, espèce, pièce, ce qui est propre à la plante (pot,
+emplacement…) et ses seuls écarts à la Fiche espèce. Tenu dans un fichier YAML ; une plante s'y
+ajoute depuis une photo.
 _Avoid_ : catalogue, base de plantes
+
+**Fiche espèce** :
+Ce que l'agent sait d'une espèce, toujours sourcé : exigences, lumière, arrosage, saisonnalité,
+avec les références qui les fondent. L'agent la rédige lui-même et la révise sans jamais effacer
+une version passée. Un Conseil ne s'appuie que sur la Fiche espèce ou sur les écarts de
+l'Inventaire, jamais sur la mémoire du modèle.
+_Avoid_ : encyclopédie, base de plantes, connaissance du LLM
+
+**Ébauche** :
+Une plante ajoutée à l'Inventaire alors que son espèce n'a pas encore de Fiche espèce. Ses États
+suivent les seuils de sa pièce et aucun conseil d'espèce n'est formulé tant que l'agent n'a pas
+rédigé la fiche.
+_Avoid_ : brouillon, plante incomplète
 
 ### Le canal
 
