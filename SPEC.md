@@ -76,8 +76,20 @@ Mesuré le 2026-11-17. Deux caméras Netatmo ; `GET /api/camera_proxy/{entity_id
 | `entity_id` | Emplacement | Test `camera_proxy` | Fixture |
 |---|---|---|---|
 | `camera.camera_exterieure` | Extérieure (type Presence — attribut `light_state`) | 200, `image/jpeg` ✔ | `tests/fixtures/netatmo_camera.json` |
-| `camera.kamera_salon` | Intérieure | 200, `image/jpeg` ✔ | `tests/fixtures/netatmo_camera.json` |
+| `camera.kamera_salon` | Intérieure — **Source image M4** | 200, `image/jpeg` ✔ | `tests/fixtures/netatmo_camera.json` (`idle`), `tests/fixtures/netatmo_kamera_salon_streaming.json` (`streaming`) |
 
+- **Re-mesure de `camera.kamera_salon` le 2026-11-29 (M4)** : état `streaming`, `monitoring: true`,
+  attribut `motion_detection` présent (absent le 2026-11-17, quand l'état était `idle` avec
+  `monitoring: false`) — la présence de la clé suit l'état de surveillance, elle n'est pas propre
+  à la caméra extérieure. `light_state` existe aussi sur la caméra salon (valeur `null`).
+  `camera_proxy` : 200, `image/jpeg`, **1280×720**, ~114 Ko ; 0,9 s puis 0,4 s (deux appels
+  successifs renvoient les mêmes octets : frame en cache). Comportement de `camera_proxy` quand
+  `monitoring: false` : **non mesuré** — le client #20 le traite comme une indisponibilité
+  possible (mode dégradé), à constater en service.
+- **Aucun indicateur de vision nocturne infrarouge** dans les attributs (ni `light_state`, ni
+  `monitoring`) : le mode IR se détecte sur la frame elle-même (R≈G≈B → saturation nulle).
+  Mesure de jour sur la zone des plantes (2026-11-29, frame couleur) : saturation moyenne ~62
+  et luminance moyenne ~106 (échelle 0-255). Valeurs de nuit : à mesurer pendant #20.
 - `camera.kamera_garage` (état `unavailable`, sans marque Netatmo) : hors Source, pas de fixture.
 - Premier appel `camera_proxy` : fetch côté cloud Netatmo — peut dépasser 45 s avant de répondre ;
   le client M1 prévoira un timeout généreux et une tolérance au premier échec.
@@ -87,12 +99,71 @@ Mesuré le 2026-11-17. Deux caméras Netatmo ; `GET /api/camera_proxy/{entity_id
 - Frame de fixture : **synthétique** (`tests/fixtures/netatmo_camera_frame.jpg`), aucune vraie photo
   du foyer (issue #3).
 
+#### Zone des plantes (ROI) de `camera.kamera_salon`
+
+Mesuré le 2026-11-29 sur une frame réelle, lue une fois puis supprimée (jamais versionnée). Les
+plantes du salon sont regroupées sur ~1 m², au fond à gauche du champ, partiellement masquées par
+le mobilier du premier plan ; la zone retenue cadre la Plante ZZ, en excluant la porte-fenêtre en
+contre-jour à sa droite. Validé par Arnaud (grilling M4).
+
+| Repère | x | y | w | h |
+|---|---|---|---|---|
+| Fractions de l'image | 0,301 | 0,431 | 0,043 | 0,139 |
+| Pixels sur 1280×720 | 385 | 310 | 55 | 100 |
+
+- Fractions = référence (survivent à un changement de résolution) ; pixels donnés pour lecture.
+- La caméra règle son exposition sur tout le champ : la luminance de la zone est **relative**
+  (comparaison d'heure à heure, de jour à jour), pas un niveau de lumière absolu.
+- Frames de fixture **synthétiques**, générées par `scripts/make_synthetic_frames.py` à la
+  résolution et à la ROI mesurées : `tests/fixtures/kamera_salon_frame_color.jpg` (jour, couleur)
+  et `tests/fixtures/kamera_salon_frame_ir.jpg` (nuit IR, R = G = B, encodée en JPEG couleur
+  comme la sortie réelle).
+- Une réorientation de la caméra invalide la ROI : re-mesurer selon ce protocole.
+
+### Soleil (entité auxiliaire du Relevé lumière, pas une Source)
+
+Mesuré le 2026-11-29. Une entité `sun.sun` (intégration Sun de HA, calcul local depuis la
+position de l'instance).
+
+| `entity_id` | États | Attributs utilisés | Unités | Fixture |
+|---|---|---|---|---|
+| `sun.sun` | `above_horizon`, `below_horizon` | `state` (jour/nuit), `elevation` | degrés | `tests/fixtures/sun.json` |
+
+- Autres attributs présents : `azimuth`, `rising` (booléen), `next_dawn`, `next_dusk`,
+  `next_midnight`, `next_noon`, `next_rising`, `next_setting` (horodatages ISO 8601 UTC).
+- Les horaires réels trahissent la position du foyer : la fixture porte des horaires et angles
+  **synthétiques** (deux instantanés, jour et nuit), structure et clés réelles.
+- Usage M4 : distinguer lumière naturelle (soleil levé) et artificielle (soleil couché) dans le
+  Relevé lumière.
+
+### Volets (mesurés, non utilisés)
+
+Mesuré le 2026-11-29. Neuf entités `cover.*`, dont trois au salon : `cover.volet_salon_arriere`,
+`cover.volet_salon_piscine`, `cover.volet_salon_terrasse` ; les six autres couvrent cellier,
+cuisine et chambres (sans intérêt pour la Boucle, non listés).
+
+- États `open` / `closed` ; attributs `current_position`, `is_closed`, `device_class`, `target`,
+  `remote_address`, `supported_features` (plus `cmd_*` et `last_cmd` sur certains volets).
+- **Position jugée non fiable par Arnaud (2026-11-29)** : hors Source, pas de fixture. Une
+  réutilisation (estimer la lumière naturelle entrante) exigera une re-mesure de fiabilité.
+
 ## Checklist M0 — découverte
 
 - [x] Lister les entités climat Airzone et enregistrer pièce → `entity_id` + unités réelles.
 - [x] Mesurer l'entité météo MET et ses attributs utiles (temp, humidité, prévisions ?).
 - [x] Lister les entités caméra Netatmo et vérifier que `GET /api/camera_proxy/{id}` renvoie une image.
 - [x] Enregistrer une fixture anonymisée par Source dans `tests/fixtures/`.
+
+## Checklist M4 — Source image (mesure)
+
+- [x] Re-mesurer `camera.kamera_salon` (état, attributs, résolution et poids de la frame).
+- [x] Établir l'absence d'indicateur IR dans les attributs (détection sur la frame).
+- [x] Mesurer et valider la zone des plantes (ROI) sur une frame réelle non conservée.
+- [x] Mesurer `sun.sun` et enregistrer sa fixture synthétique.
+- [x] Mesurer les volets (`cover.*`) et acter leur non-usage.
+- [x] Générer les frames synthétiques jour/IR à la résolution et à la ROI mesurées.
+- [ ] Mesurer saturation et luminance de la zone sur une frame IR réelle (nuit) — pendant #20.
+- [ ] Constater le comportement de `camera_proxy` quand `monitoring: false` — pendant #20.
 
 ## Protocole de fixtures
 

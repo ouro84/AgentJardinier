@@ -1,0 +1,50 @@
+[
+  {
+    "entity_id": "sun.sun",
+    "state": "above_horizon",
+    "attributes": {
+      "next_dawn": "2026-01-16T07:00:00.000000+00:00",
+      "next_dusk": "2026-01-15T17:00:00.000000+00:00",
+      "next_midnight": "2026-01-15T23:30:00+00:00",
+      "next_noon": "2026-01-16T11:30:00+00:00",
+      "next_rising": "2026-01-16T07:30:00.000000+00:00",
+      "next_setting": "2026-01-15T16:30:00.000000+00:00",
+      "elevation": 18.5,
+      "azimuth": 175.2,
+      "rising": false,
+      "friendly_name": "Sun"
+    },
+    "last_changed": "2026-01-15T07:30:00.000000+00:00",
+    "last_reported": "2026-01-15T12:00:00.000000+00:00",
+    "last_updated": "2026-01-15T12:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPM",
+      "parent_id": null,
+      "user_id": null
+    }
+  },
+  {
+    "entity_id": "sun.sun",
+    "state": "below_horizon",
+    "attributes": {
+      "next_dawn": "2026-01-16T07:00:00.000000+00:00",
+      "next_dusk": "2026-01-16T17:00:00.000000+00:00",
+      "next_midnight": "2026-01-15T23:30:00+00:00",
+      "next_noon": "2026-01-16T11:30:00+00:00",
+      "next_rising": "2026-01-16T07:30:00.000000+00:00",
+      "next_setting": "2026-01-16T16:30:00.000000+00:00",
+      "elevation": -32.4,
+      "azimuth": 290.8,
+      "rising": false,
+      "friendly_name": "Sun"
+    },
+    "last_changed": "2026-01-15T16:30:00.000000+00:00",
+    "last_reported": "2026-01-15T21:00:00.000000+00:00",
+    "last_updated": "2026-01-15T21:00:00.000000+00:00",
+    "context": {
+      "id": "01JZF1X7QW3RTYVBNM8KHC2DPN",
+      "parent_id": null,
+      "user_id": null
+    }
+  }
+]

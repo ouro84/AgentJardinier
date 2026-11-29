@@ -54,12 +54,14 @@ lecture seule, déclaration express), observatoire « Boucle » en lecture seule
 
 ## M4 — Source image
 
-Téléphone en caméra IP (app type IP Webcam) + intégration generic camera dans HA — **geste d'Arnaud**,
-documenté par un guide dans le repo. Lecture de la frame via `camera_proxy` comme nouvelle Source.
-Prototype de préremplissage de l'Inventaire par analyse photo (vision LLM → formulaire prérempli) —
+Caméra Netatmo du salon (`camera.kamera_salon`, déjà mesurée) comme Source image : frame lue via
+`camera_proxy` à chaque cycle, traitée en mémoire sur la zone des plantes, puis jetée. Seul le
+Relevé lumière est historisé (sombre / naturelle / artificielle, luminance relative), lisible dans
+l'observatoire et via `get_history`. Prototype de préremplissage de l'Inventaire par analyse
+d'une photo envoyée depuis le formulaire (vision LLM → formulaire prérempli → relecture) —
 expérimental, non requis par le critère de succès.
 
-**Verdict** : l'image entre dans la boucle sans casser M1-M2.
+**Verdict** : 7 jours de Relevés lumière horaires continus sur données réelles, sans casser M1-M3.
 
 ## M5 — Évaluation
 
@@ -71,5 +73,5 @@ Verdict final du PoC.
 
 ## Post-PoC (potentiel, non planifié)
 
-Capteurs sol BLE + proxy ESP32 · publication des Conseils dans HA (écriture — accord explicite
+Capteurs sol BLE + proxy ESP32 · téléphone en caméra IP (#19) · publication des Conseils dans HA (écriture — accord explicite
 requis) · dashboard HA · ouverture au foyer · UI sur Vercel · API plantes externe (Perenual).
