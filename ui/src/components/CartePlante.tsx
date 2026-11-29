@@ -65,7 +65,9 @@ export function CartePlante({ plante, piece }: { plante: Plante; piece: string }
           </div>
           <div>
             <dt>Rythme d&apos;arrosage</dt>
-            <dd>≈ 1× / {plante.arrosage_frequence_jours} j</dd>
+            <dd>
+              {plante.arrosage_frequence_jours !== null ? `≈ 1× / ${plante.arrosage_frequence_jours} j` : "—"}
+            </dd>
           </div>
           <div>
             <dt>Dernier arrosage</dt>

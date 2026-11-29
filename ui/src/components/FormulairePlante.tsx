@@ -238,10 +238,10 @@ export function FormulairePlante({
         SEUILS.map(([cle]) => [cle, modele.exigences[cle].source === "plante" ? String(modele.exigences[cle].valeur) : ""]),
       ),
     );
-    setGroupe(modele.groupe);
-    setLumiere(modele.lumiere);
-    setArrosage(modele.arrosage);
-    setSaisonnalite(modele.saisonnalite);
+    setGroupe(modele.groupe ?? "");
+    setLumiere(modele.lumiere ?? "");
+    setArrosage(modele.arrosage ?? "");
+    setSaisonnalite(modele.saisonnalite ?? "");
     if (modele.humidite_cible !== null) setHumiditeCible(String(modele.humidite_cible));
     setRepris(
       `Réglages repris de « ${modele.nom} » (${modele.espece}), à relire.` +
@@ -535,10 +535,8 @@ export function FormulairePlante({
                 <label className="etiquette" htmlFor="groupe">
                   Groupe d&apos;arrosage
                 </label>
-                <select id="groupe" value={groupe} onChange={(e) => setGroupe(e.target.value)} required>
-                  <option value="" disabled>
-                    Choisir…
-                  </option>
+                <select id="groupe" value={groupe} onChange={(e) => setGroupe(e.target.value)}>
+                  <option value="">Celui de la fiche de l&apos;espèce</option>
                   <option value="A">A · tropicale tolérante : sec sur 2-3 cm, puis à fond</option>
                   <option value="B">B · tropicale de l&apos;humidité : frais, jamais détrempé</option>
                   <option value="C">C · succulente : sec complet entre deux arrosages</option>
@@ -552,7 +550,10 @@ export function FormulairePlante({
 
           <section className="form-section" aria-labelledby="titre-entretien">
             <h2 id="titre-entretien">Entretien</h2>
-            <p className="chapeau">Ce que l&apos;agent relit pour formuler ses Conseils.</p>
+            <p className="chapeau">
+              Ce que l&apos;agent relit pour formuler ses Conseils. Laisse vide pour suivre la fiche de
+              l&apos;espèce.
+            </p>
             <div className="champs">
               <div className="champ champ--large">
                 <label className="etiquette" htmlFor="lumiere">
@@ -563,7 +564,6 @@ export function FormulairePlante({
                   value={lumiere}
                   onChange={(e) => setLumiere(e.target.value)}
                   placeholder="Ex. : moyenne, faible tolérée longtemps"
-                  required
                 />
               </div>
               <div className="champ">
@@ -575,7 +575,6 @@ export function FormulairePlante({
                   value={arrosage}
                   onChange={(e) => setArrosage(e.target.value)}
                   placeholder="Ex. : quand le terreau est sec sur 2-3 cm, arroser à fond"
-                  required
                 />
               </div>
               <div className="champ">
@@ -587,7 +586,6 @@ export function FormulairePlante({
                   value={saisonnalite}
                   onChange={(e) => setSaisonnalite(e.target.value)}
                   placeholder="Ex. : repos de novembre à février, arrosage réduit"
-                  required
                 />
               </div>
               <div className="champ champ--large">

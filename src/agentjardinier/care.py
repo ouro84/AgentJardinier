@@ -84,6 +84,11 @@ def due_care(
     month = now.month
     retards: list[Retard] = []
     saison = calendar.saison_for(month)
+    demandes = (plant.nom,) if ARROSAGE not in last_declarations else ()
+    if plant.groupe is None:
+        # An Ébauche (ADR 0008): no fiche, no watering group - no rhythm is
+        # ever invented for it.
+        return DueCare(retards=(), demandes_arrosage=demandes)
 
     arrosage_record = last_declarations.get(ARROSAGE)
     if arrosage_record is not None:
@@ -104,7 +109,6 @@ def due_care(
                     Retard(plant, ENGRAIS, jours, frequence, saison)
                 )
 
-    demandes = (plant.nom,) if ARROSAGE not in last_declarations else ()
     return DueCare(retards=tuple(retards), demandes_arrosage=demandes)
 
 
@@ -171,6 +175,8 @@ def care_schedule(
     - No declaration of the type, or an unparsable date: no échéance, no
       date is ever invented (repo law, Mode dégradé).
     """
+    if plant.groupe is None:
+        return ()  # an Ébauche has no rhythm to project (ADR 0008)
     fin = debut + timedelta(days=jours - 1)
     clock = now.timetz()
     retards = {

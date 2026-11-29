@@ -2,7 +2,19 @@
 // grilling, 2026-11-20). Field names mirror the API: English code, the
 // domain words stay French (glossaire fait loi).
 
-export type SourceSeuil = "plante" | "piece" | "defaut";
+// ADR 0008: a threshold comes from the plant's own override, its species
+// fiche, its room, or the defaults.
+export type SourceSeuil = "plante" | "espece" | "piece" | "defaut";
+
+// The Fiche espèce behind a plant (agent's sourced memory, ADR 0008).
+export interface FicheResume {
+  espece: string;
+  nom_courant: string;
+  sources: string[];
+  auteur: string;
+  revise_le: string;
+  note: string | null;
+}
 
 export interface Exigence {
   valeur: number | null;
@@ -46,11 +58,13 @@ export interface Plante {
   substrat: string | null;
   humidite_cible: number | null;
   a_documenter: boolean;
-  lumiere: string;
-  groupe: string;
-  arrosage: string;
-  saisonnalite: string;
-  arrosage_frequence_jours: number;
+  // Effective values (override > fiche); null on an Ébauche without them.
+  lumiere: string | null;
+  groupe: string | null;
+  arrosage: string | null;
+  saisonnalite: string | null;
+  arrosage_frequence_jours: number | null;
+  fiche: FicheResume | null;
   exigences: Exigences;
   resolved: { air_sec: number; air_humide: number; froid: number; chaud: number };
   etats: { ids: string[]; labels: string[] };
@@ -172,10 +186,11 @@ export interface PlantInput {
   espece: string;
   piece: string;
   exigences: Partial<Record<"air_sec" | "air_humide" | "froid" | "chaud", number>>;
-  lumiere: string;
-  groupe: string;
-  arrosage: string;
-  saisonnalite: string;
+  // Overrides of the Fiche espèce: empty = back to the fiche (ADR 0008).
+  lumiere?: string;
+  groupe?: string;
+  arrosage?: string;
+  saisonnalite?: string;
   pot?: string;
   note?: string;
   emplacement?: string;

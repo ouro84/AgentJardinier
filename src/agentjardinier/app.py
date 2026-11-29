@@ -44,7 +44,7 @@ from agentjardinier.alerts import (
 )
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import care_schedule, due_care
-from agentjardinier.inventory import Inventory, Plant, plant_from_raw
+from agentjardinier.inventory import Inventory, Plant, overrides_only, plant_from_raw
 from agentjardinier.inventory_writer import write_inventory
 from agentjardinier.light import light_overview
 from agentjardinier.llm import LlmError
@@ -57,6 +57,7 @@ from agentjardinier.rules import (
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import Settings
 from agentjardinier.sources import SOURCES
+from agentjardinier.species import rattacher
 from agentjardinier.thresholds import Thresholds
 
 _NO_SNAPSHOT_DETAIL = (
@@ -112,11 +113,12 @@ class PlantInput(BaseModel):
     nom: str
     espece: str
     piece: str
-    exigences: dict[str, float]
-    lumiere: str
-    groupe: str
-    arrosage: str
-    saisonnalite: str
+    # Overrides of the Fiche espèce (ADR 0008): absent or empty = the fiche.
+    exigences: dict[str, float] = {}
+    lumiere: str | None = None
+    groupe: str | None = None
+    arrosage: str | None = None
+    saisonnalite: str | None = None
     pot: str | None = None
     note: str | None = None
     emplacement: str | None = None
@@ -125,13 +127,22 @@ class PlantInput(BaseModel):
     substrat: str | None = None
     humidite_cible: float | None = None
 
-    @field_validator("nom", "espece", "lumiere", "groupe", "arrosage", "saisonnalite")
+    @field_validator("nom", "espece")
     @classmethod
     def _non_empty(cls, value: str) -> str:
         stripped = value.strip()
         if not stripped:
             raise ValueError("must be a non-empty string")
         return stripped
+
+    @field_validator("lumiere", "groupe", "arrosage", "saisonnalite")
+    @classmethod
+    def _blank_is_absent(cls, value: str | None) -> str | None:
+        # An emptied field means "back to the fiche", not an error.
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
 
 
 class RatingInput(BaseModel):
@@ -212,6 +223,10 @@ def create_app(
     app.state.poll_interval_seconds = settings.poll_interval_minutes * 60
     app.state.snapshot_store = snapshot_store
     app.state.thresholds = thresholds
+    # ADR 0008: the effective plants read the agent's memory (Fiches espèce)
+    # held by the store; the YAML keeps only the overrides.
+    if inventory is not None and snapshot_store is not None and hasattr(snapshot_store, "species_fiches"):
+        inventory = Inventory(inventory.raw_plants, snapshot_store.species_fiches())
     app.state.inventory = inventory
     app.state.calendar = calendar
 
@@ -438,10 +453,10 @@ def create_app(
     )
     def plant_create(payload: PlantInput) -> dict[str, str]:
         inventory = _writable_inventory()
-        plants = list(inventory.plants)
-        plant = _plant_from_input(payload, plants, plant_id=None)
+        plants = list(inventory.raw_plants)
+        plant = _plant_from_input(payload, plants, plant_id=None, fiches=inventory.fiches)
         write_inventory(app.state.inventory_path, [*plants, plant])
-        app.state.inventory = Inventory([*plants, plant])
+        app.state.inventory = inventory.with_plants([*plants, plant])
         return {"id": plant.id, "nom": plant.nom}
 
     @app.put(
@@ -459,11 +474,11 @@ def create_app(
         plant = inventory.get(plant_id)
         if plant is None:
             raise HTTPException(status_code=404, detail="Unknown plant")
-        plants = list(inventory.plants)
-        updated = _plant_from_input(payload, plants, plant_id=plant_id)
+        plants = list(inventory.raw_plants)
+        updated = _plant_from_input(payload, plants, plant_id=plant_id, fiches=inventory.fiches)
         replaced = [updated if p.id == plant_id else p for p in plants]
         write_inventory(app.state.inventory_path, replaced)
-        app.state.inventory = Inventory(replaced)
+        app.state.inventory = inventory.with_plants(replaced)
         return {"id": plant_id, "nom": updated.nom}
 
     @app.delete(
@@ -480,14 +495,14 @@ def create_app(
         inventory = _writable_inventory()
         if inventory.get(plant_id) is None:
             raise HTTPException(status_code=404, detail="Unknown plant")
-        plants = [p for p in inventory.plants if p.id != plant_id]
+        plants = [p for p in inventory.raw_plants if p.id != plant_id]
         if not plants:
             raise HTTPException(
                 status_code=422,
                 detail="The inventory must keep at least one plant.",
             )
         write_inventory(app.state.inventory_path, plants)
-        app.state.inventory = Inventory(plants)
+        app.state.inventory = inventory.with_plants(plants)
 
     @app.get(
         "/alerts",
@@ -885,7 +900,10 @@ def _unique_slug(base: str, taken: set[str]) -> str:
 
 
 def _plant_from_input(
-    payload: PlantInput, plants: list[Plant], plant_id: str | None
+    payload: PlantInput,
+    plants: list[Plant],
+    plant_id: str | None,
+    fiches: list | None = None,
 ) -> Plant:
     """Validate a form payload into a Plant (same rules as the YAML load).
 
@@ -907,10 +925,10 @@ def _plant_from_input(
         "espece": payload.espece.strip(),
         "piece": payload.piece.strip(),
         "exigences": payload.exigences,
-        "lumiere": payload.lumiere.strip(),
-        "groupe": payload.groupe.strip(),
-        "arrosage": payload.arrosage.strip(),
-        "saisonnalite": payload.saisonnalite.strip(),
+        "lumiere": payload.lumiere,
+        "groupe": payload.groupe,
+        "arrosage": payload.arrosage,
+        "saisonnalite": payload.saisonnalite,
         "pot": payload.pot,
         "note": payload.note,
         "emplacement": payload.emplacement,
@@ -920,9 +938,11 @@ def _plant_from_input(
         "humidite_cible": payload.humidite_cible,
     }
     try:
-        return plant_from_raw(raw, len(plants))
+        plant = plant_from_raw(raw, len(plants))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    # ADR 0008: keep only the écarts to the species fiche; no fiche = Ébauche.
+    return overrides_only(plant, rattacher(plant.espece, fiches or []))
 
 
 def _piece_measures(
@@ -1007,14 +1027,15 @@ def _plant_payload(
     defaults = thresholds.defaults
     exigences: dict[str, dict[str, object]] = {}
     for key in ("air_sec", "air_humide", "froid", "chaud"):
-        value = getattr(plant.exigences, key)
-        if value is not None:
-            source = "plante"
-        elif getattr(room, key) != getattr(defaults, key):
-            source = "piece"
+        source = inventory.threshold_source(plant.id, key, thresholds)
+        if source in ("plante", "espece"):
+            value = getattr(plant.exigences, key)
         else:
-            source = "defaut"
+            value = None
+            if source == "piece" and getattr(room, key) == getattr(defaults, key):
+                source = "defaut"
         exigences[key] = {"valeur": value, "source": source}
+    fiche = inventory.fiche_of(plant.id)
 
     last_declarations = store.last_declaration_per_type(plant.nom)
     declarations: dict[str, object] = {}
@@ -1057,8 +1078,20 @@ def _plant_payload(
         "date_acquisition": plant.date_acquisition,
         "substrat": plant.substrat,
         "humidite_cible": plant.humidite_cible,
-        "arrosage_frequence_jours": calendar.arrosage_jours(
-            plant.groupe, now.month
+        "arrosage_frequence_jours": (
+            calendar.arrosage_jours(plant.groupe, now.month) if plant.groupe is not None else None
+        ),
+        "fiche": (
+            None
+            if fiche is None
+            else {
+                "espece": fiche.espece,
+                "nom_courant": fiche.nom_courant,
+                "sources": list(fiche.sources),
+                "auteur": fiche.auteur,
+                "revise_le": fiche.revise_le,
+                "note": fiche.note,
+            }
         ),
         "exigences": exigences,
         "resolved": {

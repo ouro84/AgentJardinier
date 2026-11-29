@@ -390,6 +390,8 @@ def guidance_sollicitations(
     saison = calendar.saison_for(month)
     out: list[Sollicitation] = []
     for plant in inventory.plants:
+        if plant.a_documenter or plant.groupe is None:
+            continue  # an Ébauche gets no species-level guidance (ADR 0008)
         for action, window in open_windows(plant, calendar, month):
             out.append(_fenetre_guidance(action, plant, window, year))
         if calendar.engrais_ouvert(month):
