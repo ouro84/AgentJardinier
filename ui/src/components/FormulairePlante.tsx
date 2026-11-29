@@ -9,7 +9,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icone } from "./Icone";
@@ -17,6 +17,7 @@ import { apiDelete, apiPost, apiPut } from "@/lib/api";
 import { nombreFr } from "@/lib/format";
 import { MATIERES_POT_CHOICES } from "@/lib/mots";
 import type { Inventaire, Plante, PlantInput } from "@/lib/types";
+import { erreurApi, lireNombre, validerPlante, type ChampPlante, type ErreursPlante } from "@/lib/validation";
 
 export const ID_FORMULAIRE = "formulaire-plante";
 
@@ -27,11 +28,34 @@ const SEUILS = [
   ["chaud", "Chaud · max (°C)"] as const,
 ];
 
-function nombre(texte: string): number | undefined {
-  const nettoie = texte.trim().replace(",", ".");
-  if (nettoie === "") return undefined;
-  const valeur = Number(nettoie);
-  return Number.isFinite(valeur) ? valeur : undefined;
+const ID_CHAMP: Record<ChampPlante, string> = {
+  nom: "nom",
+  air_sec: "seuil-air_sec",
+  air_humide: "seuil-air_humide",
+  froid: "seuil-froid",
+  chaud: "seuil-chaud",
+  humidite_cible: "humidite-cible",
+};
+
+const ORDRE_CHAMPS: ChampPlante[] = ["nom", "air_sec", "air_humide", "froid", "chaud", "humidite_cible"];
+
+function MessageChamp({ champ, erreurs }: { champ: ChampPlante; erreurs: ErreursPlante }) {
+  const message = erreurs[champ];
+  if (message === undefined) return null;
+  return (
+    <p className="erreur-champ" id={`${ID_CHAMP[champ]}-erreur`}>
+      {message}
+    </p>
+  );
+}
+
+function attributsChamp(champ: ChampPlante, erreurs: ErreursPlante, aide?: string) {
+  const enErreur = erreurs[champ] !== undefined;
+  const decrit = [enErreur ? `${ID_CHAMP[champ]}-erreur` : null, aide ?? null].filter((x) => x !== null).join(" ");
+  return {
+    "aria-invalid": enErreur || undefined,
+    "aria-describedby": decrit === "" ? undefined : decrit,
+  };
 }
 
 export function FormulairePlante({
@@ -73,6 +97,8 @@ export function FormulairePlante({
   );
   const [repris, setRepris] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [erreurs, setErreurs] = useState<ErreursPlante>({});
+  const annulerRetrait = useRef<HTMLButtonElement>(null);
   const [envoi, setEnvoi] = useState(false);
   const [confirmeSuppression, setConfirmeSuppression] = useState(false);
 
@@ -81,10 +107,38 @@ export function FormulairePlante({
     [inventaire],
   );
 
-  const resolutionPiece = useMemo(() => {
-    const source = inventaire.plants.find((p) => p.piece === piece) ?? null;
-    return source?.resolved ?? null;
-  }, [inventaire, piece]);
+  const seuilsPiece = useMemo(
+    () => inventaire.pieces.find((p) => p.entity_id === piece)?.seuils ?? null,
+    [inventaire, piece],
+  );
+
+  const autresNoms = useMemo(
+    () => inventaire.plants.filter((p) => p.id !== courante?.id).map((p) => p.nom),
+    [inventaire, courante],
+  );
+
+  useEffect(() => {
+    if (!confirmeSuppression) return;
+    annulerRetrait.current?.focus();
+    function echap(e: KeyboardEvent) {
+      if (e.key === "Escape") setConfirmeSuppression(false);
+    }
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [confirmeSuppression]);
+
+  function corrige(champ: ChampPlante) {
+    if (erreurs[champ] === undefined) return;
+    const reste = { ...erreurs };
+    delete reste[champ];
+    setErreurs(reste);
+  }
+
+  function signaler(nouvelles: ErreursPlante) {
+    setErreurs(nouvelles);
+    const premier = ORDRE_CHAMPS.find((champ) => nouvelles[champ] !== undefined);
+    if (premier !== undefined) document.getElementById(ID_CHAMP[premier])?.focus();
+  }
 
   function choisirEspeces(valeur: string) {
     setEspece(valeur);
@@ -110,13 +164,32 @@ export function FormulairePlante({
 
   async function envoyer() {
     if (envoi) return;
-    setEnvoi(true);
     setErreur(null);
+    const verifiees = validerPlante(
+      {
+        nom,
+        seuils: {
+          air_sec: seuils.air_sec ?? "",
+          air_humide: seuils.air_humide ?? "",
+          froid: seuils.froid ?? "",
+          chaud: seuils.chaud ?? "",
+        },
+        humiditeCible,
+      },
+      autresNoms,
+    );
+    if (Object.keys(verifiees).length > 0) {
+      signaler(verifiees);
+      return;
+    }
+    setErreurs({});
+    setEnvoi(true);
     const exigences: PlantInput["exigences"] = {};
     for (const [cle] of SEUILS) {
-      const valeur = nombre(seuils[cle] ?? "");
+      const valeur = lireNombre(seuils[cle] ?? "").valeur;
       if (valeur !== undefined) exigences[cle] = valeur;
     }
+    const cible = lireNombre(humiditeCible).valeur;
     const corps: PlantInput = {
       nom: nom.trim(),
       espece: espece.trim(),
@@ -132,7 +205,7 @@ export function FormulairePlante({
       ...(potMatiere === "" ? {} : { pot_matiere: potMatiere as PlantInput["pot_matiere"] }),
       ...(dateAcquisition === "" ? {} : { date_acquisition: dateAcquisition }),
       ...(substrat.trim() === "" ? {} : { substrat: substrat.trim() }),
-      ...(nombre(humiditeCible) === undefined ? {} : { humidite_cible: nombre(humiditeCible) }),
+      ...(cible === undefined ? {} : { humidite_cible: cible }),
     };
     try {
       if (edition && courante !== null) {
@@ -143,7 +216,9 @@ export function FormulairePlante({
         router.push(`/plante?id=${encodeURIComponent(cree.id)}`);
       }
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "L'enregistrement a échoué. Réessaie.");
+      const { champ, message } = erreurApi(e);
+      if (champ !== undefined) signaler({ [champ]: message });
+      else setErreur(message);
       setEnvoi(false);
     }
   }
@@ -156,7 +231,7 @@ export function FormulairePlante({
       await apiDelete(`/inventory/plants/${encodeURIComponent(courante.id)}`);
       router.push("/inventaire");
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Le retrait a échoué. Réessaie.");
+      setErreur(erreurApi(e).message);
       setEnvoi(false);
       setConfirmeSuppression(false);
     }
@@ -204,7 +279,18 @@ export function FormulairePlante({
                 <label className="etiquette" htmlFor="nom">
                   Nom d&apos;usage
                 </label>
-                <input id="nom" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex. : Grand Pothos" required />
+                <input
+                  id="nom"
+                  value={nom}
+                  onChange={(e) => {
+                    setNom(e.target.value);
+                    corrige("nom");
+                  }}
+                  placeholder="Ex. : Grand Pothos"
+                  aria-required="true"
+                  {...attributsChamp("nom", erreurs)}
+                />
+                <MessageChamp champ="nom" erreurs={erreurs} />
               </div>
               <div className="champ">
                 <label className="etiquette" htmlFor="espece">
@@ -313,10 +399,15 @@ export function FormulairePlante({
                     id={`seuil-${cle}`}
                     className="mono-champ"
                     value={seuils[cle] ?? ""}
-                    onChange={(e) => setSeuils({ ...seuils, [cle]: e.target.value })}
+                    onChange={(e) => {
+                      setSeuils({ ...seuils, [cle]: e.target.value });
+                      corrige(cle);
+                    }}
                     inputMode="decimal"
-                    placeholder={resolutionPiece !== null ? `hérité : ${nombreFr(resolutionPiece[cle])}` : "hérité"}
+                    placeholder={seuilsPiece !== null ? `hérité : ${nombreFr(seuilsPiece[cle])}` : "hérité"}
+                    {...attributsChamp(cle, erreurs)}
                   />
+                  <MessageChamp champ={cle} erreurs={erreurs} />
                 </div>
               ))}
             </div>
@@ -329,11 +420,16 @@ export function FormulairePlante({
                   id="humidite-cible"
                   className="mono-champ"
                   value={humiditeCible}
-                  onChange={(e) => setHumiditeCible(e.target.value)}
+                  onChange={(e) => {
+                    setHumiditeCible(e.target.value);
+                    corrige("humidite_cible");
+                  }}
                   inputMode="decimal"
                   placeholder="Ex. : 65"
+                  {...attributsChamp("humidite_cible", erreurs, "humidite-cible-aide")}
                 />
-                <p className="aide">Simple repère pour les Conseils : seul le seuil Air sec déclenche un État.</p>
+                <MessageChamp champ="humidite_cible" erreurs={erreurs} />
+                <p className="aide" id="humidite-cible-aide">Simple repère pour les Conseils : seul le seuil Air sec déclenche un État.</p>
               </div>
               <div className="champ">
                 <label className="etiquette" htmlFor="groupe">
@@ -446,7 +542,12 @@ export function FormulairePlante({
               </div>
             </div>
             <div className="feuille-pied">
-              <button type="button" className="bouton bouton--second" onClick={() => setConfirmeSuppression(false)}>
+              <button
+                type="button"
+                className="bouton bouton--second"
+                ref={annulerRetrait}
+                onClick={() => setConfirmeSuppression(false)}
+              >
                 Annuler
               </button>
               <button type="button" className="bouton bouton--danger" onClick={() => void supprimer()} disabled={envoi}>

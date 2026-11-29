@@ -514,3 +514,20 @@ def test_activity_light_is_empty_before_any_reading(harness):
     body = client.get("/activity", headers=HEADERS).json()
     assert body["lumiere"]["dernier"] is None
     assert body["lumiere"]["sur_24h"]["releves"] == 0
+
+
+def test_inventory_pieces_expose_their_own_room_thresholds(harness):
+    """The form's "hérité" hint shows the ROOM resolution, never a plant's
+    own species override (impeccable harden, 2026-11-29)."""
+    store, _path, client = harness
+    _seed_snapshots(store)
+    thresholds = load_thresholds(REPO_ROOT / "config" / "thresholds.yaml")
+    body = client.get("/inventory", headers=HEADERS).json()
+    for piece in body["pieces"]:
+        room = thresholds.for_entity(piece["entity_id"])
+        assert piece["seuils"] == {
+            "air_sec": room.air_sec,
+            "air_humide": room.air_humide,
+            "froid": room.froid,
+            "chaud": room.chaud,
+        }
