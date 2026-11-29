@@ -27,6 +27,8 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
 import base64
 import json
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable
 
@@ -254,6 +256,26 @@ class VisionResult:
     link: str
 
 
+_ECHAPPE = re.compile(r"\\u([0-9a-fA-F]{4})")
+_MOJIBAKE = ("Ã", "Â", "â€")
+
+
+def _texte_propre(valeur: str) -> str:
+    """Repair what a free model sometimes garbles in a name (issue #21):
+    double-escaped ``\\u00e8`` sequences, UTF-8 read as latin-1
+    ("FougÃ¨re"), control characters. A clean text is returned untouched."""
+    texte = _ECHAPPE.sub(lambda m: chr(int(m.group(1), 16)), valeur)
+    if any(marque in texte for marque in _MOJIBAKE):
+        for codec in ("cp1252", "latin-1"):
+            try:
+                texte = texte.encode(codec).decode("utf-8")
+                break
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                continue
+    texte = "".join(c for c in texte if unicodedata.category(c)[0] != "C")
+    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", texte)).strip()
+
+
 def _parse_candidats(text: str) -> list[Candidat]:
     """The model's JSON answer; ValueError when it is not usable at all."""
     raw = text.strip()
@@ -276,10 +298,11 @@ def _parse_candidats(text: str) -> list[Candidat]:
             confiance = None
         else:
             confiance = min(1.0, max(0.0, float(confiance)))
+        nom_propre = _texte_propre(nom) if isinstance(nom, str) else ""
         out.append(
             Candidat(
-                espece=espece.strip(),
-                nom_courant=nom.strip() if isinstance(nom, str) and nom.strip() else None,
+                espece=_texte_propre(espece),
+                nom_courant=nom_propre or None,
                 confiance=confiance,
             )
         )

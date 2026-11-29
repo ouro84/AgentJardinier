@@ -144,3 +144,21 @@ def test_exhausted_cascade_raises_without_leaking_keys():
     message = str(excinfo.value)
     assert "429" in message
     assert "test-google-key" not in message and "test-openrouter-key" not in message
+
+
+@pytest.mark.parametrize(
+    ("brut", "propre"),
+    [
+        ("Foug\u00e8re patte de li\u00e8vre", "Fougère patte de lièvre"),  # double-escaped
+        ("FougÃ¨re patte de lapin", "Fougère patte de lapin"),  # UTF-8 read as latin-1
+        ("Polypode dorÃ©", "Polypode doré"),
+        ("Fougère\u0000 patte de lapin", "Fougère patte de lapin"),  # control character
+        ("Fougère patte de lapin", "Fougère patte de lapin"),  # already clean: untouched
+    ],
+)
+def test_garbled_names_from_the_model_are_repaired(brut, propre):
+    text = json.dumps({"candidats": [{"espece": "Phlebodium aureum", "nom_courant": brut, "confiance": 0.9}]})
+    result = analyze_photo(
+        IMAGE, "image/jpeg", _settings(), transport=_transport(lambda r: httpx.Response(200, json=_gemini(text)))
+    )
+    assert result.candidats[0].nom_courant == propre
