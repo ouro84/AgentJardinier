@@ -17,12 +17,7 @@ import { Notation } from "@/components/Notation";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { FeuilleDeclaration, ICONES_SOIN, Toast } from "@/components/FeuilleDeclaration";
 import { useEcran } from "@/lib/hooks";
-import {
-  dateAcquisitionFr,
-  dateFrancaise,
-  ilYAgoPourDeclaration,
-  nombreFr,
-} from "@/lib/format";
+import { dateAcquisitionFr, dateFrancaise, ilYAgoPourDeclaration, nombreFr, hoteUrl } from "@/lib/format";
 import { etatPlante, familleSoin, TYPES_DECLARATION } from "@/lib/etat";
 import { majuscule, motDeclaration, motEnregistrement, motMatiere, motSollicitation } from "@/lib/mots";
 import type { Fiche, Inventaire, Journal, Piece, Plante } from "@/lib/types";
@@ -480,16 +475,39 @@ function Exigences({ plante, piece }: { plante: Plante; piece: string }) {
       )}
       <div className="exigence exigence--large">
         <span>Arrosage</span>
-        <b>{plante.arrosage}</b>
+        <b>{plante.arrosage ?? "À documenter"}</b>
       </div>
       <div className="exigence exigence--large">
         <span>Saisonnalité</span>
-        <b>{plante.saisonnalite}</b>
+        <b>{plante.saisonnalite ?? "À documenter"}</b>
       </div>
       {plante.note !== null && (
         <div className="exigence exigence--large">
           <span>Note</span>
           <b>{plante.note}</b>
+        </div>
+      )}
+      {plante.fiche !== null ? (
+        <div className="exigence exigence--large">
+          <span>Fiche de l&apos;espèce</span>
+          {plante.fiche.note !== null && <b>{plante.fiche.note}</b>}
+          <small>
+            Sources :{" "}
+            {plante.fiche.sources.map((url, i) => (
+              <span key={url}>
+                {i > 0 && " · "}
+                <a href={url} target="_blank" rel="noreferrer">
+                  {hoteUrl(url)}
+                </a>
+              </span>
+            ))}
+          </small>
+        </div>
+      ) : (
+        <div className="exigence exigence--large">
+          <span>Fiche de l&apos;espèce</span>
+          <b>Pas encore documentée</b>
+          <small>L&apos;agent recherche sa fiche ; en attendant, elle suit les seuils de sa pièce.</small>
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   ageCourt,
   cleJour,
+  hoteUrl,
   hierSoir,
   ilYaNJours,
   jourRelatif,
@@ -78,5 +79,13 @@ describe("moisAnnee", () => {
     expect(moisAnnee("2026-11-02", "2026-11-08")).toBe("Novembre 2026");
     expect(moisAnnee("2026-11-28", "2026-12-04")).toBe("Novembre – décembre 2026");
     expect(moisAnnee("2026-12-29", "2027-01-04")).toBe("Décembre 2026 – janvier 2027");
+  });
+});
+
+describe("hoteUrl", () => {
+  it("says a source by its site", () => {
+    expect(hoteUrl("https://www.rhs.org.uk/plants/11192/details")).toBe("rhs.org.uk");
+    expect(hoteUrl("https://plants.ces.ncsu.edu/plants/epipremnum-aureum/")).toBe("plants.ces.ncsu.edu");
+    expect(hoteUrl("pas une url")).toBe("pas une url");
   });
 });

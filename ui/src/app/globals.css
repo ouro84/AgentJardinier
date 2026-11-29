@@ -678,15 +678,6 @@ h3 {
   background: var(--conteneur-haut);
 }
 
-.etiquette-m4 {
-  font-family: var(--f-mono);
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--bord-fort);
-  color: var(--encre-douce);
-}
-
 /* ---------- Pastilles d'État, puces filtre ---------- */
 
 .pastille {
@@ -2335,15 +2326,6 @@ a.carte-signal:hover {
   font-weight: 600;
 }
 
-.reprise {
-  padding: 10px 12px;
-  border-radius: var(--r-sm);
-  background: var(--succes-fond);
-  color: var(--succes);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .pied-form {
   display: flex;
   justify-content: flex-end;
@@ -2374,45 +2356,6 @@ a.carte-signal:hover {
     flex: 1 1 100%;
     justify-content: center;
   }
-}
-
-.lien-texte {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--primaire);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.photo-m4 {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  padding: 26px 16px;
-  border: 1.5px dashed var(--bord-fort);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--encre-douce);
-}
-
-.photo-m4 .rond {
-  width: 64px;
-  height: 64px;
-  border-radius: 999px;
-  background: var(--conteneur-haut);
-  display: grid;
-  place-items: center;
-}
-
-.photo-m4 b {
-  color: var(--encre);
-  font-weight: 600;
 }
 
 .carte p.texte-carte {

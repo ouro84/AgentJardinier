@@ -1,11 +1,9 @@
-// E4 - Formulaire plante (add / edit), Stitch "Formulaire plante": writes
-// the Inventaire YAML in the volume (POST/PUT, validation + reload on the
-// API side, grilling Q1). Autocomplete = species already in the Inventaire
-// (grilling Q10); picking a tracked species takes over its settings
-// (thresholds, group, descriptions). An empty threshold = inherit from the
-// room (the placeholders show the room's resolution). The photo prefill
-// (P8, issue #21) is announced on add only, disabled; the edit form keeps
-// the full field set (impeccable critique 2026-11-29). Copy speaks "tu".
+// E4 - Modifier une plante (edit only since #21 PR C: adding goes through
+// AjoutParPhoto). Writes the Inventaire YAML in the volume (PUT, validation
+// + reload on the API side). ADR 0008: the fields show the effective values
+// (plant override > Fiche espèce); the API keeps only what differs from the
+// fiche, so an emptied field goes back to the fiche, an empty threshold to
+// the fiche or the room. Copy speaks "tu".
 
 "use client";
 
@@ -13,8 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icone } from "./Icone";
-import { apiDelete, apiPost, apiPut } from "@/lib/api";
-import { effacerBrouillon, ecrireBrouillon, lireBrouillon, stockageSession } from "@/lib/brouillon";
+import { apiDelete, apiPut } from "@/lib/api";
 import { nombreFr } from "@/lib/format";
 import { MATIERES_POT_CHOICES } from "@/lib/mots";
 import type { Inventaire, Plante, PlantInput } from "@/lib/types";
@@ -59,135 +56,42 @@ function attributsChamp(champ: ChampPlante, erreurs: ErreursPlante, aide?: strin
   };
 }
 
-export function FormulairePlante({
-  inventaire,
-  plante,
-}: {
-  inventaire: Inventaire;
-  plante?: Plante | null;
-}) {
+export function FormulairePlante({ inventaire, plante }: { inventaire: Inventaire; plante: Plante }) {
   const router = useRouter();
-  const courante = plante ?? null;
-  const edition = courante !== null;
 
-  // Add form only: the session draft, read once at mount. The form renders
-  // client-side after the inventory fetch, so this never runs at prerender.
-  const [brouillon] = useState(() =>
-    edition ? null : lireBrouillon<Record<string, string | Record<string, string>>>(stockageSession()),
-  );
-  const txt = (cle: string): string => {
-    const valeur = brouillon?.[cle];
-    return typeof valeur === "string" ? valeur : "";
-  };
-  const pieceBrouillon = inventaire.pieces.some((p) => p.entity_id === txt("piece")) ? txt("piece") : "";
 
-  const [nom, setNom] = useState(plante?.nom ?? txt("nom"));
-  const [espece, setEspece] = useState(plante?.espece ?? txt("espece"));
-  const [piece, setPiece] = useState(
-    plante?.piece ?? (pieceBrouillon !== "" ? pieceBrouillon : (inventaire.pieces[0]?.entity_id ?? "")),
-  );
+  const [nom, setNom] = useState(plante.nom);
+  const [espece, setEspece] = useState(plante.espece);
+  const [piece, setPiece] = useState(plante.piece);
+  // Only the plant's own thresholds are typed values; the fiche's and the
+  // room's show as placeholders (ADR 0008).
   const [seuils, setSeuils] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       SEUILS.map(([cle]) => [
         cle,
-        plante !== undefined && plante !== null
-          ? plante.exigences[cle].source === "plante"
-            ? String(plante.exigences[cle].valeur)
-            : ""
-          : typeof brouillon?.seuils === "object" && brouillon.seuils !== null
-            ? ((brouillon.seuils as Record<string, string>)[cle] ?? "")
-            : "",
+        plante.exigences[cle].source === "plante" ? String(plante.exigences[cle].valeur) : "",
       ]),
     ),
   );
-  const [groupe, setGroupe] = useState(plante?.groupe ?? txt("groupe"));
-  const [lumiere, setLumiere] = useState(plante?.lumiere ?? txt("lumiere"));
-  const [arrosage, setArrosage] = useState(plante?.arrosage ?? txt("arrosage"));
-  const [saisonnalite, setSaisonnalite] = useState(plante?.saisonnalite ?? txt("saisonnalite"));
-  const [pot, setPot] = useState(plante?.pot ?? txt("pot"));
-  const [note, setNote] = useState(plante?.note ?? txt("note"));
-  const [emplacement, setEmplacement] = useState(plante?.emplacement ?? txt("emplacement"));
-  const [potMatiere, setPotMatiere] = useState<string>(plante?.pot_matiere ?? txt("potMatiere"));
-  const [dateAcquisition, setDateAcquisition] = useState(plante?.date_acquisition ?? txt("dateAcquisition"));
-  const [substrat, setSubstrat] = useState(plante?.substrat ?? txt("substrat"));
+  const [groupe, setGroupe] = useState(plante.groupe ?? "");
+  const [lumiere, setLumiere] = useState(plante.lumiere ?? "");
+  const [arrosage, setArrosage] = useState(plante.arrosage ?? "");
+  const [saisonnalite, setSaisonnalite] = useState(plante.saisonnalite ?? "");
+  const [pot, setPot] = useState(plante.pot ?? "");
+  const [note, setNote] = useState(plante.note ?? "");
+  const [emplacement, setEmplacement] = useState(plante.emplacement ?? "");
+  const [potMatiere, setPotMatiere] = useState<string>(plante.pot_matiere ?? "");
+  const [dateAcquisition, setDateAcquisition] = useState(plante.date_acquisition ?? "");
+  const [substrat, setSubstrat] = useState(plante.substrat ?? "");
   const [humiditeCible, setHumiditeCible] = useState(
-    plante?.humidite_cible !== null && plante?.humidite_cible !== undefined
-      ? String(plante.humidite_cible)
-      : txt("humiditeCible"),
+    plante.humidite_cible !== null ? String(plante.humidite_cible) : "",
   );
-  const [repris, setRepris] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [erreurs, setErreurs] = useState<ErreursPlante>({});
   const annulerRetrait = useRef<HTMLButtonElement>(null);
   const [envoi, setEnvoi] = useState(false);
   const [confirmeSuppression, setConfirmeSuppression] = useState(false);
 
-  const [brouillonRepris, setBrouillonRepris] = useState(brouillon !== null);
-
-  useEffect(() => {
-    if (edition) return;
-    ecrireBrouillon(stockageSession(), {
-      nom,
-      espece,
-      seuils,
-      groupe,
-      lumiere,
-      arrosage,
-      saisonnalite,
-      pot,
-      note,
-      emplacement,
-      potMatiere,
-      dateAcquisition,
-      substrat,
-      humiditeCible,
-      // The room alone is not a draft: it always has a default.
-      ...(nom.trim() !== "" || espece.trim() !== "" ? { piece } : {}),
-    });
-  }, [
-    edition,
-    nom,
-    espece,
-    piece,
-    seuils,
-    groupe,
-    lumiere,
-    arrosage,
-    saisonnalite,
-    pot,
-    note,
-    emplacement,
-    potMatiere,
-    dateAcquisition,
-    substrat,
-    humiditeCible,
-  ]);
-
-  function oublierBrouillon() {
-    effacerBrouillon(stockageSession());
-    setBrouillonRepris(false);
-  }
-
-  function repartirDeZero() {
-    oublierBrouillon();
-    setNom("");
-    setEspece("");
-    setPiece(inventaire.pieces[0]?.entity_id ?? "");
-    setSeuils(Object.fromEntries(SEUILS.map(([cle]) => [cle, ""])));
-    setGroupe("");
-    setLumiere("");
-    setArrosage("");
-    setSaisonnalite("");
-    setPot("");
-    setNote("");
-    setEmplacement("");
-    setPotMatiere("");
-    setDateAcquisition("");
-    setSubstrat("");
-    setHumiditeCible("");
-    setErreurs({});
-    setRepris(null);
-  }
 
   const especesConnues = useMemo(
     () => Array.from(new Set(inventaire.plants.map((p) => p.espece))).sort((a, b) => a.localeCompare(b)),
@@ -200,8 +104,8 @@ export function FormulairePlante({
   );
 
   const autresNoms = useMemo(
-    () => inventaire.plants.filter((p) => p.id !== courante?.id).map((p) => p.nom),
-    [inventaire, courante],
+    () => inventaire.plants.filter((p) => p.id !== plante.id).map((p) => p.nom),
+    [inventaire, plante],
   );
 
   useEffect(() => {
@@ -227,27 +131,6 @@ export function FormulairePlante({
     if (premier !== undefined) document.getElementById(ID_CHAMP[premier])?.focus();
   }
 
-  function choisirEspeces(valeur: string) {
-    setEspece(valeur);
-    setRepris(null);
-    if (edition) return;
-    const modele = inventaire.plants.find((p) => p.espece.toLowerCase() === valeur.trim().toLowerCase());
-    if (modele === undefined) return;
-    setSeuils(
-      Object.fromEntries(
-        SEUILS.map(([cle]) => [cle, modele.exigences[cle].source === "plante" ? String(modele.exigences[cle].valeur) : ""]),
-      ),
-    );
-    setGroupe(modele.groupe ?? "");
-    setLumiere(modele.lumiere ?? "");
-    setArrosage(modele.arrosage ?? "");
-    setSaisonnalite(modele.saisonnalite ?? "");
-    if (modele.humidite_cible !== null) setHumiditeCible(String(modele.humidite_cible));
-    setRepris(
-      `Réglages repris de « ${modele.nom} » (${modele.espece}), à relire.` +
-        (modele.humidite_cible !== null ? " Humidité cible reprise aussi." : ""),
-    );
-  }
 
   async function envoyer() {
     if (envoi) return;
@@ -295,14 +178,8 @@ export function FormulairePlante({
       ...(cible === undefined ? {} : { humidite_cible: cible }),
     };
     try {
-      if (edition && courante !== null) {
-        await apiPut(`/inventory/plants/${encodeURIComponent(courante.id)}`, corps);
-        router.push(`/plante?id=${encodeURIComponent(courante.id)}&enregistre=modifiee`);
-      } else {
-        const cree = await apiPost<{ id: string }>("/inventory/plants", corps);
-        effacerBrouillon(stockageSession());
-        router.push(`/plante?id=${encodeURIComponent(cree.id)}&enregistre=ajoutee`);
-      }
+      await apiPut(`/inventory/plants/${encodeURIComponent(plante.id)}`, corps);
+      router.push(`/plante?id=${encodeURIComponent(plante.id)}&enregistre=modifiee`);
     } catch (e) {
       const { champ, message } = erreurApi(e);
       if (champ !== undefined) signaler({ [champ]: message });
@@ -312,11 +189,10 @@ export function FormulairePlante({
   }
 
   async function supprimer() {
-    if (courante === null) return;
     setEnvoi(true);
     setErreur(null);
     try {
-      await apiDelete(`/inventory/plants/${encodeURIComponent(courante.id)}`);
+      await apiDelete(`/inventory/plants/${encodeURIComponent(plante.id)}`);
       router.push("/inventaire");
     } catch (e) {
       setErreur(erreurApi(e).message);
@@ -325,31 +201,10 @@ export function FormulairePlante({
     }
   }
 
-  const annuler = courante !== null ? `/plante?id=${encodeURIComponent(courante.id)}` : "/inventaire";
+  const annuler = `/plante?id=${encodeURIComponent(plante.id)}`;
 
   return (
-    <div className={`grille-form${edition ? " grille-form--seule" : ""}`}>
-      {!edition && (
-        <div>
-          <section className="carte ordre-2" aria-labelledby="titre-photo">
-            <div className="carte-tete">
-              <Icone nom="photo_camera" taille={24} />
-              <h2 id="titre-photo">Ajouter par photo</h2>
-            </div>
-            <p className="texte-carte" style={{ marginBottom: 14 }}>
-              Bientôt, une photo suffira : l&apos;agent reconnaîtra l&apos;espèce et remplira sa fiche
-              à partir de ses sources. En attendant, remplis le formulaire.
-            </p>
-            <div className="photo-m4" aria-disabled="true">
-              <span className="rond">
-                <Icone nom="photo_camera" taille={28} />
-              </span>
-              <b>Pas encore disponible</b>
-            </div>
-          </section>
-        </div>
-      )}
-
+    <div className="grille-form grille-form--seule">
       <div>
         <form
           id={ID_FORMULAIRE}
@@ -359,18 +214,6 @@ export function FormulairePlante({
             void envoyer();
           }}
         >
-          {brouillonRepris && (
-            <p className="reprise" role="status">
-              Brouillon repris là où tu l&apos;avais laissé.{" "}
-              <button
-                type="button"
-                className="lien-texte"
-                onClick={repartirDeZero}
-              >
-                Repartir de zéro
-              </button>
-            </p>
-          )}
           <section className="form-section" aria-labelledby="titre-identite">
             <h2 id="titre-identite">Identité & emplacement</h2>
             <p className="chapeau">Ce que l&apos;Inventaire sait de la plante et où elle vit.</p>
@@ -400,7 +243,7 @@ export function FormulairePlante({
                   id="espece"
                   className="italique"
                   value={espece}
-                  onChange={(e) => choisirEspeces(e.target.value)}
+                  onChange={(e) => setEspece(e.target.value)}
                   list="especes-suivies"
                   placeholder="Ex. : Epipremnum aureum"
                   required
@@ -411,11 +254,6 @@ export function FormulairePlante({
                   ))}
                 </datalist>
               </div>
-              {repris !== null && (
-                <p className="reprise champ--large" role="status">
-                  {repris}
-                </p>
-              )}
               <div className="champ">
                 <label className="etiquette" htmlFor="piece">
                   Pièce
@@ -504,7 +342,13 @@ export function FormulairePlante({
                       corrige(cle);
                     }}
                     inputMode="decimal"
-                    placeholder={seuilsPiece !== null ? `hérité : ${nombreFr(seuilsPiece[cle])}` : "hérité"}
+                    placeholder={
+                      plante.exigences[cle].source === "espece" && plante.exigences[cle].valeur !== null
+                        ? `fiche : ${nombreFr(plante.exigences[cle].valeur as number)}`
+                        : seuilsPiece !== null
+                          ? `pièce : ${nombreFr(seuilsPiece[cle])}`
+                          : "pièce"
+                    }
                     {...attributsChamp(cle, erreurs)}
                   />
                   <MessageChamp champ={cle} erreurs={erreurs} />
@@ -605,17 +449,15 @@ export function FormulairePlante({
           )}
 
           <div className="pied-form">
-            {courante !== null && (
-              <button
-                type="button"
-                className="bouton bouton--second"
-                style={{ marginRight: "auto", color: "var(--rouge)" }}
-                onClick={() => setConfirmeSuppression(true)}
-              >
-                Retirer de l&apos;Inventaire
-              </button>
-            )}
-            <Link href={annuler} className="bouton bouton--second" onClick={() => edition || oublierBrouillon()}>
+            <button
+              type="button"
+              className="bouton bouton--second"
+              style={{ marginRight: "auto", color: "var(--rouge)" }}
+              onClick={() => setConfirmeSuppression(true)}
+            >
+              Retirer de l&apos;Inventaire
+            </button>
+            <Link href={annuler} className="bouton bouton--second">
               Annuler
             </Link>
             <button type="submit" className="bouton" disabled={envoi}>
@@ -626,13 +468,13 @@ export function FormulairePlante({
         </form>
       </div>
 
-      {confirmeSuppression && courante !== null && (
+      {confirmeSuppression && (
         <div className="voile">
           <div className="feuille" role="alertdialog" aria-modal="true" aria-labelledby="titre-retrait">
             <span className="poignee" aria-hidden="true" />
             <div className="feuille-tete">
               <div className="texte">
-                <h2 id="titre-retrait">Retirer {courante.nom} ?</h2>
+                <h2 id="titre-retrait">Retirer {plante.nom} ?</h2>
                 <p>
                   La plante sort de l&apos;Inventaire. Son historique (Déclarations, Conseils) reste
                   intact.
