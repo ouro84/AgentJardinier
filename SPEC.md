@@ -89,7 +89,10 @@ Mesuré le 2026-11-17. Deux caméras Netatmo ; `GET /api/camera_proxy/{entity_id
 - **Aucun indicateur de vision nocturne infrarouge** dans les attributs (ni `light_state`, ni
   `monitoring`) : le mode IR se détecte sur la frame elle-même (R≈G≈B → saturation nulle).
   Mesure de jour sur la zone des plantes (2026-11-29, frame couleur) : saturation moyenne ~62
-  et luminance moyenne ~106 (échelle 0-255). Valeurs de nuit : à mesurer pendant #20.
+  et luminance moyenne ~106 (échelle 0-255). **Mesure de nuit (2026-11-29, Relevés lumière réels
+  de 18:55 à 21:44 UTC)** : saturation **0,0** sur la zone à chaque frame IR (le seuil de 8 tient
+  avec une large marge, les frames couleur du jour allant de 65 à 136) ; luminance ~85-90, car la
+  caméra compense l'obscurité en IR : la luminance n'a de sens qu'en lumière visible.
 - `camera.kamera_garage` (état `unavailable`, sans marque Netatmo) : hors Source, pas de fixture.
 - Premier appel `camera_proxy` : fetch côté cloud Netatmo — peut dépasser 45 s avant de répondre ;
   le client M1 prévoira un timeout généreux et une tolérance au premier échec.
@@ -162,7 +165,7 @@ cuisine et chambres (sans intérêt pour la Boucle, non listés).
 - [x] Mesurer `sun.sun` et enregistrer sa fixture synthétique.
 - [x] Mesurer les volets (`cover.*`) et acter leur non-usage.
 - [x] Générer les frames synthétiques jour/IR à la résolution et à la ROI mesurées.
-- [ ] Mesurer saturation et luminance de la zone sur une frame IR réelle (nuit) — pendant #20.
+- [x] Mesurer saturation et luminance de la zone sur une frame IR réelle (nuit) — 2026-11-29 : saturation 0,0, luminance sans signification en IR.
 - [ ] Constater le comportement de `camera_proxy` quand `monitoring: false` — pendant #20.
 
 ## Protocole de fixtures
