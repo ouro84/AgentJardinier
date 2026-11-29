@@ -181,6 +181,34 @@ export interface Journal {
   };
 }
 
+// POST /inventory/photo-analysis (issue #21 PR B): vision candidates, each
+// matched to its Fiche espèce (null = not documented yet).
+export interface FichePhoto {
+  espece: string;
+  nom_courant: string;
+  groupe: string;
+  lumiere: string;
+  arrosage: string;
+  saisonnalite: string;
+  exigences: Partial<Record<"air_sec" | "air_humide" | "froid" | "chaud", number>>;
+  note: string | null;
+  sources: string[];
+  auteur: string;
+  revise_le: string;
+}
+
+export interface CandidatPhoto {
+  espece: string;
+  nom_courant: string | null;
+  confiance: number | null;
+  fiche: FichePhoto | null;
+}
+
+export interface AnalysePhoto {
+  maillon: string;
+  candidats: CandidatPhoto[];
+}
+
 export interface PlantInput {
   nom: string;
   espece: string;
