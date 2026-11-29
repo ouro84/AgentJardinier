@@ -353,7 +353,7 @@ def create_app(
                 "hors_zone": sum(1 for p in plants if p["etats"]["ids"]),
             },
             "pieces": [
-                _piece_measures(source, latest) for source in SOURCES
+                _piece_measures(source, latest, thresholds) for source in SOURCES
                 if source.kind == "climate"
             ],
             "meteo": meteo_payload(inventory, thresholds, latest),
@@ -925,8 +925,21 @@ def _plant_from_input(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-def _piece_measures(source: Any, latest: dict[str, tuple[str, str, dict[str, Any]]]) -> dict[str, object]:
-    """One climate room: raw measures only (no states - plants carry theirs)."""
+def _piece_measures(
+    source: Any,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+    thresholds: Thresholds,
+) -> dict[str, object]:
+    """One climate room: raw measures (no states - plants carry theirs) and
+    the room's own threshold resolution, before any plant override - what an
+    empty threshold in the form inherits (impeccable harden, 2026-11-29)."""
+    room = thresholds.for_entity(source.entity_id)
+    seuils = {
+        "air_sec": room.air_sec,
+        "air_humide": room.air_humide,
+        "froid": room.froid,
+        "chaud": room.chaud,
+    }
     row = latest.get(source.entity_id)
     if row is None:
         return {
@@ -935,6 +948,7 @@ def _piece_measures(source: Any, latest: dict[str, tuple[str, str, dict[str, Any
             "last_snapshot": None,
             "measured": False,
             "measures": {"temperature": None, "humidity": None},
+            "seuils": seuils,
         }
     horodatage, raw_state, attributes = row
     temperature, humidity = measures_from_attributes(raw_state, attributes)
@@ -944,6 +958,7 @@ def _piece_measures(source: Any, latest: dict[str, tuple[str, str, dict[str, Any
         "last_snapshot": horodatage,
         "measured": temperature is not None or humidity is not None,
         "measures": {"temperature": temperature, "humidity": humidity},
+        "seuils": seuils,
     }
 
 

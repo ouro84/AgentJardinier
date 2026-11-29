@@ -65,6 +65,9 @@ export interface Piece {
   measures: { temperature: number | null; humidity: number | null };
   last_snapshot: string | null;
   measured: boolean;
+  // The room's own thresholds, before any plant override: what an empty
+  // threshold in the form inherits.
+  seuils: { air_sec: number; air_humide: number; froid: number; chaud: number };
 }
 
 export interface Meteo {

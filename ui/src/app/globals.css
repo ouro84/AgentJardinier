@@ -2311,6 +2311,17 @@ a.carte-signal:hover {
   color: var(--encre-douce);
 }
 
+.erreur-champ {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rouge);
+}
+
+.champ input[aria-invalid="true"] {
+  border-color: var(--rouge);
+}
+
 .erreur {
   display: flex;
   gap: 8px;
