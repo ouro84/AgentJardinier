@@ -120,7 +120,8 @@ def test_inventory_carries_per_plant_states_and_inheritance(harness):
     # Same room, different resolved thresholds: ZZ inherits froid from the
     # room, pothos overrides every key - that IS the dégradé mode.
     zz = plants["plante_zz"]
-    assert zz["exigences"]["froid"]["source"] in ("piece", "defaut")
+    # ADR 0008: the ZZ fiche carries froid (12 °C), the plant does not.
+    assert zz["exigences"]["froid"]["source"] == "espece"
     assert zz["exigences"]["air_sec"]["source"] == "plante"
     assert zz["exigences"]["air_sec"]["valeur"] == 25
     pothos = plants["grand_pothos"]
@@ -253,7 +254,9 @@ def test_create_writes_yaml_and_reloads_live_inventory(harness):
         "plante_zz",
         "kalanchoe",
     ]
-    assert raw["plants"][2]["exigences"] == {"froid": 10, "air_sec": 25}
+    # ADR 0008: thresholds equal to the Kalanchoé fiche are not copied.
+    assert "exigences" not in raw["plants"][2]
+    assert raw["plants"][2]["lumiere"] == "vif indirect"  # a real override
     # The live inventory is swapped: GET sees three plants, no restart.
     body = client.get("/inventory", headers=HEADERS).json()
     assert body["compteurs"]["plantes"] == 3
@@ -531,3 +534,71 @@ def test_inventory_pieces_expose_their_own_room_thresholds(harness):
             "froid": room.froid,
             "chaud": room.chaud,
         }
+
+
+# --- Inventory as overrides of the Fiche espèce (ADR 0008, #21 PR A2) -----
+
+
+def test_create_with_identity_only_takes_everything_from_the_fiche(harness):
+    store, path, client = harness
+    _seed_snapshots(store)
+    response = client.post(
+        "/inventory/plants",
+        headers=HEADERS,
+        json={"nom": "Monstera du salon", "espece": "Monstera deliciosa", "piece": "climate.salon"},
+    )
+    assert response.status_code == 201
+    written = yaml.safe_load(path.read_text(encoding="utf-8"))["plants"][-1]
+    assert set(written) == {"id", "nom", "espece", "piece"}  # no copy of the fiche
+    plante = next(p for p in client.get("/inventory", headers=HEADERS).json()["plants"] if p["nom"] == "Monstera du salon")
+    assert plante["groupe"] == "A"
+    assert plante["lumiere"].startswith("Moyen à fort indirect")
+    assert plante["a_documenter"] is False
+    assert plante["exigences"]["froid"]["source"] == "espece"
+    assert plante["fiche"]["espece"] == "Monstera deliciosa"
+    assert plante["fiche"]["sources"]
+
+
+def test_create_unknown_species_saves_an_ebauche(harness):
+    store, path, client = harness
+    _seed_snapshots(store)
+    response = client.post(
+        "/inventory/plants",
+        headers=HEADERS,
+        json={"nom": "Inconnue", "espece": "Planta inventa", "piece": "climate.salon"},
+    )
+    assert response.status_code == 201
+    written = yaml.safe_load(path.read_text(encoding="utf-8"))["plants"][-1]
+    assert written["a_documenter"] is True
+    plante = next(p for p in client.get("/inventory", headers=HEADERS).json()["plants"] if p["nom"] == "Inconnue")
+    assert plante["a_documenter"] is True
+    assert plante["fiche"] is None
+    assert plante["groupe"] is None
+    assert plante["exigences"]["froid"]["source"] in ("piece", "defaut")
+
+
+def test_edit_keeps_only_the_overrides(harness):
+    store, path, client = harness
+    _seed_snapshots(store)
+    fiche = client.get("/inventory", headers=HEADERS).json()
+    zz = next(p for p in fiche["plants"] if p["id"] == "plante_zz")
+    # Re-send the effective values with one personal override.
+    response = client.put(
+        "/inventory/plants/plante_zz",
+        headers=HEADERS,
+        json={
+            "nom": zz["nom"],
+            "espece": zz["espece"],
+            "piece": "climate.salon",
+            "exigences": {"air_sec": 25, "froid": 14},
+            "lumiere": "sur l'étagère du haut",
+            "groupe": "C",
+            "arrosage": zz["arrosage"],
+            "saisonnalite": zz["saisonnalite"],
+        },
+    )
+    assert response.status_code == 200
+    written = next(p for p in yaml.safe_load(path.read_text(encoding="utf-8"))["plants"] if p["id"] == "plante_zz")
+    assert written["lumiere"] == "sur l'étagère du haut"
+    assert "groupe" not in written  # equal to the fiche: not stored
+    assert written["exigences"] == {"froid": 14.0}  # air_sec 25 equals the fiche

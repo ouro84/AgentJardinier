@@ -9,9 +9,13 @@
 - Structural validation only: the inventory is self-carried (ADR 0007) and is
   NEVER validated against ``docs/knowledge/`` at boot - that link is a repo
   surface (``agentjardinier.knowledge`` + coverage test), not a runtime one.
-- Threshold precedence (locked M1, issue #6): species > room > defaults,
-  key by key over the four contract keys. Partial overrides inherit the room
-  resolution; the rules themselves are untouched (ADR 0002 contract).
+- Overrides of the Fiche espèce (ADR 0008, issue #21): a plant keeps its
+  identity and only what differs from its species fiche. ``raw_plants`` are
+  what the YAML holds (written back as is); ``plants`` are the effective
+  plants every reader sees. Precedence, key by key: plant > fiche > room >
+  defaults (the M1 rule, issue #6, with the fiche inserted). A plant whose
+  species has no fiche is an Ébauche (``a_documenter``): room thresholds,
+  no species-level description.
 - Declaration canonicalization (verdict #9): an exact case-insensitive match
   on ``nom`` resolves to the canonical name; anything else is stored as
   declared, and a plant outside the inventory never enters a Conseil
@@ -19,7 +23,7 @@
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -27,6 +31,7 @@ from typing import Any
 import yaml
 
 from agentjardinier.sources import SOURCES
+from agentjardinier.species import FicheEspece, rattacher
 from agentjardinier.thresholds import RoomThresholds, Thresholds
 
 DEFAULT_INVENTORY_PATH = Path("config/inventory.yaml")
@@ -35,18 +40,13 @@ _ROOM_ENTITY_IDS = frozenset(
     source.entity_id for source in SOURCES if source.kind == "climate"
 )
 _REQUIREMENT_KEYS = ("air_sec", "air_humide", "froid", "chaud")
-_REQUIRED_FIELDS = (
-    "id",
-    "nom",
-    "espece",
-    "piece",
-    "exigences",
-    "lumiere",
-    "groupe",
-    "arrosage",
-    "saisonnalite",
-)
+_REQUIRED_FIELDS = ("id", "nom", "espece", "piece")
+# Descriptive fields and thresholds are overrides of the Fiche espèce since
+# ADR 0008: absent = taken from the fiche.
+_DESCRIPTIVE_FIELDS = ("lumiere", "groupe", "arrosage", "saisonnalite")
 _OPTIONAL_FIELDS = (
+    "exigences",
+    *_DESCRIPTIVE_FIELDS,
     "pot",
     "note",
     "a_documenter",
@@ -82,10 +82,10 @@ class Plant:
     espece: str
     piece: str
     exigences: PlantRequirements
-    lumiere: str
-    groupe: str
-    arrosage: str
-    saisonnalite: str
+    lumiere: str | None = None
+    groupe: str | None = None
+    arrosage: str | None = None
+    saisonnalite: str | None = None
     pot: str | None = None
     note: str | None = None
     emplacement: str | None = None
@@ -97,14 +97,52 @@ class Plant:
 
 
 class Inventory:
-    """The loaded plants with lookups and per-plant threshold resolution."""
+    """The followed plants: raw overrides as written, effective plants as read.
 
-    def __init__(self, plants: list[Plant]) -> None:
-        self.plants = plants
-        self.by_id: dict[str, Plant] = {plant.id: plant for plant in plants}
-        self.by_nom: dict[str, Plant] = {
-            plant.nom.casefold(): plant for plant in plants
+    ``fiches`` is the agent's memory (latest revision per species, ADR 0008);
+    an empty memory leaves every plant as written.
+    """
+
+    def __init__(self, plants: list[Plant], fiches: list[FicheEspece] | tuple = ()) -> None:
+        self.raw_plants = plants
+        self.fiches = list(fiches)
+        self._fiche_by_id: dict[str, FicheEspece | None] = {
+            plant.id: rattacher(plant.espece, self.fiches) for plant in plants
         }
+        self._raw_by_id: dict[str, Plant] = {plant.id: plant for plant in plants}
+        self.plants = [self._effective(plant) for plant in plants]
+        self.by_id: dict[str, Plant] = {plant.id: plant for plant in self.plants}
+        self.by_nom: dict[str, Plant] = {
+            plant.nom.casefold(): plant for plant in self.plants
+        }
+
+    def _effective(self, plant: Plant) -> Plant:
+        fiche = self._fiche_by_id[plant.id]
+        if fiche is None:
+            # No fiche: an Ébauche when the memory is loaded; with an empty
+            # memory (tests, boot before the store) the plant stays as written.
+            return replace(plant, a_documenter=plant.a_documenter or bool(self.fiches))
+        own = plant.exigences
+        merged = {
+            key: getattr(own, key) if getattr(own, key) is not None else fiche.exigences.get(key)
+            for key in _REQUIREMENT_KEYS
+        }
+        return replace(
+            plant,
+            lumiere=plant.lumiere or fiche.lumiere,
+            groupe=plant.groupe or fiche.groupe,
+            arrosage=plant.arrosage or fiche.arrosage,
+            saisonnalite=plant.saisonnalite or fiche.saisonnalite,
+            exigences=PlantRequirements(**merged),
+            a_documenter=False,
+        )
+
+    def with_plants(self, plants: list[Plant]) -> "Inventory":
+        """Same memory, new raw plants (the UI write path)."""
+        return Inventory(plants, self.fiches)
+
+    def fiche_of(self, plant_id: str) -> FicheEspece | None:
+        return self._fiche_by_id.get(plant_id)
 
     def get(self, plant_id: str) -> Plant | None:
         return self.by_id.get(plant_id)
@@ -112,7 +150,11 @@ class Inventory:
     def resolved_thresholds(
         self, plant: Plant, thresholds: Thresholds
     ) -> RoomThresholds:
-        """Species > room > defaults, key by key (verdict #9, M1 precedent)."""
+        """Plant > fiche > room > defaults, key by key (M1 #6 + ADR 0008).
+
+        ``plant`` is an effective plant: its exigences already merge the
+        plant's overrides over its fiche.
+        """
         base = thresholds.for_entity(plant.piece)
         req = plant.exigences
         return RoomThresholds(
@@ -122,6 +164,16 @@ class Inventory:
             chaud=base.chaud if req.chaud is None else req.chaud,
         )
 
+    def threshold_source(self, plant_id: str, key: str, thresholds: Thresholds) -> str:
+        """Where a threshold comes from: plante, espece, piece or defaut."""
+        raw = self._raw_by_id[plant_id]
+        if getattr(raw.exigences, key) is not None:
+            return "plante"
+        fiche = self._fiche_by_id[plant_id]
+        if fiche is not None and key in fiche.exigences:
+            return "espece"
+        return "piece" if raw.piece in thresholds.overrides else "defaut"
+
     def resolve_nom(self, label: str) -> str:
         """Canonical ``nom`` on exact case-insensitive match, else as declared.
 
@@ -130,6 +182,29 @@ class Inventory:
         """
         plant = self.by_nom.get(label.strip().casefold())
         return plant.nom if plant is not None else label
+
+
+def overrides_only(plant: Plant, fiche: FicheEspece | None) -> Plant:
+    """What the YAML keeps for a plant: only its écarts to the fiche (ADR 0008).
+
+    No fiche: everything typed is kept and the plant is marked an Ébauche.
+    """
+    if fiche is None:
+        return replace(plant, a_documenter=True)
+    own = plant.exigences
+    kept = {
+        key: None if getattr(own, key) == fiche.exigences.get(key) else getattr(own, key)
+        for key in _REQUIREMENT_KEYS
+    }
+    return replace(
+        plant,
+        lumiere=None if plant.lumiere == fiche.lumiere else plant.lumiere,
+        groupe=None if plant.groupe == fiche.groupe else plant.groupe,
+        arrosage=None if plant.arrosage == fiche.arrosage else plant.arrosage,
+        saisonnalite=None if plant.saisonnalite == fiche.saisonnalite else plant.saisonnalite,
+        exigences=PlantRequirements(**kept),
+        a_documenter=False,
+    )
 
 
 def _text(raw: dict[str, Any], key: str, context: str) -> str:
@@ -226,9 +301,7 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
             f"{context}: unknown piece {piece!r}: piece keys must be measured "
             f"climate entity_ids from SPEC.md ({sorted(_ROOM_ENTITY_IDS)})"
         )
-    if "exigences" not in raw:
-        raise ValueError(f"{context}: missing field 'exigences'")
-    exigences = _requirement(raw["exigences"], f"{context}.exigences")
+    exigences = _requirement(raw.get("exigences") or {}, f"{context}.exigences")
 
     a_documenter = raw.get("a_documenter", False)
     if not isinstance(a_documenter, bool):
@@ -261,10 +334,10 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
         espece=espece,
         piece=piece,
         exigences=exigences,
-        lumiere=_text(raw, "lumiere", context),
-        groupe=_text(raw, "groupe", context),
-        arrosage=_text(raw, "arrosage", context),
-        saisonnalite=_text(raw, "saisonnalite", context),
+        lumiere=_optional_text(raw, "lumiere", context),
+        groupe=_optional_text(raw, "groupe", context),
+        arrosage=_optional_text(raw, "arrosage", context),
+        saisonnalite=_optional_text(raw, "saisonnalite", context),
         pot=_optional_text(raw, "pot", context),
         note=_optional_text(raw, "note", context),
         emplacement=_optional_text(raw, "emplacement", context),

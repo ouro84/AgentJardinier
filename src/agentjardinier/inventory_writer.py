@@ -49,16 +49,18 @@ def serialize(plants: list[Plant]) -> str:
             "nom": plant.nom,
             "espece": plant.espece,
             "piece": plant.piece,
-            "exigences": {
-                key: getattr(plant.exigences, key)
-                for key in ("air_sec", "air_humide", "froid", "chaud")
-                if getattr(plant.exigences, key) is not None
-            },
-            "lumiere": plant.lumiere,
-            "groupe": plant.groupe,
-            "arrosage": plant.arrosage,
-            "saisonnalite": plant.saisonnalite,
         }
+        # Overrides of the Fiche espèce only (ADR 0008): absent = the fiche.
+        exigences = {
+            key: getattr(plant.exigences, key)
+            for key in ("air_sec", "air_humide", "froid", "chaud")
+            if getattr(plant.exigences, key) is not None
+        }
+        if exigences:
+            entry["exigences"] = exigences
+        for key in ("lumiere", "groupe", "arrosage", "saisonnalite"):
+            if getattr(plant, key) is not None:
+                entry[key] = getattr(plant, key)
         if plant.pot is not None:
             entry["pot"] = plant.pot
         if plant.note is not None:

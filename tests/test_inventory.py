@@ -112,11 +112,13 @@ def test_empty_plants_list_is_a_boot_error(tmp_path):
 
 
 def test_missing_required_field_is_a_boot_error(tmp_path):
+    # Since ADR 0008 the descriptive fields are fiche overrides (optional);
+    # the identity stays required.
     plant = _plant()
-    del plant["saisonnalite"]
+    del plant["piece"]
     with pytest.raises(SystemExit) as excinfo:
         load_inventory(_write(tmp_path, {"plants": [plant]}))
-    assert "missing field 'saisonnalite'" in str(excinfo.value)
+    assert "missing field 'piece'" in str(excinfo.value)
 
 
 def test_unknown_field_is_a_boot_error(tmp_path):

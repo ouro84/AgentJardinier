@@ -151,9 +151,25 @@ def plant_entry(
         "Seuils de la plante (air_sec/air_humide/froid/chaud) :"
         f" {resolved.air_sec:g}/{resolved.air_humide:g}/{resolved.froid:g}/{resolved.chaud:g}"
     )
-    lines.append(f"Lumière : {plant.lumiere} — Groupe : {plant.groupe}")
-    lines.append(f"Arrosage : {plant.arrosage}")
-    lines.append(f"Saisonnalité : {plant.saisonnalite}")
+    if plant.a_documenter or plant.groupe is None:
+        # An Ébauche (ADR 0008): the agent has no sourced fiche yet.
+        lines.append(
+            "Espèce non documentée dans la mémoire de l'agent : ne formule aucun"
+            " conseil propre à l'espèce (arrosage, lumière, saison) ; t'en tenir"
+            " aux États de la pièce et à l'historique, et dire que la fiche est"
+            " en cours de recherche."
+        )
+        for label, value in (
+            ("Lumière (déclarée)", plant.lumiere),
+            ("Arrosage (déclaré)", plant.arrosage),
+            ("Saisonnalité (déclarée)", plant.saisonnalite),
+        ):
+            if value:
+                lines.append(f"{label} : {value}")
+    else:
+        lines.append(f"Lumière : {plant.lumiere} — Groupe : {plant.groupe}")
+        lines.append(f"Arrosage : {plant.arrosage}")
+        lines.append(f"Saisonnalité : {plant.saisonnalite}")
     if plant.pot:
         lines.append(f"Pot : {plant.pot}")
     lines.append("Dernières Déclarations :")

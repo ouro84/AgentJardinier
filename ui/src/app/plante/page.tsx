@@ -29,6 +29,7 @@ import type { Fiche, Inventaire, Journal, Piece, Plante } from "@/lib/types";
 
 const SOURCE_MOTS: Record<string, string> = {
   plante: "réglé pour la plante",
+  espece: "fiche de l'espèce",
   piece: "hérité de la pièce",
   defaut: "valeur par défaut",
 };
@@ -433,12 +434,14 @@ function Exigences({ plante, piece }: { plante: Plante; piece: string }) {
       </div>
       <div className="exigence">
         <span>Rythme d&apos;arrosage</span>
-        <b>≈ 1× / {plante.arrosage_frequence_jours} j</b>
+        <b>
+          {plante.arrosage_frequence_jours !== null ? `≈ 1× / ${plante.arrosage_frequence_jours} j` : "À documenter"}
+        </b>
         <small>Selon la saison</small>
       </div>
       <div className="exigence">
         <span>Lumière</span>
-        <b>{plante.lumiere}</b>
+        <b>{plante.lumiere ?? "À documenter"}</b>
       </div>
       <div className="exigence">
         <span>Humidité cible</span>
