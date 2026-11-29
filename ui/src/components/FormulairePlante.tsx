@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icone } from "./Icone";
 import { apiDelete, apiPost, apiPut } from "@/lib/api";
+import { effacerBrouillon, ecrireBrouillon, lireBrouillon, stockageSession } from "@/lib/brouillon";
 import { nombreFr } from "@/lib/format";
 import { MATIERES_POT_CHOICES } from "@/lib/mots";
 import type { Inventaire, Plante, PlantInput } from "@/lib/types";
@@ -69,31 +70,50 @@ export function FormulairePlante({
   const courante = plante ?? null;
   const edition = courante !== null;
 
-  const [nom, setNom] = useState(plante?.nom ?? "");
-  const [espece, setEspece] = useState(plante?.espece ?? "");
-  const [piece, setPiece] = useState(plante?.piece ?? inventaire.pieces[0]?.entity_id ?? "");
+  // Add form only: the session draft, read once at mount. The form renders
+  // client-side after the inventory fetch, so this never runs at prerender.
+  const [brouillon] = useState(() =>
+    edition ? null : lireBrouillon<Record<string, string | Record<string, string>>>(stockageSession()),
+  );
+  const txt = (cle: string): string => {
+    const valeur = brouillon?.[cle];
+    return typeof valeur === "string" ? valeur : "";
+  };
+  const pieceBrouillon = inventaire.pieces.some((p) => p.entity_id === txt("piece")) ? txt("piece") : "";
+
+  const [nom, setNom] = useState(plante?.nom ?? txt("nom"));
+  const [espece, setEspece] = useState(plante?.espece ?? txt("espece"));
+  const [piece, setPiece] = useState(
+    plante?.piece ?? (pieceBrouillon !== "" ? pieceBrouillon : (inventaire.pieces[0]?.entity_id ?? "")),
+  );
   const [seuils, setSeuils] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       SEUILS.map(([cle]) => [
         cle,
-        plante !== undefined && plante !== null && plante.exigences[cle].source === "plante"
-          ? String(plante.exigences[cle].valeur)
-          : "",
+        plante !== undefined && plante !== null
+          ? plante.exigences[cle].source === "plante"
+            ? String(plante.exigences[cle].valeur)
+            : ""
+          : typeof brouillon?.seuils === "object" && brouillon.seuils !== null
+            ? ((brouillon.seuils as Record<string, string>)[cle] ?? "")
+            : "",
       ]),
     ),
   );
-  const [groupe, setGroupe] = useState(plante?.groupe ?? "");
-  const [lumiere, setLumiere] = useState(plante?.lumiere ?? "");
-  const [arrosage, setArrosage] = useState(plante?.arrosage ?? "");
-  const [saisonnalite, setSaisonnalite] = useState(plante?.saisonnalite ?? "");
-  const [pot, setPot] = useState(plante?.pot ?? "");
-  const [note, setNote] = useState(plante?.note ?? "");
-  const [emplacement, setEmplacement] = useState(plante?.emplacement ?? "");
-  const [potMatiere, setPotMatiere] = useState<string>(plante?.pot_matiere ?? "");
-  const [dateAcquisition, setDateAcquisition] = useState(plante?.date_acquisition ?? "");
-  const [substrat, setSubstrat] = useState(plante?.substrat ?? "");
+  const [groupe, setGroupe] = useState(plante?.groupe ?? txt("groupe"));
+  const [lumiere, setLumiere] = useState(plante?.lumiere ?? txt("lumiere"));
+  const [arrosage, setArrosage] = useState(plante?.arrosage ?? txt("arrosage"));
+  const [saisonnalite, setSaisonnalite] = useState(plante?.saisonnalite ?? txt("saisonnalite"));
+  const [pot, setPot] = useState(plante?.pot ?? txt("pot"));
+  const [note, setNote] = useState(plante?.note ?? txt("note"));
+  const [emplacement, setEmplacement] = useState(plante?.emplacement ?? txt("emplacement"));
+  const [potMatiere, setPotMatiere] = useState<string>(plante?.pot_matiere ?? txt("potMatiere"));
+  const [dateAcquisition, setDateAcquisition] = useState(plante?.date_acquisition ?? txt("dateAcquisition"));
+  const [substrat, setSubstrat] = useState(plante?.substrat ?? txt("substrat"));
   const [humiditeCible, setHumiditeCible] = useState(
-    plante?.humidite_cible !== null && plante?.humidite_cible !== undefined ? String(plante.humidite_cible) : "",
+    plante?.humidite_cible !== null && plante?.humidite_cible !== undefined
+      ? String(plante.humidite_cible)
+      : txt("humiditeCible"),
   );
   const [repris, setRepris] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -101,6 +121,73 @@ export function FormulairePlante({
   const annulerRetrait = useRef<HTMLButtonElement>(null);
   const [envoi, setEnvoi] = useState(false);
   const [confirmeSuppression, setConfirmeSuppression] = useState(false);
+
+  const [brouillonRepris, setBrouillonRepris] = useState(brouillon !== null);
+
+  useEffect(() => {
+    if (edition) return;
+    ecrireBrouillon(stockageSession(), {
+      nom,
+      espece,
+      seuils,
+      groupe,
+      lumiere,
+      arrosage,
+      saisonnalite,
+      pot,
+      note,
+      emplacement,
+      potMatiere,
+      dateAcquisition,
+      substrat,
+      humiditeCible,
+      // The room alone is not a draft: it always has a default.
+      ...(nom.trim() !== "" || espece.trim() !== "" ? { piece } : {}),
+    });
+  }, [
+    edition,
+    nom,
+    espece,
+    piece,
+    seuils,
+    groupe,
+    lumiere,
+    arrosage,
+    saisonnalite,
+    pot,
+    note,
+    emplacement,
+    potMatiere,
+    dateAcquisition,
+    substrat,
+    humiditeCible,
+  ]);
+
+  function oublierBrouillon() {
+    effacerBrouillon(stockageSession());
+    setBrouillonRepris(false);
+  }
+
+  function repartirDeZero() {
+    oublierBrouillon();
+    setNom("");
+    setEspece("");
+    setPiece(inventaire.pieces[0]?.entity_id ?? "");
+    setSeuils(Object.fromEntries(SEUILS.map(([cle]) => [cle, ""])));
+    setGroupe("");
+    setLumiere("");
+    setArrosage("");
+    setSaisonnalite("");
+    setPot("");
+    setNote("");
+    setEmplacement("");
+    setPotMatiere("");
+    setDateAcquisition("");
+    setSubstrat("");
+    setHumiditeCible("");
+    setErreurs({});
+    setRepris(null);
+  }
 
   const especesConnues = useMemo(
     () => Array.from(new Set(inventaire.plants.map((p) => p.espece))).sort((a, b) => a.localeCompare(b)),
@@ -210,10 +297,11 @@ export function FormulairePlante({
     try {
       if (edition && courante !== null) {
         await apiPut(`/inventory/plants/${encodeURIComponent(courante.id)}`, corps);
-        router.push(`/plante?id=${encodeURIComponent(courante.id)}`);
+        router.push(`/plante?id=${encodeURIComponent(courante.id)}&enregistre=modifiee`);
       } else {
         const cree = await apiPost<{ id: string }>("/inventory/plants", corps);
-        router.push(`/plante?id=${encodeURIComponent(cree.id)}`);
+        effacerBrouillon(stockageSession());
+        router.push(`/plante?id=${encodeURIComponent(cree.id)}&enregistre=ajoutee`);
       }
     } catch (e) {
       const { champ, message } = erreurApi(e);
@@ -271,6 +359,18 @@ export function FormulairePlante({
             void envoyer();
           }}
         >
+          {brouillonRepris && (
+            <p className="reprise" role="status">
+              Brouillon repris là où tu l&apos;avais laissé.{" "}
+              <button
+                type="button"
+                className="lien-texte"
+                onClick={repartirDeZero}
+              >
+                Repartir de zéro
+              </button>
+            </p>
+          )}
           <section className="form-section" aria-labelledby="titre-identite">
             <h2 id="titre-identite">Identité & emplacement</h2>
             <p className="chapeau">Ce que l&apos;Inventaire sait de la plante et où elle vit.</p>
@@ -517,7 +617,7 @@ export function FormulairePlante({
                 Retirer de l&apos;Inventaire
               </button>
             )}
-            <Link href={annuler} className="bouton bouton--second">
+            <Link href={annuler} className="bouton bouton--second" onClick={() => edition || oublierBrouillon()}>
               Annuler
             </Link>
             <button type="submit" className="bouton" disabled={envoi}>

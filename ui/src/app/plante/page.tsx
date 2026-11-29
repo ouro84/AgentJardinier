@@ -7,9 +7,9 @@
 
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Cadre } from "@/components/Cadre";
 import { Icone } from "@/components/Icone";
 import { Illustration } from "@/components/Miniature";
@@ -24,7 +24,7 @@ import {
   nombreFr,
 } from "@/lib/format";
 import { etatPlante, familleSoin, TYPES_DECLARATION } from "@/lib/etat";
-import { majuscule, motDeclaration, motMatiere, motSollicitation } from "@/lib/mots";
+import { majuscule, motDeclaration, motEnregistrement, motMatiere, motSollicitation } from "@/lib/mots";
 import type { Fiche, Inventaire, Journal, Piece, Plante } from "@/lib/types";
 
 const SOURCE_MOTS: Record<string, string> = {
@@ -40,8 +40,16 @@ function FicheInterne() {
   const inventaire = useEcran<Inventaire>("/inventory");
   const journal = useEcran<Journal>("/solicitations");
   const [typeDeclare, setTypeDeclare] = useState<string | null>(null);
-  const [retour, setRetour] = useState<string | null>(null);
+  // Confirmation after the E4 form (impeccable adapt): the marker sets the
+  // first toast, then is dropped so a reload does not repeat it.
+  const [retour, setRetour] = useState<string | null>(() => motEnregistrement(parametres.get("enregistre")));
   const finRetour = useCallback(() => setRetour(null), []);
+  const router = useRouter();
+  const enregistre = parametres.get("enregistre");
+
+  useEffect(() => {
+    if (motEnregistrement(enregistre) !== null) router.replace(`/plante?id=${encodeURIComponent(id)}`);
+  }, [enregistre, id, router]);
 
   const plante = fiche.donnees?.plante ?? null;
   const piece = plante !== null ? (inventaire.donnees?.pieces.find((p) => p.entity_id === plante.piece) ?? null) : null;

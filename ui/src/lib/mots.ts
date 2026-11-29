@@ -37,6 +37,17 @@ export function motLumiere(lumiere: string): string {
   return MOTS_LUMIERE[lumiere] ?? lumiere;
 }
 
+// The confirmation toast after the E4 form redirects to the plant page
+// (impeccable adapt, 2026-11-29); the marker travels in the query string.
+const MOTS_ENREGISTREMENT: Record<string, string> = {
+  ajoutee: "Plante ajoutée à l'Inventaire",
+  modifiee: "Modifications enregistrées",
+};
+
+export function motEnregistrement(marqueur: string | null): string | null {
+  return marqueur === null ? null : (MOTS_ENREGISTREMENT[marqueur] ?? null);
+}
+
 export function majuscule(mot: string): string {
   return mot.charAt(0).toUpperCase() + mot.slice(1);
 }
