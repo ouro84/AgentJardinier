@@ -7,7 +7,8 @@ plantes — pendant qu'Arnaud suit et déclare.
 Ce document porte le **quoi** et le **pourquoi** produit. Le **comment** technique vit dans
 `docs/adr/` (les ADRs font loi), le **quand** dans `ROADMAP.md`, le vocabulaire dans `CONTEXT.md`
 (le glossaire fait loi : Boucle, Source, Déclaration, État d'une plante, Conseil, Inventaire,
-Sollicitation, Mode dégradé). Décisions actées en session de cadrage du 17/11/2026.
+Sollicitation, Mode dégradé). Décisions actées en session de cadrage du 17/11/2026 ; vision
+« agent expert » amendée par Arnaud le 29/11/2026 (grilling #21).
 
 ## 1. Vision
 
@@ -19,6 +20,18 @@ saisonnière), il dit « c'est la saison pour bouturer ton Ficus », et il accom
 **et le développement** du jardin — arroser, rempoter, tailler, fertiliser, mais aussi multiplier
 par bouturage. La consultation et la saisie existent pour soutenir cette prise en main, pas pour
 la remplacer.
+
+**Principe directeur n°2 — un agent expert de son domaine (29/11/2026).**
+
+L'agent tourne 24/7 et prodigue ses conseils sur toutes les plantes d'Arnaud — intérieures
+d'abord, extérieures ensuite. Ajouter une plante se fait par **une simple photo** : l'agent
+reconnaît l'espèce et réunit lui-même, en expert, toutes les caractéristiques nécessaires à ses
+soins, **sourcées** (références horticoles citées, jamais sa seule mémoire de modèle). Il en tient
+la **mémoire** et s'en sert pour dire quand et comment arroser (calendrier), quand rempoter,
+bouturer, tailler, fertiliser. Arnaud peut enfin **discuter** avec lui (Hermes ou chatbot) quand
+il a une question — maladie, aspect inquiétant, photo de l'état de la plante jointe — et la
+réponse s'appuie sur tout ce que l'agent connaît de la plante : son espèce, son historique, les
+soins déjà apportés.
 
 Un seul utilisateur au PoC : **Arnaud**. L'ouverture au foyer est un post-PoC explicite.
 
@@ -51,7 +64,10 @@ critères, pas sur la qualité technique.
 ### Dans le PoC
 
 - Plantes d'intérieur, en Mode dégradé : Sources actées = climat par pièce (Airzone), météo
-  (MET France), caméras Netatmo — téléphone-caméra en M4.
+  (met.no), caméra Netatmo du salon — Relevé lumière en M4 (le téléphone-caméra passe post-PoC).
+- **Mémoire sourcée de l'agent** (connaissance par espèce) : base versionnée qui préremplit
+  l'Inventaire depuis une photo (M4, #21) et s'enrichit par Hermes pour une espèce inconnue
+  (M4, #65).
 - Canal produit : **Hermes** (WhatsApp/Telegram) — consultation à la demande, Déclarations, récap
   hebdomadaire, alertes, guidance saisonnière. **Seul canal de poussé.**
 - UI locale derrière tailnet (auth PIN) : Inventaire, fiche plante, observatoire « Boucle »,
@@ -80,7 +96,7 @@ critères, pas sur la qualité technique.
 
 ## 5. Parcours utilisateurs
 
-Neuf parcours. Règle de coupe : **chaque feature sert au moins un parcours ; chaque écran sert au
+Dix parcours. Règle de coupe : **chaque feature sert au moins un parcours ; chaque écran sert au
 moins un pas de parcours.** Un parcours sans écran est normal : le produit vit d'abord dans Hermes.
 
 | # | Parcours | Canal | Déclencheur | Écran(s) |
@@ -94,6 +110,7 @@ moins un pas de parcours.** Un parcours sans écran est normal : le produit vit 
 | P7 | La fiche d'identité | UI | « c'est quoi déjà cette plante ? » | E3 |
 | P8 | Le préremplissage photo | UI (expérimental, M4) | plante nouvelle | E4 prérempli |
 | P9 | Évaluer | à caler (Hermes et/ou UI) | chaque Sollicitation reçue | E7 (proposé) |
+| P10 | Le dialogue expert (avec photo) | Hermes ou chatbot (cible, non planifié) | une question d'Arnaud | — |
 
 **P1 — Le passage quotidien.** Arnaud ouvre WhatsApp : « ça va, les plantes ? » → Hermes appelle
 `get_states`/`get_advice` → réponse courte, plante par plante, avec l'action qui compte.
@@ -121,9 +138,16 @@ la Boucle la voit au cycle suivant. Édition des exigences (seuils) quand la con
 **P7 — La fiche d'identité.** « C'était quoi déjà mon Calathea ? » → la fiche : identité (espèce,
 pot, pièce), exigences, État courant, historique d'entretien et de Conseils, actions rapides.
 
-**P8 — Le préremplissage photo (expérimental, M4).** Photo de la plante → analyse vision LLM →
-formulaire prérempli (espèce, exigences par défaut) → Arnaud corrige → Inventaire. Non requis par
-le critère de succès.
+**P8 — Le préremplissage photo (expérimental, M4).** Photo de la plante prise depuis le formulaire
+→ analyse vision LLM : jusqu'à trois espèces candidates → la mémoire sourcée de l'agent fournit
+tous les champs (exigences comprises) → Arnaud relit et corrige → Inventaire. Espèce non
+documentée : ajout par photo bloqué, le temps que Hermes rédige la fiche sourcée (#65). La photo
+n'est jamais conservée. Non requis par le critère de succès.
+
+**P10 — Le dialogue expert (cible produit, non planifié dans le PoC).** Arnaud pose une question
+à l'agent — « des taches brunes sur le Croton, c'est grave ? » — avec une photo de l'état de la
+plante. L'agent répond en s'appuyant sur la mémoire de l'espèce, l'historique de la plante
+(Déclarations, États, Conseils passés) et la photo. Placement dans la ROADMAP à décider.
 
 **P9 — Évaluer.** Après chaque Sollicitation : pertinent / non. Le journal accumule et produit les
 stats de S1/S3 sur 3 mois. Le canal de notation (Hermes, UI, ou les deux) se cale sur les sketchs
@@ -215,12 +239,20 @@ seule. Jalon M3 · issue #28.
 
 ### M4 — Source image
 
-**F17 — Source image.** Téléphone en caméra IP (guide + geste d'Arnaud), intégration generic
-camera dans HA, frame lue via `camera_proxy`. La Boucle s'élargit sans casser M1-M2a/b. Jalon M4 ·
-issues #19 #20.
+**F17 — Source image.** Caméra Netatmo du salon, frame lue via `camera_proxy` à chaque cycle,
+analysée en mémoire sur la zone des plantes puis jetée : seul le Relevé lumière est historisé
+(sombre / naturelle / artificielle, luminance relative). La Boucle s'élargit sans casser M1-M3.
+Jalon M4 · issue #20 (téléphone-caméra #19 reporté post-PoC).
 
-**F18 — Préremplissage photo (expérimental).** Analyse vision LLM d'une photo → formulaire (E4)
-prérempli, corrigé par Arnaud avant écriture. Non requis par S1-S4. Jalon M4 · issue #21.
+**F18 — Préremplissage photo (expérimental).** Photo depuis le formulaire (E4) → vision LLM (trois
+candidats) → champs préremplis depuis la mémoire sourcée de l'agent → relecture d'Arnaud avant
+écriture. Survie : bonne espèce en premier candidat pour ≥ 4 plantes sur 6. Non requis par
+S1-S4. Jalon M4 · issue #21.
+
+**F21 — Mémoire sourcée de l'agent.** Connaissance par espèce (champs d'Inventaire, exigences,
+sources citées) dans une base versionnée en ajout seul ; amorcée par les 25 fiches de
+`docs/knowledge/` (#21), enrichie par Hermes — recherche web sourcée — pour toute espèce inconnue
+(#65). Jalon M4 · issues #21 #65.
 
 ### M5 — Évaluation
 
@@ -233,17 +265,23 @@ issue #23.
 
 ## 7. Connaissance de domaine
 
-`docs/knowledge/entretien-plantes-interieures.md` (recherche en cours, sources horticoles citées) :
-exigences par espèce (seuils) et calendrier saisonnier des cinq actions. Rôle : **données**
-révisables par Arnaud — elles alimentent le YAML de l'Inventaire (F4/F13) et le calendrier des
-règles (F11), jamais de la logique codée en dur. Complétée par le passage photo d'Arnaud quand la
-liste réelle de ses plantes existera.
+`docs/knowledge/entretien-plantes-interieures.md` (sources horticoles citées) : exigences par
+espèce (seuils) et calendrier saisonnier des cinq actions. Rôle : **données** révisables — elles
+alimentent le YAML de l'Inventaire (F4/F13) et le calendrier des règles (F11), jamais de la
+logique codée en dur.
+
+Depuis le 29/11/2026, cette connaissance devient la **mémoire sourcée de l'agent** (F21) : une
+base versionnée qu'il écrit lui-même (Hermes, recherche web, sources citées) et que l'app lit pour
+préremplir l'Inventaire. Les 25 fiches markdown en sont l'amorce, puis restent en archive
+narrative (divergences, zones fragiles). L'Inventaire reste la vérité des plantes suivies
+(ADR 0007).
 
 ## 8. Points ouverts
 
 - **P9 — canal de notation** (Hermes vs UI vs les deux) : calé sur les sketchs, tranché au plus
   tard en M5.
-- **Espèces réelles** : passage photo d'Arnaud (LLM à part), puis complément de la recherche.
+- **Dialogue expert avec photo (P10)** et **plantes d'extérieur** : cible produit du principe
+  n°2 ; placement dans la ROADMAP à décider après M4.
 - **Tendance des États et vue calendrier d'entretien** dans l'observatoire : candidats pour le
   design pass, non requis par les parcours du PoC.
 - **Design system** : session dédiée, à partir de `docs/design/ecrans.md`.

@@ -59,7 +59,9 @@ Caméra Netatmo du salon (`camera.kamera_salon`, déjà mesurée) comme Source i
 Relevé lumière est historisé (sombre / naturelle / artificielle, luminance relative), lisible dans
 l'observatoire et via `get_history`. Prototype de préremplissage de l'Inventaire par analyse
 d'une photo envoyée depuis le formulaire (vision LLM → formulaire prérempli → relecture) —
-expérimental, non requis par le critère de succès.
+expérimental, non requis par le critère de succès. **Mémoire sourcée de l'agent** (vision
+« agent expert », 29/11/2026) : connaissance par espèce en base versionnée, amorcée par les 25
+fiches de `docs/knowledge/` (#21), enrichie par Hermes pour toute espèce inconnue (#65).
 
 **Verdict** : 7 jours de Relevés lumière horaires continus sur données réelles, sans casser M1-M3.
 
@@ -73,5 +75,7 @@ Verdict final du PoC.
 
 ## Post-PoC (potentiel, non planifié)
 
-Capteurs sol BLE + proxy ESP32 · téléphone en caméra IP (#19) · publication des Conseils dans HA (écriture — accord explicite
+Dialogue expert avec photo (question, diagnostic, réponse appuyée sur l'historique de la plante —
+PRD P10) · plantes d'extérieur · capteurs sol BLE + proxy ESP32 · téléphone en caméra IP (#19) ·
+publication des Conseils dans HA (écriture — accord explicite
 requis) · dashboard HA · ouverture au foyer · UI sur Vercel · API plantes externe (Perenual).
