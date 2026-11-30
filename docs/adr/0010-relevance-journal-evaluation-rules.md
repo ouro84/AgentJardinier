@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Journal de pertinence : ce qui se note, par quel canal, et comment se calculent S1-S4
 
-> Proposée le 2026-11-30 (grilling de l'issue #22). À accepter par Arnaud avant tout code M5.
+> Acceptée par Arnaud le 2026-11-30 (grilling de l'issue #22, PR #88).
 > Précise l'ADR 0002 (entrées du Conseil) et l'ADR 0004 (un tool d'écriture de plus), sans les
 > modifier.
 
