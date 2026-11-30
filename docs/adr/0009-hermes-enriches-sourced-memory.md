@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Hermes enrichit la mémoire sourcée : réveil par webhook, sources vérifiées, relecture a posteriori
 
-> Proposée le 2026-11-30 (grilling de l'issue #65), à accepter par Arnaud à la relecture de la PR.
+> Acceptée par Arnaud le 2026-11-30 (grilling de l'issue #65, PR #78).
 > Amende partiellement l'ADR 0004 (sens du canal) et l'ADR 0008 (refus, sources, calendrier),
 > sans les modifier.
 
