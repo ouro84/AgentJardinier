@@ -277,6 +277,7 @@ def test_get_advice_generates_and_stores(harness):
         ).first()
     assert row[0] is None  # whole-inventory Conseil
     assert row[1].startswith("openrouter:")
+    assert store.recent_advice(limit=1)[0]["origine"] == "demande"
 
 
 def test_get_advice_unknown_plant_is_an_explicit_error(harness):

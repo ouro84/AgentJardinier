@@ -148,8 +148,11 @@ def recap_payload(
                 inventory=inventory,
                 store=store,
                 thresholds=thresholds,
+                calendar=calendar,
                 plant_id=cible.id,
                 transport=transport,
+                now=now,
+                origine="recap",
             )
             conseil_texte = result["conseil"]
         except (AdviceNoSnapshots, llm.LlmError) as exc:

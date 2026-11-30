@@ -91,3 +91,44 @@ def test_non_numeric_threshold_is_a_boot_error(tmp_path):
     }
     with pytest.raises(SystemExit):
         load_thresholds(_write(tmp_path, payload))
+
+
+# --- Optional meteo / lumiere sections (ADR 0010 as amended, issue #22) ---
+
+
+def test_meteo_and_lumiere_default_when_absent(tmp_path):
+    thresholds = load_thresholds(_write(tmp_path, VALID))
+    assert (thresholds.meteo.gel, thresholds.meteo.canicule) == (0.0, 32.0)
+    assert thresholds.lumiere.part_jour_eclairee_min == 0.5
+
+
+def test_meteo_and_lumiere_read_from_data(tmp_path):
+    payload = {
+        **VALID,
+        "meteo": {"gel": -1, "canicule": 30},
+        "lumiere": {"part_jour_eclairee_min": 0.4},
+    }
+    thresholds = load_thresholds(_write(tmp_path, payload))
+    assert (thresholds.meteo.gel, thresholds.meteo.canicule) == (-1.0, 30.0)
+    assert thresholds.lumiere.part_jour_eclairee_min == 0.4
+
+
+def test_shipped_config_declares_the_meteo_and_lumiere_defaults():
+    thresholds = load_thresholds(REPO_ROOT / "config" / "thresholds.yaml")
+    assert (thresholds.meteo.gel, thresholds.meteo.canicule) == (0.0, 32.0)
+    assert thresholds.lumiere.part_jour_eclairee_min == 0.5
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"meteo": {"gel": 30, "canicule": 30}},
+        {"meteo": {"gel": "froid"}},
+        {"meteo": []},
+        {"lumiere": {"part_jour_eclairee_min": 0}},
+        {"lumiere": {"part_jour_eclairee_min": 1.5}},
+    ],
+)
+def test_invalid_meteo_or_lumiere_is_a_clear_boot_failure(tmp_path, extra):
+    with pytest.raises(SystemExit):
+        load_thresholds(_write(tmp_path, {**VALID, **extra}))

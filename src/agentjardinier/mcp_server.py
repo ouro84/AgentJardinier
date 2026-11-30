@@ -242,7 +242,8 @@ def mount_mcp(app: FastAPI) -> None:
         store = app.state.snapshot_store
         thresholds = app.state.thresholds
         inventory = app.state.inventory
-        if store is None or thresholds is None or inventory is None:
+        calendar = app.state.calendar
+        if store is None or thresholds is None or inventory is None or calendar is None:
             return {"erreur": "surfaces non chargées"}
         try:
             return generate_advice(
@@ -250,6 +251,7 @@ def mount_mcp(app: FastAPI) -> None:
                 inventory=inventory,
                 store=store,
                 thresholds=thresholds,
+                calendar=calendar,
                 plant_id=plante,
             )
         except AdviceUnknownPlant as exc:

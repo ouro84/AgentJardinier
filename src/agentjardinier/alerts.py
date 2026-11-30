@@ -57,8 +57,6 @@ from agentjardinier.rules import (
 from agentjardinier.sources import SOURCES
 from agentjardinier.thresholds import Thresholds
 
-GEL_SEUIL_C = 0.0
-CANICULE_SEUIL_C = 32.0
 PLANCHER_SENSIBLE_C = 12.0
 
 # Silence windows in hours, by Sollicitation type (verdict #14).
@@ -250,7 +248,7 @@ def _meteo_sollicitation(
     temperature = attributes.get("temperature")
     if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
         return None  # no measure, no invented consigne (SPEC fait loi)
-    if temperature < GEL_SEUIL_C:
+    if temperature < thresholds.meteo.gel:
         sensibles = _plantes_sensibles(inventory, thresholds)
         noms = f" Plantes sensibles au froid du vitrage : {', '.join(sensibles)}." if sensibles else ""
         return Sollicitation(
@@ -263,7 +261,7 @@ def _meteo_sollicitation(
                 " interposé ce soir."
             ),
         )
-    if temperature > CANICULE_SEUIL_C:
+    if temperature > thresholds.meteo.canicule:
         return Sollicitation(
             type_="consigne_meteo",
             plante=None,

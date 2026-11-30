@@ -19,6 +19,18 @@ defaults:
   froid: 15        # °C — pièce « froid » si T < seuil
   chaud: 30        # °C — pièce « chaud » si T > seuil
 
+# Seuils de température extérieure (°C, météo) : la consigne météo (M2b) et
+# le facteur météo des candidats multi-facteur (ADR 0010). Pas un État.
+meteo:
+  gel: 0          # consigne « gel » si T < seuil
+  canicule: 32    # consigne « canicule » si T > seuil
+
+# Facteur lumière des candidats multi-facteur (ADR 0010) : part minimale de
+# Relevés « naturelle » parmi les Relevés soleil levé sur 7 jours, pour les
+# plantes de la pièce de la caméra. À caler sur les Relevés de #20.
+lumiere:
+  part_jour_eclairee_min: 0.5
+
 rooms:
   # Une pièce qui hérite des défauts reste absente. Exemple d'override :
   # climate.ch_bastien:

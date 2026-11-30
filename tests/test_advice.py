@@ -5,6 +5,7 @@ system/prompt are asserted to contain exactly the arbitrated inputs -
 the rules compute, the LLM only formulates (ADR 0002).
 """
 
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from sqlalchemy import text
 
 from agentjardinier import advice, llm
 from agentjardinier.app import create_app
+from agentjardinier.calendar import load_calendar
 from agentjardinier.db import SqliteSnapshotStore
 from agentjardinier.ha_client import HaState
 from agentjardinier.inventory import Inventory, Plant, PlantRequirements
@@ -105,7 +107,13 @@ def harness(clean_env, tmp_path, monkeypatch):
     spy = _GenerateSpy()
     monkeypatch.setattr(llm, "generate", spy)
     app = create_app(
-        settings, RuntimeStatus(), None, store, thresholds, _inventory()
+        settings,
+        RuntimeStatus(),
+        None,
+        store,
+        thresholds,
+        _inventory(),
+        load_calendar(REPO_ROOT / "config" / "calendar.yaml"),
     )
     return store, spy, TestClient(app)
 
@@ -198,6 +206,21 @@ def test_global_advice_contains_exactly_the_arbitrated_inputs(harness):
     assert row[0] is None  # whole-inventory Conseil: no single plant
     assert row[1].startswith("openrouter:")
     assert row[2].startswith("Conseil de test")
+    # The S4 trace (ADR 0010): an asked Conseil, its exact prompt, its factors.
+    with store._engine.connect() as connection:
+        origine, stored_prompt, facteurs = connection.execute(
+            text("SELECT origine, prompt, facteurs FROM advice_log ORDER BY id DESC")
+        ).first()
+    assert origine == "demande"
+    assert stored_prompt == prompt
+    facteurs = json.loads(facteurs)
+    assert set(facteurs) == {"Grand Pothos", "Kalanchoé"}
+    assert facteurs["Grand Pothos"]["climat"] == ["air_sec"]
+    assert "climat" in facteurs["Grand Pothos"]["familles"]
+    # The enriched inputs are in the prompt (a family only counts if sent).
+    assert "Entretien (calculé par l'agent) :" in prompt
+    assert "Saison (calendrier, ce mois) :" in prompt
+    assert "Lumière de la pièce (Relevés caméra, 7 derniers jours) :" in prompt
 
 
 def test_targeted_advice_covers_one_plant_only(harness):
@@ -240,3 +263,106 @@ def test_last_declaration_per_type_picks_the_latest(harness):
         - datetime.fromisoformat(latest["arrosage"][0].replace("Z", "+00:00"))
     ).days
     assert days == 14
+
+
+# --- Enriched prompt and factors (ADR 0010 as amended, issue #22) ---
+
+
+def _light(store, now, hours, lumiere, soleil):
+    for h in hours:
+        store.create_light_reading(now - timedelta(hours=h), lumiere, soleil, 40.0, 20.0)
+
+
+def test_enriched_prompt_traces_every_family(harness):
+    store, spy, _client = harness
+    now = datetime(2026, 12, 13, 18, 0, tzinfo=UTC)  # December: repos season
+    frost = [
+        HaState(
+            entity_id="climate.salon",
+            state="idle",
+            attributes={"current_temperature": 21.5, "current_humidity": 35},
+        ),
+        HaState(
+            entity_id="weather.forecast_maison",
+            state="snowy",
+            attributes={"temperature": -3.0, "humidity": 90, "cloud_coverage": 100},
+        ),
+    ]
+    store.save_cycle(now, frost)
+    store.create_declaration(
+        plante="Grand Pothos",
+        type_="arrosage",
+        date_declaree=(now - timedelta(days=26)).isoformat(),
+    )
+    # Dark salon by day: 3 lit readings out of 14 sun-up ones; nights ignored.
+    _light(store, now, range(1, 4), "naturelle", "above_horizon")
+    _light(store, now, range(4, 15), "sombre", "above_horizon")
+    _light(store, now, range(15, 40), "artificielle", "below_horizon")
+
+    settings = load_settings(env_file=None)
+    result = advice.generate_advice(
+        settings,
+        _inventory(),
+        store,
+        load_thresholds(REPO_ROOT / "config" / "thresholds.yaml"),
+        load_calendar(REPO_ROOT / "config" / "calendar.yaml"),
+        now=now,
+        origine="recap",
+    )
+    _system, prompt = spy.calls[-1]
+    assert "Météo hors plage : gel (température sous 0 °C)." in prompt
+    assert (
+        "Entretien (calculé par l'agent) : arrosage en retard, 26 jour(s) depuis"
+        " la dernière Déclaration pour une fréquence de 14 jour(s) (saison repos)."
+    ) in prompt
+    assert (
+        "Lumière de la pièce (Relevés caméra, 7 derniers jours) : 14 Relevés soleil"
+        " levé, 21 % en lumière naturelle (seuil 50 %) => pièce sombre de jour."
+    ) in prompt
+    # December: no seasonal window for the pothos (bouturage is all-year),
+    # the kalanchoe photoperiod note is open and its sourced text is sent.
+    assert "Saison (calendrier, ce mois) : aucune fenêtre ouverte." in prompt
+    assert "Saison (calendrier, ce mois) : note de saison : floraison pilotée" in prompt
+
+    with store._engine.connect() as connection:
+        origine, raw = connection.execute(
+            text("SELECT origine, facteurs FROM advice_log WHERE id = :i"),
+            {"i": result["id"]},
+        ).one()
+    assert origine == "recap"
+    facteurs = json.loads(raw)
+    assert facteurs["Grand Pothos"]["familles"] == ["climat", "entretien", "lumiere", "meteo"]
+    assert facteurs["Grand Pothos"]["entretien"] == ["arrosage"]
+    assert facteurs["Kalanchoé"]["familles"] == ["lumiere", "saison", "meteo"]
+    assert result["facteurs"] == facteurs
+    assert result["candidat"] is True
+
+
+def test_plants_outside_the_camera_room_have_no_light_factor(harness):
+    store, spy, _client = harness
+    now = datetime(2026, 12, 13, 18, 0, tzinfo=UTC)
+    store.save_cycle(now, _states())
+    inventory = Inventory(
+        [
+            Plant(
+                id="ficus",
+                nom="Ficus",
+                espece="Ficus benjamina",
+                piece="climate.bureau",
+                exigences=PlantRequirements(),
+                groupe="A",
+            )
+        ]
+    )
+    result = advice.generate_advice(
+        load_settings(env_file=None),
+        inventory,
+        store,
+        load_thresholds(REPO_ROOT / "config" / "thresholds.yaml"),
+        load_calendar(REPO_ROOT / "config" / "calendar.yaml"),
+        now=now,
+    )
+    _system, prompt = spy.calls[-1]
+    assert "Lumière de la pièce" not in prompt
+    assert result["facteurs"]["Ficus"]["lumiere"] is None
+    assert result["candidat"] is False

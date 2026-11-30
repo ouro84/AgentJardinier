@@ -30,4 +30,7 @@ SOURCE_ENTITY_IDS = frozenset(source.entity_id for source in SOURCES)
 # same listing for the Relevé lumière only, so the camera attributes (which
 # carry an access token) never enter the snapshots.
 IMAGE_SOURCE = "camera.kamera_salon"
+# The room the image Source watches: its plants get the Relevé lumière
+# (ADR 0010, S4 light factor).
+IMAGE_ROOM = "climate.salon"
 SUN_ENTITY = "sun.sun"

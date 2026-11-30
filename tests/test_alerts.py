@@ -196,3 +196,24 @@ def test_canicule_consigne_and_missing_temperature(tmp_path):
         for s in pending_sollicitations(inventory, thresholds, calendar, store2, NOW)
         if s.type_ == "consigne_meteo"
     ] == []
+
+
+def test_weather_consigne_thresholds_come_from_data(tmp_path):
+    from dataclasses import replace
+
+    from agentjardinier.thresholds import MeteoThresholds
+
+    # 3 deg C is no frost with the shipped 0 deg C, it is with a 5 deg C data gel.
+    store = _store(tmp_path, {"temperature": 3.0, "humidity": 80})
+    shipped = _thresholds()
+    raised = replace(shipped, meteo=MeteoThresholds(gel=5.0, canicule=32.0))
+
+    def meteo(thresholds):
+        return [
+            s.cle
+            for s in pending_sollicitations(_inventory(), thresholds, _calendar(), store, NOW)
+            if s.type_ == "consigne_meteo"
+        ]
+
+    assert meteo(shipped) == []
+    assert meteo(raised) == ["consigne_meteo:gel"]

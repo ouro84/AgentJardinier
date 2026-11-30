@@ -16,15 +16,33 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
   spirit: the text is not unit-tested).
 - Every generated Conseil is stored in ``advice_log`` (id, horodatage,
   plante, winning link, text); no deletion ever.
+- M5 enrichment (ADR 0010 as amended, issue #22): the prompt also carries,
+  per plant, the overdue cares computed by the app (``care.due_care``), the
+  calendar windows open this month (with the species guidance note), and
+  for the camera room the 7-day light summary; the header flags a weather
+  value outside the data bounds. These are the S4 factor families
+  (``agentjardinier.facteurs``): stored with the Conseil next to its exact
+  prompt and its ``origine`` (``demande`` or ``recap``).
 - A plant outside the inventory never enters a Conseil: an unknown plant is
   an explicit error, not an improvised advice (PRD F4, structural).
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from agentjardinier import llm
+from agentjardinier.calendar import Calendar
+from agentjardinier.care import due_care
 from agentjardinier.db import SqliteSnapshotStore
+from agentjardinier.facteurs import (
+    RELEVES_JOUR_MIN,
+    FacteursPlante,
+    LumiereResume,
+    fenetres_ouvertes,
+    is_candidate,
+    lumiere_resume,
+    meteo_marqueur,
+)
 from agentjardinier.inventory import Inventory, Plant
 from agentjardinier.rules import (
     STATE_LABELS,
@@ -32,7 +50,7 @@ from agentjardinier.rules import (
     measures_from_attributes,
 )
 from agentjardinier.settings import Settings
-from agentjardinier.sources import SOURCES
+from agentjardinier.sources import IMAGE_ROOM, SOURCES
 from agentjardinier.thresholds import Thresholds
 
 DECLARATION_TYPES = ("arrosage", "rempotage", "taille", "bouturage", "engrais")
@@ -101,6 +119,97 @@ def weather_context(latest: dict[str, tuple[str, str, dict[str, Any]]]) -> list[
     return ["Météo : aucune source météo au registre."]
 
 
+def _room_state_ids(
+    plant: Plant,
+    inventory: Inventory,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+    thresholds: Thresholds,
+) -> tuple[str, ...]:
+    """The plant's active room States (resolved thresholds), sorted ids."""
+    row = latest.get(plant.piece)
+    if row is None:
+        return ()
+    horodatage, raw_state, attributes = row
+    temperature, humidity = measures_from_attributes(raw_state, attributes)
+    room_states = compute_room_states(
+        plant.piece,
+        plant.nom,
+        horodatage,
+        temperature,
+        humidity,
+        inventory.resolved_thresholds(plant, thresholds),
+    )
+    return tuple(sorted(room_states.states))
+
+
+def plant_factors(
+    plant: Plant,
+    inventory: Inventory,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+    thresholds: Thresholds,
+    calendar: Calendar,
+    last_declarations: dict[str, tuple[str, str | None]],
+    lumiere: LumiereResume,
+    meteo: str | None,
+    now: datetime,
+) -> tuple[FacteursPlante, list[str]]:
+    """The plant's S4 factors and the prompt lines that carry them.
+
+    A family only counts when its line reaches the LLM (ADR 0010).
+    """
+    lines: list[str] = []
+    ebauche = plant.a_documenter or plant.groupe is None
+    retards = due_care(plant, last_declarations, calendar, now).retards
+    saison = fenetres_ouvertes(plant, calendar, now.month)
+    if not ebauche:
+        if retards:
+            details = "; ".join(
+                f"{r.type_} en retard, {r.jours} jour(s) depuis la dernière"
+                f" Déclaration pour une fréquence de {r.frequence_jours} jour(s)"
+                f" (saison {r.saison})"
+                for r in retards
+            )
+            lines.append(f"Entretien (calculé par l'agent) : {details}.")
+        else:
+            lines.append("Entretien (calculé par l'agent) : rien en retard.")
+        actions = [action for action in saison if action != "note"]
+        parts = []
+        if actions:
+            parts.append(f"fenêtres ouvertes : {', '.join(actions)}")
+        if "note" in saison:
+            note = calendar.note_for(plant)
+            parts.append(f"note de saison : {note.texte}")
+        lines.append(
+            "Saison (calendrier, ce mois) : "
+            + ("; ".join(parts) if parts else "aucune fenêtre ouverte")
+            + "."
+        )
+    light: LumiereResume | None = None
+    if plant.piece == IMAGE_ROOM:
+        light = lumiere
+        prefix = "Lumière de la pièce (Relevés caméra, 7 derniers jours) :"
+        if lumiere.releves_jour < RELEVES_JOUR_MIN:
+            lines.append(
+                f"{prefix} {lumiere.releves_jour} Relevé(s) soleil levé, pas assez"
+                " pour conclure."
+            )
+        else:
+            verdict = "pièce sombre de jour" if lumiere.active else "pièce éclairée de jour"
+            lines.append(
+                f"{prefix} {lumiere.releves_jour} Relevés soleil levé,"
+                f" {round(lumiere.part * 100)} % en lumière naturelle"
+                f" (seuil {round(lumiere.seuil * 100)} %) => {verdict}."
+            )
+    facteurs = FacteursPlante(
+        climat=_room_state_ids(plant, inventory, latest, thresholds),
+        entretien=tuple(r.type_ for r in retards) if not ebauche else (),
+        lumiere=light,
+        saison=saison,
+        meteo=meteo,
+    )
+    return facteurs, lines
+
+
 def plant_entry(
     plant: Plant,
     inventory: Inventory,
@@ -108,6 +217,7 @@ def plant_entry(
     thresholds: Thresholds,
     last_declarations: dict[str, tuple[str, str | None]],
     now: datetime,
+    factor_lines: list[str] | None = None,
 ) -> str:
     """One plant's block: everything the LLM may know about it, nothing else."""
     resolved = inventory.resolved_thresholds(plant, thresholds)
@@ -189,6 +299,7 @@ def plant_entry(
         lines.append(f"- aucune Déclaration connue pour : {', '.join(missing)}")
     if plant.note:
         lines.append(f"Note : {plant.note}")
+    lines.extend(factor_lines or [])
     return "\n".join(lines)
 
 
@@ -201,11 +312,18 @@ def generate_advice(
     inventory: Inventory,
     store: SqliteSnapshotStore,
     thresholds: Thresholds,
+    calendar: Calendar,
     plant_id: str | None = None,
     *,
     transport: Any | None = None,
+    now: datetime | None = None,
+    origine: str = "demande",
 ) -> dict[str, Any]:
-    """One Conseil: verified inputs -> cascade -> stored French text."""
+    """One Conseil: verified inputs -> cascade -> stored French text.
+
+    ``origine`` is ``demande`` (asked by Arnaud) or ``recap`` (embedded in
+    the weekly recap, rated with it - ADR 0010).
+    """
     if plant_id is not None:
         plant = inventory.get(plant_id)
         if plant is None:
@@ -221,19 +339,41 @@ def generate_advice(
     if not latest:
         raise AdviceNoSnapshots("no snapshot available yet")
 
-    now = datetime.now(UTC)
-    entries = [
-        plant_entry(
+    now = now or datetime.now(UTC)
+    meteo = meteo_marqueur(latest, thresholds.meteo)
+    lumiere = lumiere_resume(
+        store.light_readings_since(now - timedelta(days=7)),
+        thresholds.lumiere.part_jour_eclairee_min,
+    )
+    entries = []
+    facteurs: dict[str, dict[str, Any]] = {}
+    for plant in plants:
+        last_declarations = store.last_declaration_per_type(plant.nom)
+        plant_facteurs, factor_lines = plant_factors(
             plant,
             inventory,
             latest,
             thresholds,
-            store.last_declaration_per_type(plant.nom),
+            calendar,
+            last_declarations,
+            lumiere,
+            meteo,
             now,
         )
-        for plant in plants
-    ]
+        facteurs[plant.nom] = plant_facteurs.as_dict()
+        entries.append(
+            plant_entry(
+                plant, inventory, latest, thresholds, last_declarations, now, factor_lines
+            )
+        )
     header = [f"Aujourd'hui : {now.date().isoformat()}."] + weather_context(latest)
+    if meteo is not None:
+        borne = (
+            f"sous {thresholds.meteo.gel:g} °C"
+            if meteo == "gel"
+            else f"au-dessus de {thresholds.meteo.canicule:g} °C"
+        )
+        header.append(f"Météo hors plage : {meteo} (température {borne}).")
     prompt = build_prompt(header, entries)
 
     result = llm.generate(SYSTEM_INSTRUCTION, prompt, settings, transport=transport)
@@ -243,6 +383,9 @@ def generate_advice(
         maillon=result.link,
         texte=result.text,
         horodatage=horodatage,
+        origine=origine,
+        prompt=prompt,
+        facteurs=facteurs,
     )
     return {
         "id": advice_id,
@@ -250,4 +393,6 @@ def generate_advice(
         "plante": plant_id,
         "maillon": result.link,
         "conseil": result.text,
+        "facteurs": facteurs,
+        "candidat": is_candidate(facteurs),
     }
