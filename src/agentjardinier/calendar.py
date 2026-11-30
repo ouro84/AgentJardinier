@@ -99,8 +99,26 @@ class Calendar:
     def engrais_jours(self, groupe: str) -> int:
         return self.engrais_frequence_jours[groupe]
 
-    def engrais_ouvert(self, month: int) -> bool:
-        return month in self.engrais_fenetre
+    def engrais_ouvert(self, month: int, plant: Any = None) -> bool:
+        """Engrais window: the plant's fiche window first (ADR 0009)."""
+        propre = getattr(plant, "fenetres", {}).get("engrais")
+        return month in (propre if propre else self.engrais_fenetre)
+
+    def window_for(self, action: str, plant: Any) -> Window:
+        """The action window for one plant: its fiche's months override the
+        calendar's default and species exceptions (ADR 0009)."""
+        propre = getattr(plant, "fenetres", {}).get(action)
+        base = self.fenetres[action]
+        if not propre:
+            return base
+        return Window(action=action, defaut=tuple(propre), exceptions={}, fragile=False)
+
+    def note_for(self, plant: Any) -> "Note | None":
+        """The species note: the fiche's guidance first (ADR 0009)."""
+        guidance = getattr(plant, "guidance", None)
+        if guidance is not None:
+            return Note(espece=plant.espece, fenetre=tuple(guidance.fenetre), texte=guidance.texte)
+        return self.notes.get(plant.espece)
 
 
 def _months(value: Any, context: str) -> tuple[int, ...]:

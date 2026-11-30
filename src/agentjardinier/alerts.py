@@ -360,16 +360,13 @@ def open_windows(
     plant: Plant, calendar: Calendar, month: int
 ) -> list[tuple[str, Window]]:
     """The guided action windows open for this plant's species this month."""
-    return [
-        (action, calendar.fenetres[action])
-        for action in _GUIDED_ACTIONS
-        if calendar.fenetres[action].is_open(plant.espece, month)
-    ]
+    windows = [(action, calendar.window_for(action, plant)) for action in _GUIDED_ACTIONS]
+    return [(action, window) for action, window in windows if window.is_open(plant.espece, month)]
 
 
 def open_note(plant: Plant, calendar: Calendar, month: int) -> Note | None:
     """The species' seasonal note if its window holds this month, else None."""
-    note = calendar.notes.get(plant.espece)
+    note = calendar.note_for(plant)
     if note is not None and month in note.fenetre:
         return note
     return None
@@ -394,7 +391,7 @@ def guidance_sollicitations(
             continue  # an Ébauche gets no species-level guidance (ADR 0008)
         for action, window in open_windows(plant, calendar, month):
             out.append(_fenetre_guidance(action, plant, window, year))
-        if calendar.engrais_ouvert(month):
+        if calendar.engrais_ouvert(month, plant):
             out.append(_engrais_guidance(plant, year))
         frequence = calendar.arrosage_jours(plant.groupe, month)
         out.append(_saison_guidance(plant, saison, frequence, year))

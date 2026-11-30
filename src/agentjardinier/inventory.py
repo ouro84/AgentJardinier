@@ -23,7 +23,7 @@
 """
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -31,7 +31,7 @@ from typing import Any
 import yaml
 
 from agentjardinier.sources import SOURCES
-from agentjardinier.species import FicheEspece, rattacher
+from agentjardinier.species import FicheEspece, Guidance, rattacher
 from agentjardinier.thresholds import RoomThresholds, Thresholds
 
 DEFAULT_INVENTORY_PATH = Path("config/inventory.yaml")
@@ -94,6 +94,10 @@ class Plant:
     substrat: str | None = None
     humidite_cible: float | None = None
     a_documenter: bool = False
+    # From the species fiche only (ADR 0009): calendar windows and guidance
+    # that override config/calendar.yaml; never written to the YAML.
+    fenetres: dict[str, tuple[int, ...]] = field(default_factory=dict, hash=False)
+    guidance: Guidance | None = None
 
 
 class Inventory:
@@ -135,6 +139,8 @@ class Inventory:
             saisonnalite=plant.saisonnalite or fiche.saisonnalite,
             exigences=PlantRequirements(**merged),
             a_documenter=False,
+            fenetres=dict(fiche.fenetres),
+            guidance=fiche.guidance,
         )
 
     def with_plants(self, plants: list[Plant]) -> "Inventory":
