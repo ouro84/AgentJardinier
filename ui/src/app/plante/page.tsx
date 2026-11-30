@@ -16,6 +16,7 @@ import { Illustration } from "@/components/Miniature";
 import { Notation } from "@/components/Notation";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { FeuilleDeclaration, ICONES_SOIN, Toast } from "@/components/FeuilleDeclaration";
+import { apiPost } from "@/lib/api";
 import { useEcran } from "@/lib/hooks";
 import { dateAcquisitionFr, dateFrancaise, ilYAgoPourDeclaration, nombreFr, hoteUrl } from "@/lib/format";
 import { etatPlante, familleSoin, TYPES_DECLARATION } from "@/lib/etat";
@@ -165,7 +166,14 @@ function FicheInterne() {
                   <Icone nom="info" taille={24} />
                   <h2 id="titre-exigences">Identité & exigences</h2>
                 </div>
-                <Exigences plante={plante} piece={libellePiece} />
+                <Exigences
+                  plante={plante}
+                  piece={libellePiece}
+                  onRefuse={() => {
+                    setRetour("Fiche refusée · l'agent la reprend");
+                    fiche.recharger();
+                  }}
+                />
               </section>
             </div>
 
@@ -413,7 +421,15 @@ function Jauges({
   );
 }
 
-function Exigences({ plante, piece }: { plante: Plante; piece: string }) {
+function Exigences({
+  plante,
+  piece,
+  onRefuse,
+}: {
+  plante: Plante;
+  piece: string;
+  onRefuse: () => void;
+}) {
   const seuils = [
     ["air_sec", "Air sec · min", "%"],
     ["air_humide", "Air humide · max", "%"],
@@ -493,15 +509,20 @@ function Exigences({ plante, piece }: { plante: Plante; piece: string }) {
           {plante.fiche.note !== null && <b>{plante.fiche.note}</b>}
           <small>
             Sources :{" "}
-            {plante.fiche.sources.map((url, i) => (
-              <span key={url}>
+            {plante.fiche.citations.map((c, i) => (
+              <span key={c.url}>
                 {i > 0 && " · "}
-                <a href={url} target="_blank" rel="noreferrer">
-                  {hoteUrl(url)}
+                <a href={c.url} target="_blank" rel="noreferrer">
+                  {hoteUrl(c.url)}
                 </a>
+                {c.verification === "non_verifiable" && " (non vérifiable)"}
               </span>
             ))}
           </small>
+          {plante.fiche.auteur === "hermes" && (
+            <small>Rédigée par l&apos;agent le {dateFrancaise(plante.fiche.revise_le)}.</small>
+          )}
+          <RefusFiche espece={plante.fiche.espece} onRefuse={onRefuse} />
         </div>
       ) : (
         <div className="exigence exigence--large">
@@ -510,6 +531,68 @@ function Exigences({ plante, piece }: { plante: Plante; piece: string }) {
           <small>L&apos;agent recherche sa fiche ; en attendant, elle suit les seuils de sa pièce.</small>
         </div>
       )}
+    </div>
+  );
+}
+
+// ADR 0009 (Q3b): Arnaud refuses a fiche after the fact, with a motif; the
+// previous revision comes back (or the Ébauche) and the agent retries once.
+function RefusFiche({ espece, onRefuse }: { espece: string; onRefuse: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [motif, setMotif] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  if (!ouvert) {
+    return (
+      <button type="button" className="bouton bouton--second" onClick={() => setOuvert(true)}>
+        Refuser la fiche
+      </button>
+    );
+  }
+  const envoyer = async () => {
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      await apiPost("/inventory/species/refus", { espece, motif: motif.trim() });
+      setOuvert(false);
+      setMotif("");
+      onRefuse();
+    } catch {
+      setErreur("Refus non enregistré, réessaie.");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+  return (
+    <div className="refus-fiche champ">
+      <label htmlFor="motif-refus">Ce qui ne va pas dans la fiche</label>
+      <textarea
+        id="motif-refus"
+        rows={2}
+        value={motif}
+        onChange={(e) => setMotif(e.target.value)}
+        placeholder="ex. arrosage trop fréquent pour cette espèce"
+      />
+      {erreur !== null && <small role="alert">{erreur}</small>}
+      <div className="refus-fiche-actions">
+        <button
+          type="button"
+          className="bouton bouton--second"
+          onClick={() => setOuvert(false)}
+          disabled={envoi}
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          className="bouton"
+          onClick={envoyer}
+          disabled={envoi || motif.trim() === ""}
+        >
+          Refuser
+        </button>
+      </div>
     </div>
   );
 }

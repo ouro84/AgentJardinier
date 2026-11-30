@@ -59,7 +59,7 @@ from agentjardinier.rules import (
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import Settings
 from agentjardinier.sources import SOURCES
-from agentjardinier.species import rattacher
+from agentjardinier.species import AUTEUR_ARNAUD, SpeciesError, rattacher
 from agentjardinier.thresholds import Thresholds
 
 _NO_SNAPSHOT_DETAIL = (
@@ -172,6 +172,13 @@ def _fiche_payload(fiche: Any) -> dict[str, object]:
         "auteur": fiche.auteur,
         "revise_le": fiche.revise_le,
     }
+
+
+class SpeciesRefusInput(BaseModel):
+    """Arnaud refuses the current Fiche espèce of a species (ADR 0009, Q3b)."""
+
+    espece: str
+    motif: str
 
 
 class RatingInput(BaseModel):
@@ -583,6 +590,38 @@ def create_app(
             )
         write_inventory(app.state.inventory_path, plants)
         app.state.inventory = inventory.with_plants(plants)
+
+    @app.post(
+        "/inventory/species/refus",
+        dependencies=[Depends(guard)],
+        description=(
+            "Refuse la Fiche espèce courante d'une espèce (ADR 0009, #65) :"
+            " ajout seul, la révision précédente revient ou l'espèce redevient"
+            " une Ébauche ; Hermes est réveillé pour une relance unique."
+        ),
+    )
+    def species_refusal(payload: SpeciesRefusInput) -> dict[str, object]:
+        from agentjardinier.enrichment import inventaire_recharge
+
+        store = app.state.snapshot_store
+        if store is None or not hasattr(store, "refuse_species_fiche"):
+            raise HTTPException(status_code=503, detail="Memory not loaded")
+        if not payload.motif.strip():
+            raise HTTPException(status_code=422, detail="A refusal needs a motif.")
+        try:
+            courante = store.refuse_species_fiche(
+                payload.espece, payload.motif, AUTEUR_ARNAUD, datetime.now(UTC)
+            )
+        except SpeciesError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if app.state.inventory is not None:
+            app.state.inventory = inventaire_recharge(app.state.inventory, store.species_fiches())
+        hermes_wake.planifier(app.state.settings, "refus", payload.espece)
+        return {
+            "espece": payload.espece,
+            "ebauche": courante is None,
+            "auteur_courant": None if courante is None else courante.auteur,
+        }
 
     @app.get(
         "/alerts",
@@ -1168,6 +1207,10 @@ def _plant_payload(
                 "espece": fiche.espece,
                 "nom_courant": fiche.nom_courant,
                 "sources": list(fiche.urls),
+                "citations": [
+                    {"url": s.url, "verification": s.verification} for s in fiche.sources
+                ],
+                "revision_id": fiche.revision_id,
                 "auteur": fiche.auteur,
                 "revise_le": fiche.revise_le,
                 "note": fiche.note,

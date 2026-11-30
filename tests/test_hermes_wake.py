@@ -143,3 +143,70 @@ def test_species_correction_of_an_ebauche_wakes_hermes(harness):
         json={"nom": "Monstre", "espece": "Peperomia obtusifolia", "piece": "climate.salon"},
     )
     assert calls == [("ebauche", "Monstera"), ("ebauche", "Peperomia obtusifolia")]
+
+
+# --- UI refusal (ADR 0009, Q3b): same effect as the MCP tool ---
+
+
+def _hermes_revision(store, espece: str) -> None:
+    from datetime import UTC, datetime
+
+    source = {"extrait": "x", "consulte_le": "2026-11-30", "verification": "verifiee"}
+    store.create_species_revision(
+        {
+            "espece": espece,
+            "rang": "espece",
+            "noms_communs": ["Pépéromia"],
+            "synonymes": [],
+            "groupe": "A",
+            "lumiere": "moyen",
+            "arrosage": "sec",
+            "saisonnalite": "repos",
+            "exigences": {},
+            "sources": [
+                {**source, "url": "https://www.rhs.org.uk/a"},
+                {**source, "url": "https://extension.umn.edu/b", "verification": "verifiee"},
+                {**source, "url": "https://www.missouribotanicalgarden.org/c", "verification": "non_verifiable"},
+            ],
+        },
+        "hermes",
+        datetime.now(UTC),
+    )
+
+
+def test_ui_refusal_brings_the_ebauche_back_and_wakes_hermes(harness):
+    calls, client = harness
+    created = client.post(
+        "/inventory/plants",
+        headers=HEADERS,
+        json={"nom": "Pépé", "espece": "Peperomia obtusifolia", "piece": "climate.salon"},
+    ).json()
+    store = client.app.state.snapshot_store
+    _hermes_revision(store, "Peperomia obtusifolia")
+    from agentjardinier.enrichment import inventaire_recharge
+
+    client.app.state.inventory = inventaire_recharge(client.app.state.inventory, store.species_fiches())
+    fiche = client.get(f"/inventory/plants/{created['id']}", headers=HEADERS).json()["plante"]["fiche"]
+    assert fiche["auteur"] == "hermes"
+    assert [c["verification"] for c in fiche["citations"]] == ["verifiee", "verifiee", "non_verifiable"]
+
+    response = client.post(
+        "/inventory/species/refus",
+        headers=HEADERS,
+        json={"espece": "Peperomia obtusifolia", "motif": "arrosage faux"},
+    )
+    assert response.status_code == 200
+    assert response.json()["ebauche"] is True
+    plante = client.get(f"/inventory/plants/{created['id']}", headers=HEADERS).json()["plante"]
+    assert plante["a_documenter"] is True
+    assert calls[-1] == ("refus", "Peperomia obtusifolia")
+
+
+def test_ui_refusal_needs_a_motif_and_a_fiche(harness):
+    _calls, client = harness
+    assert client.post(
+        "/inventory/species/refus", headers=HEADERS, json={"espece": "Planta inventa", "motif": "x"}
+    ).status_code == 404
+    assert client.post(
+        "/inventory/species/refus", headers=HEADERS, json={"espece": "Zamioculcas zamiifolia", "motif": " "}
+    ).status_code == 422
