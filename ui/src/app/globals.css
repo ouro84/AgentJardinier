@@ -1991,6 +1991,25 @@ a.carte-signal:hover {
   }
 }
 
+/* Refus a posteriori d'une Fiche espèce (ADR 0009) */
+.exigence .bouton--second {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+.refus-fiche {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.refus-fiche-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 /* ---------- Observatoire ---------- */
 
 .bandeau {

@@ -11,6 +11,9 @@ export interface FicheResume {
   espece: string;
   nom_courant: string;
   sources: string[];
+  // ADR 0009: a Hermes revision carries the app's verification per source.
+  citations: { url: string; verification: "verifiee" | "non_verifiable" | null }[];
+  revision_id: number | null;
   auteur: string;
   revise_le: string;
   note: string | null;
