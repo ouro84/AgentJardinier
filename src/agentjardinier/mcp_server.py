@@ -319,6 +319,7 @@ def _mount_species_tools(mcp: FastMCP, app: FastAPI) -> None:
     comes back without restart)."""
     import httpx
 
+    from agentjardinier import hermes_wake
     from agentjardinier.enrichment import (
         SCHEMA_FICHE,
         inventaire_recharge,
@@ -417,6 +418,8 @@ def _mount_species_tools(mcp: FastMCP, app: FastAPI) -> None:
         except SpeciesError as exc:
             return {"erreur": str(exc)}
         _recharger()
+        # Q3c: the refused species is served once more - wake the job.
+        hermes_wake.planifier(app.state.settings, "refus", espece)
         return {
             "espece": espece,
             "ebauche": courante is None,

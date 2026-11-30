@@ -82,6 +82,10 @@ class Settings(BaseSettings):
         "openrouter:google/gemma-4-31b-it:free"
     )
     static_dir: Path | None = None
+    # ADR 0009: optional wake-up of Hermes (webhook route + HMAC secret);
+    # absent, the daily Hermes job alone documents the Ébauches.
+    hermes_webhook_url: str | None = None
+    hermes_webhook_secret: SecretStr | None = None
     ui_dev_origin: str | None = None
 
     model_config = SettingsConfigDict(
