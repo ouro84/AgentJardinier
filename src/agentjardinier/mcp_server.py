@@ -1,4 +1,4 @@
-"""MCP server surface (issues #12, #14, #25, ADR 0004): seven tools.
+"""MCP server surface (issues #12, #14, #25, #65, ADR 0004, ADR 0009): ten tools.
 
 Locked verdicts (grillings 2026-11-18 and 2026-11-19, traced on the issues):
 
@@ -92,7 +92,7 @@ def history_payload(store, plante: str | None, now: datetime | None = None) -> d
 
 
 def mount_mcp(app: FastAPI) -> None:
-    """Build the five tools over app.state and mount the server at /mcp."""
+    """Build the tools over app.state and mount the server at /mcp."""
     inventory = app.state.inventory
     plant_names = (
         ", ".join(plant.nom for plant in inventory.plants)
@@ -290,6 +290,8 @@ def mount_mcp(app: FastAPI) -> None:
             return {"erreur": "surfaces non chargées"}
         return history_payload(store, plante)
 
+    _mount_species_tools(mcp, app)
+
     # session_manager exists only after streamable_http_app() (lazy init).
     # Default streamable path is /mcp: mounted last at "/", the exact POST
     # /mcp answers with no redirect (a redirect would drop headers for
@@ -297,3 +299,126 @@ def mount_mcp(app: FastAPI) -> None:
     mcp_app = mcp.streamable_http_app()
     app.state.mcp_session_manager = mcp.session_manager
     app.mount("/", bearer_protected(mcp_app, app.state.settings.api_bearer_token))
+
+
+def _fiche_resume(fiche) -> dict | None:
+    if fiche is None:
+        return None
+    return {
+        "espece": fiche.espece,
+        "auteur": fiche.auteur,
+        "revision_id": fiche.revision_id,
+        "revise_le": fiche.revise_le,
+    }
+
+
+def _mount_species_tools(mcp: FastMCP, app: FastAPI) -> None:
+    """Hermes enriches the sourced memory (ADR 0009, issue #65): read the
+    gaps, write a verified revision, relay Arnaud's refusal. Every write
+    recomputes the effective Inventory at once (an Ébauche is lifted or
+    comes back without restart)."""
+    import httpx
+
+    from agentjardinier.enrichment import (
+        SCHEMA_FICHE,
+        inventaire_recharge,
+        lacunes,
+        methode,
+    )
+    from agentjardinier.source_check import verifier_fiche
+    from agentjardinier.species import AUTEUR_ARNAUD, AUTEUR_HERMES, SpeciesError
+
+    def _recharger() -> None:
+        store = app.state.snapshot_store
+        if app.state.inventory is not None:
+            app.state.inventory = inventaire_recharge(app.state.inventory, store.species_fiches())
+
+    @mcp.tool(
+        description=(
+            "Espèces qui attendent une Fiche espèce sourcée, avec la méthode de"
+            " rédaction et le schéma attendu. a_documenter : Ébauches à documenter"
+            " (motifs_refus non vide = relance après un refus d'Arnaud, traite le"
+            " motif). noms_a_preciser : nom non latin, NE RÉDIGE RIEN, demande le"
+            " nom latin à Arnaud. a_reprendre : révision refusée d'une fiche"
+            " existante, à reprendre une fois. sur_demande : deux refus, ne"
+            " retente que si Arnaud le demande. Consultation pure."
+        )
+    )
+    def get_species_gaps() -> dict:
+        store = app.state.snapshot_store
+        inventory = app.state.inventory
+        if store is None or inventory is None:
+            return {"erreur": "surfaces non chargées"}
+        try:
+            texte = methode()
+        except OSError:
+            return {"erreur": "méthode de rédaction introuvable dans l'image"}
+        return {
+            **lacunes(inventory, store.species_refusals()),
+            "methode": texte,
+            "schema": SCHEMA_FICHE,
+        }
+
+    @mcp.tool(
+        description=(
+            "Écrit une révision de Fiche espèce (création ou révision), auteur"
+            " hermes, en ajout seul. fiche : objet au schéma servi par"
+            " get_species_gaps. L'app ouvre chaque source : au moins 2 domaines"
+            " distincts et au moins 2 sources vérifiées, sinon rien n'est écrit et"
+            " l'erreur dit pourquoi. La fiche fait foi aussitôt. Réponse :"
+            " plantes_couvertes et statut de chaque source, à résumer à Arnaud."
+        )
+    )
+    def write_species_fiche(fiche: dict) -> dict:
+        store = app.state.snapshot_store
+        if store is None:
+            return {"erreur": "surfaces non chargées"}
+        try:
+            with httpx.Client() as client:
+                verifiee = verifier_fiche(client, fiche)
+            ecrite = store.create_species_revision(verifiee, AUTEUR_HERMES, datetime.now(UTC))
+        except SpeciesError as exc:
+            return {"erreur": str(exc)}
+        _recharger()
+        inventory = app.state.inventory
+        couvertes = (
+            [
+                plant.nom
+                for plant in inventory.plants
+                if (f := inventory.fiche_of(plant.id)) is not None
+                and f.revision_id == ecrite.revision_id
+            ]
+            if inventory is not None
+            else []
+        )
+        return {
+            "espece": ecrite.espece,
+            "revision_id": ecrite.revision_id,
+            "plantes_couvertes": couvertes,
+            "sources": [
+                {"url": s.url, "verification": s.verification} for s in ecrite.sources
+            ],
+        }
+
+    @mcp.tool(
+        description=(
+            "Refuse la Fiche espèce courante d'une espèce, à la demande d'Arnaud"
+            " seulement, avec son motif. La révision refusée cesse de faire foi :"
+            " la précédente revient, ou l'espèce redevient une Ébauche. Rien"
+            " n'est effacé."
+        )
+    )
+    def refuse_species_fiche(espece: str, motif: str) -> dict:
+        store = app.state.snapshot_store
+        if store is None:
+            return {"erreur": "surfaces non chargées"}
+        try:
+            courante = store.refuse_species_fiche(espece, motif, AUTEUR_ARNAUD, datetime.now(UTC))
+        except SpeciesError as exc:
+            return {"erreur": str(exc)}
+        _recharger()
+        return {
+            "espece": espece,
+            "ebauche": courante is None,
+            "fiche_courante": _fiche_resume(courante),
+        }
