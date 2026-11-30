@@ -165,3 +165,34 @@ def test_guidance_needs_months_and_text():
         fiche_depuis_dict(
             _brut(guidance={"fenetre": [11], "texte": " "}), auteur=AUTEUR_HERMES, revise_le=DATE
         )
+
+
+# --- Readable texts (feedback 2026-11-30): short French, evidence in sources ---
+
+
+@pytest.mark.parametrize("champ", ["lumiere", "arrosage", "saisonnalite"])
+def test_hermes_text_fields_stay_short(champ):
+    with pytest.raises(SpeciesError, match=champ):
+        fiche_depuis_dict(_brut(**{champ: "x" * 301}), auteur=AUTEUR_HERMES, revise_le=DATE)
+
+
+def test_hermes_note_stays_short():
+    with pytest.raises(SpeciesError, match="note"):
+        fiche_depuis_dict(_brut(note="x" * 401), auteur=AUTEUR_HERMES, revise_le=DATE)
+
+
+@pytest.mark.parametrize("citation", ["« keep moist »", '"keep moist"', "“keep moist”"])
+def test_hermes_texts_carry_no_quotation(citation):
+    with pytest.raises(SpeciesError, match="extrait"):
+        fiche_depuis_dict(
+            _brut(arrosage=f"garder frais (RHS : {citation})"), auteur=AUTEUR_HERMES, revise_le=DATE
+        )
+
+
+def test_seed_texts_keep_their_inline_quotes():
+    fiche = fiche_depuis_dict(
+        _brut(arrosage="sec (RHS : « keep just moist in winter »)", sources=["https://example.org/f"]),
+        auteur="amorce",
+        revise_le=DATE,
+    )
+    assert "«" in fiche.arrosage

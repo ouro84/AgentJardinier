@@ -33,6 +33,11 @@ ACTIONS_CALENDRIER = ("rempotage", "taille", "bouturage", "engrais")
 VERIFICATIONS = ("verifiee", "non_verifiable")
 MIN_DOMAINES_HERMES = 2
 MIN_VERIFIEES_HERMES = 2
+# Readable in the app (feedback of 2026-11-30): short French texts, the
+# evidence lives in each source's extrait, never quoted in the texts.
+MAX_TEXTE_HERMES = 300
+MAX_NOTE_HERMES = 400
+_GUILLEMETS = ('«', '»', '"', '“', '”')
 
 
 class SpeciesError(ValueError):
@@ -190,6 +195,24 @@ def _sources(brut: dict[str, Any], auteur: str, contexte: str) -> tuple[SourceCi
     return sources
 
 
+def _textes_lisibles(textes: dict[str, str | None], contexte: str) -> None:
+    """ADR 0009 + feedback 2026-11-30: a Hermes fiche reads like the app."""
+    for cle, texte in textes.items():
+        if texte is None:
+            continue
+        limite = MAX_NOTE_HERMES if cle == "note" else MAX_TEXTE_HERMES
+        if len(texte) > limite:
+            raise SpeciesError(
+                f"{contexte}: {cle} must stay under {limite} characters"
+                " (short French text, evidence goes in sources[].extrait)"
+            )
+        if any(g in texte for g in _GUILLEMETS):
+            raise SpeciesError(
+                f"{contexte}: {cle} must quote nothing - the quotation belongs"
+                " in sources[].extrait, the text is your own French wording"
+            )
+
+
 def _mois(valeur: Any) -> tuple[int, ...] | None:
     if not isinstance(valeur, list) or not valeur:
         return None
@@ -247,6 +270,16 @@ def fiche_depuis_dict(brut: Any, auteur: str, revise_le: str) -> FicheEspece:
             raise SpeciesError(f"{contexte}: exigences.{cle} must be a number")
         exigences[cle] = float(valeur)
     note = brut.get("note")
+    if auteur == AUTEUR_HERMES:
+        _textes_lisibles(
+            {
+                "lumiere": textes["lumiere"],
+                "arrosage": textes["arrosage"],
+                "saisonnalite": textes["saisonnalite"],
+                "note": note.strip() if isinstance(note, str) else None,
+            },
+            contexte,
+        )
     return FicheEspece(
         espece=textes["espece"],
         rang=rang,

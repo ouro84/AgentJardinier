@@ -35,8 +35,13 @@ sources disent**, pour une plante d'intérieur dans un logement chauffé en Fran
 
 ## 3. Champs
 
-Rédige les textes en français. Dans chaque texte, cite la source en bref et entre guillemets la
-phrase qui fonde la valeur, au format de l'amorce : `(RHS : « keep just moist in winter »)`.
+Rédige les textes **en français, avec tes mots, courts** : une ou deux phrases, 300 caractères
+au plus (400 pour la note). Arnaud les lit dans l'app. **Aucune citation, aucun guillemet, aucun
+nom de source dans les textes** : la preuve vit dans l'extrait de chaque source, pas dans le texte.
+Une fiche aux textes trop longs ou cités est refusée par l'app.
+
+Exemple d'arrosage attendu : `Terreau toujours frais ; arroser dès que la surface sèche. Au repos,
+garder à peine humide.`
 
 - **Espèce** : le nom latin accepté. **Rang** : `espece` pour un binôme ; `genre` seulement quand
   les sources traitent le genre entier sans distinction (ex. *Goeppertia* spp.).
@@ -66,12 +71,15 @@ phrase qui fonde la valeur, au format de l'amorce : `(RHS : « keep just moist i
   mars-mai, taille mars-avril, bouturage avril-juin, engrais avril-septembre). Sinon, omets-les.
 - **Note de guidance** (optionnelle) : une consigne ponctuelle propre à l'espèce, sur une fenêtre
   de mois, sourcée (ex. photopériode du Kalanchoé).
-- **Note** : toxicité, particularités utiles au soin, divergences notables entre sources.
+- **Note** : toxicité, particularités utiles au soin, divergences notables entre sources,
+  en quelques mots.
 
 ## 4. Pas de fausse précision
 
-- Quand les sources divergent, donne une **plage** et nomme la divergence dans le texte ou la note
-  (« 12-15 °C : 12 selon NC, 15 selon Clemson »).
+- Quand les sources divergent, donne une **plage** et dis-le en quelques mots dans la note
+  (12-15 °C selon les sources).
 - Un seuil chiffré prend la borne **la plus prudente** des sources, la plage reste dans le texte.
+- Les seuils valent **pour une plante d'intérieur**. Une rusticité en pleine terre (zone USDA, gel
+  supporté dehors) n'est pas un seuil `froid` : omets-le plutôt que de l'y mettre.
 - Une valeur qu'aucune source ne donne n'existe pas. Un champ optionnel vide vaut mieux qu'un
   chiffre plausible.

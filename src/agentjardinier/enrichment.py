@@ -29,9 +29,9 @@ SCHEMA_FICHE: dict[str, Any] = {
     "noms_communs": ["nom français usuel, le plus courant en premier"],
     "synonymes": ["ancien binôme"],
     "groupe": "A | B | C | D | E",
-    "lumiere": "texte sourcé",
-    "arrosage": "texte sourcé (signal d'abord)",
-    "saisonnalite": "texte sourcé (rempotage, bouturage, taille, fertilisation)",
+    "lumiere": "français, 300 caractères max, sans citation ni guillemet",
+    "arrosage": "français, 300 caractères max, signal d'abord, sans citation",
+    "saisonnalite": "français, 300 caractères max (rempotage, bouturage, taille, engrais)",
     "exigences": {"froid": "°C, optionnel", "chaud": "°C, optionnel",
                   "air_sec": "% HR, optionnel", "air_humide": "% HR, optionnel"},
     "sources": [
@@ -43,7 +43,7 @@ SCHEMA_FICHE: dict[str, Any] = {
     ],
     "fenetres": {"taille": ["mois 1-12, optionnel, seulement si une source contredit le défaut"]},
     "guidance": {"fenetre": ["mois 1-12"], "texte": "consigne ponctuelle sourcée, optionnelle"},
-    "note": "toxicité, particularités, divergences entre sources (optionnel)",
+    "note": "français, 400 caractères max : toxicité, particularités (optionnel)",
 }
 
 
