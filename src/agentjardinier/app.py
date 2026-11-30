@@ -168,7 +168,7 @@ def _fiche_payload(fiche: Any) -> dict[str, object]:
         "saisonnalite": fiche.saisonnalite,
         "exigences": dict(fiche.exigences),
         "note": fiche.note,
-        "sources": list(fiche.sources),
+        "sources": list(fiche.urls),
         "auteur": fiche.auteur,
         "revise_le": fiche.revise_le,
     }
@@ -1159,7 +1159,7 @@ def _plant_payload(
             else {
                 "espece": fiche.espece,
                 "nom_courant": fiche.nom_courant,
-                "sources": list(fiche.sources),
+                "sources": list(fiche.urls),
                 "auteur": fiche.auteur,
                 "revise_le": fiche.revise_le,
                 "note": fiche.note,

@@ -24,7 +24,15 @@ from alembic.config import Config
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from agentjardinier.ha_client import HaState
-from agentjardinier.species import FicheEspece, fiche_depuis_dict, normaliser
+from dataclasses import dataclass, replace
+
+from agentjardinier.species import (
+    FicheEspece,
+    SpeciesError,
+    contenu_de,
+    fiche_depuis_dict,
+    normaliser,
+)
 
 
 class Base(DeclarativeBase):
@@ -130,6 +138,32 @@ class SpeciesRevision(Base):
     contenu: Mapped[str] = mapped_column(sa.Text)
     auteur: Mapped[str] = mapped_column(sa.Text)
     revise_le: Mapped[str] = mapped_column(sa.Text)
+
+
+class SpeciesRefusal(Base):
+    """One refusal of a Fiche espèce revision (ADR 0009, issue #65):
+    append-only; a refused revision stops being the truth, nothing is erased."""
+
+    __tablename__ = "refus_fiches"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    revision_id: Mapped[int] = mapped_column(sa.Integer, index=True)
+    espece: Mapped[str] = mapped_column(sa.Text, index=True)
+    motif: Mapped[str] = mapped_column(sa.Text)
+    auteur: Mapped[str] = mapped_column(sa.Text)
+    refuse_le: Mapped[str] = mapped_column(sa.Text)
+
+
+@dataclass(frozen=True)
+class Refus:
+    """A refusal as the gaps tool reads it (who wrote the refused revision)."""
+
+    espece: str
+    revision_id: int
+    motif: str
+    auteur: str
+    refuse_le: str
+    auteur_revision: str
 
 
 def _utc_iso(value: datetime) -> str:
@@ -465,19 +499,72 @@ class SqliteSnapshotStore:
             ]
 
     def species_fiches(self) -> list[FicheEspece]:
-        """The agent's memory: the latest revision of every species fiche."""
+        """The agent's memory: the latest non-refused revision of every species."""
         with self._session_factory() as session:
-            rows = session.scalars(
-                sa.select(SpeciesRevision).order_by(SpeciesRevision.id)
-            ).all()
-            latest: dict[str, SpeciesRevision] = {}
-            # Insertion order, not revise_le: the last appended revision wins
-            # (a seed dated by its sources' consultation stays superseded).
-            for row in rows:
+            return list(self._current_revisions(session).values())
+
+    @staticmethod
+    def _current_revisions(session: Any) -> dict[str, FicheEspece]:
+        refused = set(session.scalars(sa.select(SpeciesRefusal.revision_id)).all())
+        rows = session.scalars(sa.select(SpeciesRevision).order_by(SpeciesRevision.id)).all()
+        latest: dict[str, SpeciesRevision] = {}
+        # Insertion order, not revise_le: the last appended revision wins
+        # (a seed dated by its sources' consultation stays superseded);
+        # a refused revision is skipped, the one before it comes back.
+        for row in rows:
+            if row.id not in refused:
                 latest[normaliser(row.espece)] = row
+        return {
+            cle: replace(
+                fiche_depuis_dict(json.loads(row.contenu), row.auteur, row.revise_le),
+                revision_id=row.id,
+            )
+            for cle, row in latest.items()
+        }
+
+    def refuse_species_fiche(
+        self, espece: str, motif: str, auteur: str, refuse_le: datetime
+    ) -> FicheEspece | None:
+        """Refuse the current revision of a species (ADR 0009); returns the
+        fiche that is the truth afterwards, None when the species is back to
+        an Ébauche. SpeciesError if there is no fiche or no motif."""
+        if not motif.strip():
+            raise SpeciesError("a refusal needs a motif")
+        cle = normaliser(espece)
+        with self._session_factory() as session, session.begin():
+            courante = self._current_revisions(session).get(cle)
+            if courante is None or courante.revision_id is None:
+                raise SpeciesError(f"no fiche to refuse for {espece!r}")
+            session.add(
+                SpeciesRefusal(
+                    revision_id=courante.revision_id,
+                    espece=courante.espece,
+                    motif=motif.strip(),
+                    auteur=auteur,
+                    refuse_le=_utc_iso(refuse_le),
+                )
+            )
+            session.flush()
+            return self._current_revisions(session).get(cle)
+
+    def species_refusals(self) -> list[Refus]:
+        """Every refusal, oldest first, with the author of the refused revision."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(SpeciesRefusal, SpeciesRevision.auteur)
+                .join(SpeciesRevision, SpeciesRevision.id == SpeciesRefusal.revision_id)
+                .order_by(SpeciesRefusal.id)
+            ).all()
             return [
-                fiche_depuis_dict(json.loads(row.contenu), row.auteur, row.revise_le)
-                for row in latest.values()
+                Refus(
+                    espece=refus.espece,
+                    revision_id=refus.revision_id,
+                    motif=refus.motif,
+                    auteur=refus.auteur,
+                    refuse_le=refus.refuse_le,
+                    auteur_revision=auteur_revision,
+                )
+                for refus, auteur_revision in rows
             ]
 
     def create_species_revision(
@@ -487,19 +574,16 @@ class SqliteSnapshotStore:
         sourced or breaks the contract (nothing is written then)."""
         horodatage = _utc_iso(revise_le)
         fiche = fiche_depuis_dict(brut, auteur, horodatage)
-        contenu = asdict(fiche)
-        contenu.pop("auteur")
-        contenu.pop("revise_le")
         with self._session_factory() as session, session.begin():
-            session.add(
-                SpeciesRevision(
-                    espece=fiche.espece,
-                    contenu=json.dumps(contenu, ensure_ascii=False),
-                    auteur=auteur,
-                    revise_le=horodatage,
-                )
+            row = SpeciesRevision(
+                espece=fiche.espece,
+                contenu=json.dumps(contenu_de(fiche), ensure_ascii=False),
+                auteur=auteur,
+                revise_le=horodatage,
             )
-        return fiche
+            session.add(row)
+            session.flush()
+            return replace(fiche, revision_id=int(row.id))
 
     def create_rating(self, sollicitation_id: int, pertinent: bool, rated_at: str) -> int:
         """Append one relevance note; no update, no deletion (E7, grilling Q8)."""

@@ -18,9 +18,10 @@ Matching never guesses (ADR 0008, "ne jamais inventer"):
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -28,10 +29,34 @@ GROUPES = ("A", "B", "C", "D", "E")
 RANGS = ("espece", "genre")
 SEUILS = ("air_sec", "air_humide", "froid", "chaud")
 _TEXTES = ("espece", "groupe", "lumiere", "arrosage", "saisonnalite")
+ACTIONS_CALENDRIER = ("rempotage", "taille", "bouturage", "engrais")
+VERIFICATIONS = ("verifiee", "non_verifiable")
+MIN_DOMAINES_HERMES = 2
+MIN_VERIFIEES_HERMES = 2
 
 
 class SpeciesError(ValueError):
     """A fiche breaks the contract (missing field, no source, bad value)."""
+
+
+@dataclass(frozen=True)
+class SourceCitee:
+    """One cited source. The seed carries bare URLs; a Hermes revision
+    carries the verbatim extract, the consultation date and the status the
+    app set after opening the page (ADR 0009)."""
+
+    url: str
+    extrait: str | None = None
+    consulte_le: str | None = None
+    verification: str | None = None
+
+
+@dataclass(frozen=True)
+class Guidance:
+    """A species-specific seasonal nudge: months 1-12 and a ready text."""
+
+    fenetre: tuple[int, ...]
+    texte: str
 
 
 @dataclass(frozen=True)
@@ -45,14 +70,21 @@ class FicheEspece:
     arrosage: str
     saisonnalite: str
     exigences: dict[str, float] = field(hash=False)
-    sources: tuple[str, ...]
+    sources: tuple[SourceCitee, ...]
     auteur: str
     revise_le: str
     note: str | None = None
+    fenetres: dict[str, tuple[int, ...]] = field(default_factory=dict, hash=False)
+    guidance: Guidance | None = None
+    revision_id: int | None = None  # set by the store, never serialised
 
     @property
     def nom_courant(self) -> str:
         return self.noms_communs[0] if self.noms_communs else self.espece
+
+    @property
+    def urls(self) -> tuple[str, ...]:
+        return tuple(source.url for source in self.sources)
 
 
 def normaliser(nom: str) -> str:
@@ -104,6 +136,96 @@ def _liste(brut: dict[str, Any], cle: str, contexte: str) -> tuple[str, ...]:
     return tuple(v.strip() for v in valeur)
 
 
+def domaine(url: str) -> str:
+    """The host of a source URL, ``www.`` off: two pages of one site count once."""
+    hote = (urlsplit(url).hostname or "").lower()
+    return hote.removeprefix("www.")
+
+
+def _source(brut: Any, contexte: str) -> SourceCitee:
+    if isinstance(brut, str):
+        return SourceCitee(url=brut.strip())
+    if not isinstance(brut, dict):
+        raise SpeciesError(f"{contexte}: each source must be a URL or a mapping")
+    champs: dict[str, str | None] = {}
+    for cle in ("url", "extrait", "consulte_le", "verification"):
+        valeur = brut.get(cle)
+        if valeur is not None and not isinstance(valeur, str):
+            raise SpeciesError(f"{contexte}: sources.{cle} must be a string")
+        champs[cle] = valeur.strip() if isinstance(valeur, str) and valeur.strip() else None
+    if champs["url"] is None:
+        raise SpeciesError(f"{contexte}: each source needs a url")
+    if champs["verification"] is not None and champs["verification"] not in VERIFICATIONS:
+        raise SpeciesError(f"{contexte}: sources.verification must be one of {VERIFICATIONS}")
+    return SourceCitee(
+        url=champs["url"],
+        extrait=champs["extrait"],
+        consulte_le=champs["consulte_le"],
+        verification=champs["verification"],
+    )
+
+
+def _sources(brut: dict[str, Any], auteur: str, contexte: str) -> tuple[SourceCitee, ...]:
+    valeur = brut.get("sources", [])
+    if not isinstance(valeur, list):
+        raise SpeciesError(f"{contexte}: sources must be a list")
+    sources = tuple(_source(v, contexte) for v in valeur)
+    if not sources or not all(s.url.startswith(("https://", "http://")) for s in sources):
+        raise SpeciesError(f"{contexte}: sources must hold at least one http(s) URL")
+    if auteur != AUTEUR_HERMES:
+        return sources
+    # ADR 0009: a Hermes revision proves it opened its pages.
+    for source in sources:
+        if source.extrait is None or source.consulte_le is None:
+            raise SpeciesError(f"{contexte}: each source needs an extrait and a consulte_le date")
+        if source.verification is None:
+            raise SpeciesError(f"{contexte}: each source needs its verification status")
+    if len({domaine(s.url) for s in sources}) < MIN_DOMAINES_HERMES:
+        raise SpeciesError(f"{contexte}: sources must span {MIN_DOMAINES_HERMES} distinct domains")
+    verifiees = sum(1 for s in sources if s.verification == "verifiee")
+    if verifiees < MIN_VERIFIEES_HERMES:
+        raise SpeciesError(
+            f"{contexte}: at least {MIN_VERIFIEES_HERMES} sources must be verified by the app"
+        )
+    return sources
+
+
+def _mois(valeur: Any) -> tuple[int, ...] | None:
+    if not isinstance(valeur, list) or not valeur:
+        return None
+    if not all(isinstance(m, int) and not isinstance(m, bool) and 1 <= m <= 12 for m in valeur):
+        return None
+    if len(set(valeur)) != len(valeur):
+        return None
+    return tuple(valeur)
+
+
+def _fenetres(brut: dict[str, Any], contexte: str) -> dict[str, tuple[int, ...]]:
+    valeur = brut.get("fenetres") or {}
+    if not isinstance(valeur, dict) or not set(valeur) <= set(ACTIONS_CALENDRIER):
+        raise SpeciesError(f"{contexte}: fenetres keys must be among {ACTIONS_CALENDRIER}")
+    fenetres: dict[str, tuple[int, ...]] = {}
+    for action, mois in valeur.items():
+        lus = _mois(mois)
+        if lus is None:
+            raise SpeciesError(f"{contexte}: fenetres.{action} must list distinct months 1-12")
+        fenetres[action] = lus
+    return fenetres
+
+
+def _guidance(brut: dict[str, Any], contexte: str) -> Guidance | None:
+    valeur = brut.get("guidance")
+    if valeur is None:
+        return None
+    if not isinstance(valeur, dict):
+        raise SpeciesError(f"{contexte}: guidance must be a mapping")
+    mois = _mois(valeur.get("fenetre"))
+    texte = valeur.get("texte")
+    if mois is None or not isinstance(texte, str) or not texte.strip():
+        raise SpeciesError(f"{contexte}: guidance needs distinct months 1-12 and a texte")
+    return Guidance(fenetre=mois, texte=texte.strip())
+
+
 def fiche_depuis_dict(brut: Any, auteur: str, revise_le: str) -> FicheEspece:
     """Validate one raw fiche; SpeciesError on any breach of the contract."""
     if not isinstance(brut, dict):
@@ -115,9 +237,7 @@ def fiche_depuis_dict(brut: Any, auteur: str, revise_le: str) -> FicheEspece:
         raise SpeciesError(f"{contexte}: rang must be one of {RANGS}")
     if textes["groupe"] not in GROUPES:
         raise SpeciesError(f"{contexte}: groupe must be one of {GROUPES}")
-    sources = _liste(brut, "sources", contexte)
-    if not sources or not all(s.startswith(("https://", "http://")) for s in sources):
-        raise SpeciesError(f"{contexte}: sources must hold at least one http(s) URL")
+    sources = _sources(brut, auteur, contexte)
     exigences_brutes = brut.get("exigences") or {}
     if not isinstance(exigences_brutes, dict) or not set(exigences_brutes) <= set(SEUILS):
         raise SpeciesError(f"{contexte}: exigences keys must be among {SEUILS}")
@@ -141,10 +261,22 @@ def fiche_depuis_dict(brut: Any, auteur: str, revise_le: str) -> FicheEspece:
         auteur=auteur,
         revise_le=revise_le,
         note=note.strip() if isinstance(note, str) and note.strip() else None,
+        fenetres=_fenetres(brut, contexte),
+        guidance=_guidance(brut, contexte),
     )
 
 
+def contenu_de(fiche: FicheEspece) -> dict[str, Any]:
+    """The stored JSON of a revision: author, date and id live in columns."""
+    contenu = asdict(fiche)
+    for cle in ("auteur", "revise_le", "revision_id"):
+        contenu.pop(cle)
+    return contenu
+
+
 AUTEUR_AMORCE = "amorce"
+AUTEUR_HERMES = "hermes"
+AUTEUR_ARNAUD = "arnaud"
 DATE_AMORCE = "2026-11-18T00:00:00+00:00"  # fiches consulted on 17-18 Nov 2026
 
 
