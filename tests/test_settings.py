@@ -141,3 +141,9 @@ def test_llm_secrets_are_never_exposed_by_repr(clean_env):
     assert "test-openrouter-key" not in rendered
     assert "test-zai-key" not in rendered
     assert "test-google-key" not in rendered
+
+
+def test_listen_port_defaults_to_8000_and_follows_the_env(clean_env):
+    # Host network on the KNAS (#65): the container listens on 8125 itself.
+    assert _load(clean_env, {}).listen_port == 8000
+    assert _load(clean_env, {"LISTEN_PORT": "8125"}).listen_port == 8125

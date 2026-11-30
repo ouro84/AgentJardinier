@@ -5,8 +5,12 @@ services:
     container_name: agentjardinier
     restart: unless-stopped
     env_file: .env
-    ports:
-      - "8125:8000"
+    # Host network (#65, ADR 0009): the app wakes Hermes on its loopback-only
+    # webhook (127.0.0.1:8644), like Hermes reaches the MCP on localhost:8125.
+    # Exposure unchanged: 8125 was already published on 0.0.0.0.
+    network_mode: host
+    environment:
+      LISTEN_PORT: "8125"
     volumes:
       - ./data:/app/data
       # Writable since M3 (grilling Q1, 2026-11-20): the UI writes
@@ -22,7 +26,7 @@ services:
           "CMD",
           "python",
           "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8125/health', timeout=5)",
         ]
       interval: 5m
       timeout: 10s

@@ -71,7 +71,7 @@ def main() -> None:
             inventory_path=INVENTORY_PATH,
         ),
         host="0.0.0.0",
-        port=8000,
+        port=settings.listen_port,
     )
 
 
