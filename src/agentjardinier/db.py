@@ -24,6 +24,7 @@ from alembic.config import Config
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from agentjardinier.ha_client import HaState
+from agentjardinier.journal import validate_notation
 from dataclasses import dataclass, replace
 
 from agentjardinier.species import (
@@ -72,6 +73,10 @@ class AdviceLog(Base):
     maillon: Mapped[str] = mapped_column(sa.Text)
     texte: Mapped[str] = mapped_column(sa.Text)
     horodatage: Mapped[str] = mapped_column(sa.Text)
+    # S4 trace (ADR 0010, migration 0008); null on rows written before it.
+    origine: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    prompt: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    facteurs: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
 
 class SollicitationLog(Base):
@@ -91,14 +96,16 @@ class SollicitationLog(Base):
     cle: Mapped[str] = mapped_column(sa.Text)
     texte: Mapped[str] = mapped_column(sa.Text)
     envoyee_le: Mapped[str] = mapped_column(sa.Text)
+    # S3 flag deduced at push time (ADR 0010, migration 0008).
+    actionnable: Mapped[bool | None] = mapped_column(sa.Boolean, nullable=True)
 
 
 class Rating(Base):
     """One relevance note over a Sollicitation (M3, E7 - grilling Q8).
 
-    Append-only: re-rating inserts; reads keep the latest row per
-    ``sollicitation_id``. UI-only in M3, a Hermes channel would write the
-    same table in M5.
+    Frozen since migration 0008: its rows were carried over to
+    ``notations`` (ADR 0010) and it is never written again; nothing is
+    erased.
     """
 
     __tablename__ = "ratings"
@@ -107,6 +114,35 @@ class Rating(Base):
     sollicitation_id: Mapped[int] = mapped_column(sa.Integer, index=True)
     pertinent: Mapped[bool] = mapped_column(sa.Boolean)
     rated_at: Mapped[str] = mapped_column(sa.Text)
+
+
+class Notation(Base):
+    """One Notation over a pushed Sollicitation or an asked Conseil (ADR 0010).
+
+    Append-only: re-rating inserts; reads keep the latest row per
+    (``cible``, ``cible_id``). Values are checked by
+    ``agentjardinier.journal``.
+    """
+
+    __tablename__ = "notations"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    cible: Mapped[str] = mapped_column(sa.Text)
+    cible_id: Mapped[int] = mapped_column(sa.Integer)
+    note: Mapped[str] = mapped_column(sa.Text)
+    motif: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    canal: Mapped[str] = mapped_column(sa.Text)
+    notee_le: Mapped[str] = mapped_column(sa.Text)
+
+
+class JobCall(Base):
+    """One call of a Hermes job tool (ADR 0010): service-continuity proof."""
+
+    __tablename__ = "appels_jobs"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    tool: Mapped[str] = mapped_column(sa.Text)
+    appele_le: Mapped[str] = mapped_column(sa.Text, index=True)
 
 
 class LightReading(Base):
@@ -306,15 +342,33 @@ class SqliteSnapshotStore:
             ]
 
     def create_advice(
-        self, plante: str | None, maillon: str, texte: str, horodatage: str
+        self,
+        plante: str | None,
+        maillon: str,
+        texte: str,
+        horodatage: str,
+        *,
+        origine: str | None = None,
+        prompt: str | None = None,
+        facteurs: dict[str, Any] | None = None,
     ) -> int:
-        """Persist a generated Conseil; there is no deletion, ever."""
+        """Persist a generated Conseil; there is no deletion, ever.
+
+        ``origine``/``prompt``/``facteurs`` are the S4 trace (ADR 0010).
+        """
         with self._session_factory() as session, session.begin():
             row = AdviceLog(
                 plante=plante,
                 maillon=maillon,
                 texte=texte,
                 horodatage=horodatage,
+                origine=origine,
+                prompt=prompt,
+                facteurs=(
+                    json.dumps(facteurs, ensure_ascii=False)
+                    if facteurs is not None
+                    else None
+                ),
             )
             session.add(row)
             session.flush()
@@ -327,8 +381,13 @@ class SqliteSnapshotStore:
         cle: str,
         texte: str,
         envoyee_le: str,
+        *,
+        actionnable: bool,
     ) -> int:
-        """Persist one pushed Sollicitation; there is no deletion, ever (#14)."""
+        """Persist one pushed Sollicitation; there is no deletion, ever (#14).
+
+        ``actionnable`` is the S3 flag deduced at push time (ADR 0010).
+        """
         with self._session_factory() as session, session.begin():
             row = SollicitationLog(
                 type=type_,
@@ -336,6 +395,7 @@ class SqliteSnapshotStore:
                 cle=cle,
                 texte=texte,
                 envoyee_le=envoyee_le,
+                actionnable=actionnable,
             )
             session.add(row)
             session.flush()
@@ -455,6 +515,7 @@ class SqliteSnapshotStore:
                     "cle": row.cle,
                     "texte": row.texte,
                     "envoyee_le": row.envoyee_le,
+                    "actionnable": row.actionnable,
                 }
                 for row in rows
             ]
@@ -585,45 +646,77 @@ class SqliteSnapshotStore:
             session.flush()
             return replace(fiche, revision_id=int(row.id))
 
-    def create_rating(self, sollicitation_id: int, pertinent: bool, rated_at: str) -> int:
-        """Append one relevance note; no update, no deletion (E7, grilling Q8)."""
+    def create_notation(
+        self,
+        cible: str,
+        cible_id: int,
+        note: str,
+        motif: str | None,
+        canal: str,
+        notee_le: str,
+    ) -> int:
+        """Append one Notation (ADR 0010); raises JournalError on bad values."""
+        validate_notation(cible, note, motif, canal)
         with self._session_factory() as session, session.begin():
-            row = Rating(
-                sollicitation_id=sollicitation_id,
-                pertinent=pertinent,
-                rated_at=rated_at,
+            row = Notation(
+                cible=cible,
+                cible_id=cible_id,
+                note=note,
+                motif=motif.strip() if motif and motif.strip() else None,
+                canal=canal,
+                notee_le=notee_le,
             )
             session.add(row)
             session.flush()
             return int(row.id)
 
-    def sollicitation_exists(self, sollicitation_id: int) -> bool:
-        """Existence check for the rating endpoint (404 on unknown ids)."""
+    def item_exists(self, cible: str, cible_id: int) -> bool:
+        """Existence check of a rated item (404 on unknown ids)."""
+        model = SollicitationLog if cible == "sollicitation" else AdviceLog
         with self._session_factory() as session:
             return (
                 session.execute(
-                    sa.select(SollicitationLog.id).where(
-                        SollicitationLog.id == sollicitation_id
-                    )
+                    sa.select(model.id).where(model.id == cible_id)
                 ).scalar_one_or_none()
                 is not None
             )
 
-    def latest_ratings(
-        self, sollicitation_ids: list[int]
-    ) -> dict[int, tuple[bool, str]]:
-        """Latest rating per Sollicitation id, newest row wins (E7)."""
-        if not sollicitation_ids:
+    def latest_notations(
+        self, cible: str, cible_ids: list[int]
+    ) -> dict[int, dict[str, Any]]:
+        """Latest Notation per item of one target family, newest row wins."""
+        if not cible_ids:
             return {}
         with self._session_factory() as session:
             rows = session.execute(
-                sa.select(Rating)
-                .where(Rating.sollicitation_id.in_(sollicitation_ids))
-                .order_by(Rating.id)
+                sa.select(Notation)
+                .where(Notation.cible == cible, Notation.cible_id.in_(cible_ids))
+                .order_by(Notation.id)
             ).scalars()
-            latest: dict[int, Rating] = {}
+            latest: dict[int, Notation] = {}
             for row in rows:
-                latest[row.sollicitation_id] = row
+                latest[row.cible_id] = row
             return {
-                sid: (row.pertinent, row.rated_at) for sid, row in latest.items()
+                cid: {
+                    "note": row.note,
+                    "motif": row.motif,
+                    "canal": row.canal,
+                    "notee_le": row.notee_le,
+                }
+                for cid, row in latest.items()
             }
+
+    def record_job_call(self, tool: str, appele_le: str) -> None:
+        """Journal one Hermes job call: the service-continuity proof."""
+        with self._session_factory() as session, session.begin():
+            session.add(JobCall(tool=tool, appele_le=appele_le))
+
+    def job_calls_since(self, cutoff: str) -> list[dict[str, str]]:
+        """Job calls on/after the cutoff ISO instant, oldest first."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(JobCall)
+                .where(JobCall.appele_le >= cutoff)
+                .order_by(JobCall.appele_le)
+            ).scalars()
+            return [{"tool": row.tool, "appele_le": row.appele_le} for row in rows]

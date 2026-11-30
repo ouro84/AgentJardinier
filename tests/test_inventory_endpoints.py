@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 import yaml
 from fastapi.testclient import TestClient
 
@@ -445,6 +446,7 @@ def test_activity_lists_sources_and_merged_entries(harness):
         cle="recap:2026-02",
         texte="Recap hebdomadaire.",
         envoyee_le="2026-01-15T09:00:00+00:00",
+        actionnable=False,
     )
     body = client.get("/activity", headers=HEADERS).json()
     assert len(body["sources"]) == 5  # 4 climate + 1 weather (SPEC fait loi)
@@ -463,6 +465,7 @@ def test_journal_stats_and_rating_flow(harness):
         cle="alerte_etat:grand_pothos",
         texte="Air sec au salon.",
         envoyee_le="2026-01-15T09:00:00+00:00",
+        actionnable=True,
     )
     vide = client.get("/solicitations", headers=HEADERS).json()
     assert vide["stats"]["notees"] == 0
@@ -481,7 +484,19 @@ def test_journal_stats_and_rating_flow(harness):
     client.post(f"/solicitations/{sid}/rating", json={"pertinent": False}, headers=HEADERS)
     lu = client.get("/solicitations", headers=HEADERS).json()
     assert lu["sollicitations"][0]["notation"]["pertinent"] is False
+    assert lu["sollicitations"][0]["notation"]["note"] == "non_pertinent"
     assert lu["stats"]["part_pertinents"] == 0.0
+    # The UI writes the Notations journal (ADR 0010), ratings stays frozen.
+    with store._engine.connect() as connection:
+        rows = connection.execute(
+            text("SELECT cible, note, canal FROM notations ORDER BY id")
+        ).all()
+        ratings = connection.execute(text("SELECT COUNT(*) FROM ratings")).scalar()
+    assert rows == [
+        ("sollicitation", "pertinent", "ui"),
+        ("sollicitation", "non_pertinent", "ui"),
+    ]
+    assert ratings == 0
 
 
 def test_rating_404_on_unknown_sollicitation(harness):

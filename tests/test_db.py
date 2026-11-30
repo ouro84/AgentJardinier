@@ -316,3 +316,158 @@ def test_species_refusals_list_motifs_in_order(tmp_path):
         ("Peperomia obtusifolia", first.revision_id, "seuil faux", "hermes"),
         ("Peperomia obtusifolia", second.revision_id, "source morte", "hermes"),
     ]
+
+
+# --- Relevance journal (ADR 0010, issue #22): Notations, actionnable, job calls ---
+
+_REPO = Path(__file__).resolve().parents[1]
+
+
+def _upgrade(db_path: Path, revision: str) -> None:
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config(_REPO / "alembic.ini")
+    cfg.set_main_option("script_location", str(_REPO / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path.as_posix()}")
+    command.upgrade(cfg, revision)
+
+
+def test_migration_0008_carries_ratings_and_backfills_actionnable(tmp_path):
+    db_path = tmp_path / "agentjardinier.db"
+    _upgrade(db_path, "0007")
+    engine = sa.create_engine(f"sqlite:///{db_path.as_posix()}")
+    recap_avec = "Récap :\nConseil de la semaine :\nArrose le Grand Pothos.\nAction de la semaine : x"
+    recap_sans = "Récap :\nConseil de la semaine : indisponible (cascade LLM épuisée).\nAction : x"
+    with engine.begin() as connection:
+        for type_, texte in [
+            ("alerte_etat", "Air sec."),
+            ("retard", "Arrosage en retard."),
+            ("consigne_meteo", "Gel."),
+            ("guidance", "Rempotage ouvert."),
+            ("recap", recap_avec),
+            ("recap", recap_sans),
+        ]:
+            connection.execute(
+                sa.text(
+                    "INSERT INTO sollicitations_log (type, plante, cle, texte, envoyee_le)"
+                    " VALUES (:t, NULL, :t, :x, '2026-11-20T10:00:00+00:00')"
+                ),
+                {"t": type_, "x": texte},
+            )
+        connection.execute(
+            sa.text(
+                "INSERT INTO ratings (sollicitation_id, pertinent, rated_at) VALUES"
+                " (1, 1, '2026-11-21T08:00:00+00:00'), (1, 0, '2026-11-22T08:00:00+00:00')"
+            )
+        )
+    engine.dispose()
+
+    store = SqliteSnapshotStore(db_path)
+    store.migrate()
+
+    with store._engine.connect() as connection:
+        actionnables = connection.execute(
+            sa.text("SELECT actionnable FROM sollicitations_log ORDER BY id")
+        ).scalars().all()
+        notations = connection.execute(
+            sa.text(
+                "SELECT cible, cible_id, note, motif, canal, notee_le FROM notations ORDER BY id"
+            )
+        ).all()
+        ratings = connection.execute(sa.text("SELECT COUNT(*) FROM ratings")).scalar()
+    assert actionnables == [1, 1, 1, 1, 1, 0]
+    assert notations == [
+        ("sollicitation", 1, "pertinent", None, "ui", "2026-11-21T08:00:00+00:00"),
+        ("sollicitation", 1, "non_pertinent", None, "ui", "2026-11-22T08:00:00+00:00"),
+    ]
+    assert ratings == 2  # frozen, nothing erased
+    assert store.latest_notations("sollicitation", [1])[1]["note"] == "non_pertinent"
+
+
+def _sollicitation(store, type_="alerte_etat", actionnable=True) -> int:
+    return store.create_sollicitation(
+        type_=type_,
+        plante="Grand Pothos",
+        cle=f"{type_}:grand_pothos",
+        texte="Air sec au salon.",
+        envoyee_le=T0.isoformat(),
+        actionnable=actionnable,
+    )
+
+
+def test_sollicitation_keeps_its_actionnable_flag(tmp_path):
+    store = _store(tmp_path)
+    _sollicitation(store, "recap", actionnable=False)
+    (row,) = store.recent_sollicitations()
+    assert row["actionnable"] is False
+
+
+def test_notations_are_append_only_and_latest_wins(tmp_path):
+    store = _store(tmp_path)
+    sid = _sollicitation(store)
+    store.create_notation("sollicitation", sid, "pertinent", None, "hermes", T0.isoformat())
+    later = (T0 + timedelta(hours=1)).isoformat()
+    store.create_notation("sollicitation", sid, "dangereux", "dosage chiffré", "ui", later)
+    latest = store.latest_notations("sollicitation", [sid])
+    assert latest == {
+        sid: {"note": "dangereux", "motif": "dosage chiffré", "canal": "ui", "notee_le": later}
+    }
+    with store._engine.connect() as connection:
+        assert connection.execute(sa.text("SELECT COUNT(*) FROM notations")).scalar() == 2
+
+
+def test_notations_of_conseils_and_sollicitations_do_not_mix(tmp_path):
+    store = _store(tmp_path)
+    sid = _sollicitation(store)
+    cid = store.create_advice("Grand Pothos", "openrouter", "Arrose.", T0.isoformat())
+    assert sid == cid == 1
+    store.create_notation("conseil", cid, "non_pertinent", None, "ui", T0.isoformat())
+    assert store.latest_notations("sollicitation", [sid]) == {}
+    assert store.latest_notations("conseil", [cid])[cid]["note"] == "non_pertinent"
+
+
+def test_notation_rules_are_enforced_by_the_store(tmp_path):
+    from agentjardinier.journal import JournalError
+
+    store = _store(tmp_path)
+    sid = _sollicitation(store)
+    with pytest.raises(JournalError, match="motif"):
+        store.create_notation("sollicitation", sid, "dangereux", None, "ui", T0.isoformat())
+
+
+def test_item_exists_per_target(tmp_path):
+    store = _store(tmp_path)
+    sid = _sollicitation(store)
+    assert store.item_exists("sollicitation", sid) is True
+    assert store.item_exists("sollicitation", sid + 1) is False
+    assert store.item_exists("conseil", sid) is False
+
+
+def test_advice_keeps_origin_prompt_and_factors(tmp_path):
+    store = _store(tmp_path)
+    facteurs = {"Grand Pothos": ["climat", "entretien"]}
+    store.create_advice(
+        "Grand Pothos",
+        "openrouter",
+        "Arrose.",
+        T0.isoformat(),
+        origine="recap",
+        prompt="Aujourd'hui : 2026-01-15.",
+        facteurs=facteurs,
+    )
+    with store._engine.connect() as connection:
+        origine, prompt, raw = connection.execute(
+            sa.text("SELECT origine, prompt, facteurs FROM advice_log")
+        ).one()
+    assert (origine, prompt) == ("recap", "Aujourd'hui : 2026-01-15.")
+    assert json.loads(raw) == facteurs
+
+
+def test_job_calls_are_journaled(tmp_path):
+    store = _store(tmp_path)
+    store.record_job_call("get_pending_alerts", T0.isoformat())
+    store.record_job_call("get_recap", (T0 + timedelta(days=1)).isoformat())
+    assert store.job_calls_since((T0 + timedelta(hours=1)).isoformat()) == [
+        {"tool": "get_recap", "appele_le": (T0 + timedelta(days=1)).isoformat()}
+    ]

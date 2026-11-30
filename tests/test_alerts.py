@@ -160,7 +160,12 @@ def test_payload_records_then_silences_per_duration(tmp_path):
         count = connection.execute(
             text("SELECT COUNT(*) FROM sollicitations_log")
         ).scalar_one()
+        actionnables = connection.execute(
+            text("SELECT DISTINCT actionnable FROM sollicitations_log")
+        ).scalars().all()
     assert count == 9
+    # Every pushed family here carries an action (ADR 0010, S3).
+    assert actionnables == [1]
 
 
 def test_no_snapshot_means_no_pending(tmp_path):

@@ -140,8 +140,9 @@ def test_recap_sections_in_locked_order_and_closing_action(tmp_path, monkeypatch
         "Action de la semaine : Grand Pothos, arrosage en retard de 26 jour(s)"
         in texte
     )
-    # Journaled for M5 (type recap, no silence window).
+    # Journaled for M5 (type recap, no silence window), actionable (S3).
     assert store.last_sollicitation_by_key(f"recap:{NOW.date().isoformat()}") is not None
+    assert store.recent_sollicitations(limit=1)[0]["actionnable"] is True
 
 
 def test_recap_counts_count_what_was_before_it(tmp_path, monkeypatch, clean_env):
@@ -185,3 +186,5 @@ def test_cascade_failure_degrades_without_killing_the_recap(tmp_path, monkeypatc
     # The recap still goes out and is still journaled (verdict #25).
     assert "Action de la semaine :" in payload["texte"]
     assert store.last_sollicitation_by_key(f"recap:{NOW.date().isoformat()}") is not None
+    # Without its Conseil the recap does not count for S3 (ADR 0010).
+    assert store.recent_sollicitations(limit=1)[0]["actionnable"] is False

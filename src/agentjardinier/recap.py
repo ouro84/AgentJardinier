@@ -37,6 +37,7 @@ from agentjardinier.alerts import (
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import ARROSAGE, due_care
 from agentjardinier.inventory import Inventory, Plant
+from agentjardinier.journal import is_actionable
 from agentjardinier.thresholds import Thresholds
 
 
@@ -194,6 +195,7 @@ def recap_payload(
         cle=f"recap:{now.date().isoformat()}",
         texte=texte,
         envoyee_le=now.isoformat(),
+        actionnable=is_actionable("recap", conseil_inclus=conseil_texte is not None),
     )
     return {
         "texte": texte,
