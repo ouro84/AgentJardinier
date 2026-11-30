@@ -32,7 +32,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, SecretStr, field_validator
 
-from agentjardinier import __version__
+from agentjardinier import __version__, hermes_wake
 from agentjardinier.advice import (
     AdviceNoSnapshots,
     AdviceUnknownPlant,
@@ -414,6 +414,12 @@ def create_app(
             return None
         return store, thresholds, inventory, calendar
 
+    def _wake_if_ebauche(plant_id: str) -> None:
+        """ADR 0009: an Ébauche (new, or its species corrected) wakes Hermes."""
+        plant = app.state.inventory.get(plant_id)
+        if plant is not None and plant.a_documenter:
+            hermes_wake.planifier(app.state.settings, "ebauche", plant.espece)
+
     def _writable_inventory() -> Inventory:
         """The live inventory + a writable path, or a 503 (M3 write path)."""
         inventory = app.state.inventory
@@ -486,6 +492,7 @@ def create_app(
         plant = _plant_from_input(payload, plants, plant_id=None, fiches=inventory.fiches)
         write_inventory(app.state.inventory_path, [*plants, plant])
         app.state.inventory = inventory.with_plants([*plants, plant])
+        _wake_if_ebauche(plant.id)
         return {"id": plant.id, "nom": plant.nom}
 
     @app.put(
@@ -508,6 +515,7 @@ def create_app(
         replaced = [updated if p.id == plant_id else p for p in plants]
         write_inventory(app.state.inventory_path, replaced)
         app.state.inventory = inventory.with_plants(replaced)
+        _wake_if_ebauche(plant_id)
         return {"id": plant_id, "nom": updated.nom}
 
     @app.post(

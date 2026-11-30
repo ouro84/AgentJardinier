@@ -205,3 +205,14 @@ def test_refused_revision_of_a_seed_fiche_is_served_for_one_relance(harness):
 def test_refusing_an_unknown_species_is_an_explicit_error(harness):
     _store, _app, client = harness
     assert "erreur" in _call(client, "refuse_species_fiche", {"espece": "Planta inventa", "motif": "x"})
+
+
+def test_refusal_wakes_hermes_for_the_relance(harness, monkeypatch):
+    from agentjardinier import hermes_wake
+
+    calls = []
+    monkeypatch.setattr(hermes_wake, "planifier", lambda s, evenement, espece: calls.append((evenement, espece)))
+    _store, _app, client = harness
+    _write(client, _fiche())
+    _call(client, "refuse_species_fiche", {"espece": "Peperomia obtusifolia", "motif": "non"})
+    assert calls == [("refus", "Peperomia obtusifolia")]
