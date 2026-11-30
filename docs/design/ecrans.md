@@ -11,8 +11,8 @@ Chaque écran sert au moins un pas de parcours (règle de coupe de la PRD, § 5)
 
 La table est la réponse à la question « 6 écrans suffisent-ils ? » : oui, parce que trois
 parcours vivent **entièrement dans Hermes** (P4, P5 et la partie poussée de P1/P3) — c'est la
-stance « l'agent pilote ». Le calage a révélé un trou : **P9 n'avait aucun écran** ; E7 est
-proposé pour le combler (à valider).
+stance « l'agent pilote ». Le calage a révélé un trou : **P9 n'avait aucun écran** ; E7 le
+comble (construit en M3, validé au grilling #22 du 30/11/2026).
 
 | Parcours | Canal principal | Écran(s) |
 |---|---|---|
@@ -24,7 +24,7 @@ proposé pour le combler (à valider).
 | P6 gérer l'Inventaire | UI | E2 + E4 |
 | P7 fiche d'identité | UI | E3 |
 | P8 préremplissage photo | UI (M4) | E4 prérempli |
-| P9 évaluer | à caler | **E7 (proposé)** |
+| P9 évaluer | Hermes + UI | **E7** |
 
 ## E1 — Authentification (PIN)
 
@@ -194,33 +194,43 @@ qu'Hermes a poussé, et ce qu'Arnaud a fait).
 Décisions ouvertes : afficher le cycle complet de la Boucle (règles évaluées, LLM sollicité) ou
 rester au niveau « sources → états → conseils » ; à caler au design pass.
 
-## E7 — Journal de pertinence (proposé — à valider)
+## E7 — Journal de pertinence
 
-Rôle : P9 (évaluer). **Écran proposé à l'issue du calage parcours × écrans** — P9 n'était couvert
-par aucun écran. La question produit associée : la notation passe-t-elle par cette UI, par Hermes
-(« pertinent » / « non » en réponse), ou par les deux ? Tranché au plus tard en M5 ; ce sketch
-assume l'option UI pour donner une base de discussion.
+Rôle : P9 (évaluer). Écran proposé au calage parcours × écrans, construit en M3, étendu en M5
+(grilling #22, ADR 0010). La notation passe par **les deux canaux** : à chaud dans Hermes (Arnaud
+répond au message, la référence `réf. S…` / `réf. C…` désigne l'item), à froid ici pour noter,
+rattraper et relire.
 
 ```
 +----------------------------+
-| Journal (3 mois)           |
+| Journal de pertinence      |
+| Jour 23/90 · couverture 86%|
 +----------------------------+
-| 16/11 recap hebdo          |
-|   [pertinent] [non]        |
-| 15/11 alerte air sec       |
-|   [pertinent] [non]        |
-| 13/11 question "ca va ?"   |
-|   [pertinent] [non]        |
+| S1 pertinent : 92 %        |
+| S2 dangereux : 0           |
+| S3 ce mois : 3             |
+| S4 cas confirmés : 0 (2 ?) |
 +----------------------------+
-| Pertinent : 92 %           |
-| Danger : 0                 |
-| Proactif ce mois : 5       |
+| À noter (4)                |
+| 16/11 récap hebdo   S412   |
+|   [pertinent] [non] [!]    |
+| 15/11 alerte air sec S409  |
+|   [pertinent] [non] [!]    |
+| 13/11 Conseil demandé C87  |
+|   [pertinent] [non] [!]    |
++----------------------------+
+| Candidats multi-facteur    |
+| C85 Grand Pothos           |
+|   climat + entretien       |
+|   [confirmer : pourquoi ?] |
 +----------------------------+
 ```
 
-Contenu : Sollicitations récentes avec notation un-tap, stats du critère de succès (S1
-pertinence, S2 danger, S3 proactivité). La notation depuis Hermes resterait utile « à chaud » —
-c'est précisément l'arbitrage à trancher.
+Contenu : Sollicitations poussées et Conseils demandés avec leur référence, notation un-tap à
+trois niveaux (« ! » = dangereux, motif obligatoire), items dangereux en tête, items non notés
+signalés « à noter ». En tête, les stats de la Période d'évaluation : S1 avec sa couverture
+(valide à partir de 80 %), S2, S3 du mois, S4. Une section liste les candidats multi-facteur
+(au moins deux familles de facteurs sur une plante) ; Arnaud en confirme un avec une phrase.
 
 ## Suite
 

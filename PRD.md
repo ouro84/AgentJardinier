@@ -109,7 +109,7 @@ moins un pas de parcours.** Un parcours sans écran est normal : le produit vit 
 | P6 | Gérer l'Inventaire | UI | plante nouvelle ou changement | E2 + E4 |
 | P7 | La fiche d'identité | UI | « c'est quoi déjà cette plante ? » | E3 |
 | P8 | Le préremplissage photo | UI (expérimental, M4) | plante nouvelle | E4 prérempli |
-| P9 | Évaluer | à caler (Hermes et/ou UI) | chaque Sollicitation reçue | E7 (proposé) |
+| P9 | Évaluer | Hermes (réponse au message) + UI | chaque Sollicitation ou Conseil reçu | E7 |
 | P10 | Le dialogue expert (avec photo) | Hermes ou chatbot (cible, non planifié) | une question d'Arnaud | — |
 
 **P1 — Le passage quotidien.** Arnaud ouvre WhatsApp : « ça va, les plantes ? » → Hermes appelle
@@ -149,9 +149,11 @@ n'est jamais conservée. Non requis par le critère de succès.
 plante. L'agent répond en s'appuyant sur la mémoire de l'espèce, l'historique de la plante
 (Déclarations, États, Conseils passés) et la photo. Placement dans la ROADMAP à décider.
 
-**P9 — Évaluer.** Après chaque Sollicitation : pertinent / non. Le journal accumule et produit les
-stats de S1/S3 sur 3 mois. Le canal de notation (Hermes, UI, ou les deux) se cale sur les sketchs
-et se tranche au plus tard en M5.
+**P9 — Évaluer.** Après chaque Sollicitation poussée ou Conseil demandé : pertinent, non
+pertinent ou dangereux (motif obligatoire). À chaud, Arnaud répond au message dans Hermes, qui
+retrouve l'item par la référence en fin de texte (`réf. S412`, `réf. C87`) ; à froid, il note ou
+rattrape depuis le Journal (E7). Le journal accumule et produit les stats S1-S4 sur 3 mois
+(règles de calcul : ADR 0010, tranché au grilling #22 du 30/11/2026).
 
 ## 6. Features — spécifications grossières
 
@@ -256,8 +258,12 @@ sources citées) dans une base versionnée en ajout seul ; amorcée par les 25 f
 
 ### M5 — Évaluation
 
-**F19 — Journal de pertinence.** Chaque Sollicitation notée pertinent/non ; stats S1 et S3 sur
-3 mois. Mécanisme de notation à caler : Hermes (outil `rate`), UI (E7), ou les deux. Jalon M5 ·
+**F19 — Journal de pertinence.** Chaque Sollicitation poussée et chaque Conseil demandé reçoit
+une Notation (pertinent / non pertinent / dangereux), par Hermes (tool `rate`, référence dans le
+texte) ou par l'UI (E7). Chaque Conseil garde son prompt et ses facteurs pour repérer les cas
+multi-facteur. Stats S1-S4, couverture et continuité sur la Période d'évaluation, servies par
+`GET /evaluation`, le Journal et le tool `get_evaluation`. Limites : règles de calcul figées par
+l'ADR 0010 ; une Notation « dangereux » ne bloque rien en direct. Jalon M5 · ADR 0010 ·
 issue #22.
 
 **F20 — Verdict go/no-go.** Document d'évaluation sur S1-S4, décision produit actée. Jalon M5 ·
@@ -278,8 +284,6 @@ narrative (divergences, zones fragiles). L'Inventaire reste la vérité des plan
 
 ## 8. Points ouverts
 
-- **P9 — canal de notation** (Hermes vs UI vs les deux) : calé sur les sketchs, tranché au plus
-  tard en M5.
 - **Dialogue expert avec photo (P10)** et **plantes d'extérieur** : cible produit du principe
   n°2 ; placement dans la ROADMAP à décider après M4.
 - **Tendance des États et vue calendrier d'entretien** dans l'observatoire : candidats pour le
