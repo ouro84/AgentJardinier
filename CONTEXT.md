@@ -72,3 +72,22 @@ Une prise de parole dans le canal Hermes, initiée par l'agent (récap hebdomada
 guidance saisonnière) ou par Arnaud (question, Déclaration). L'agent pilote : la majorité des
 Sollicitations part de lui. Unité de mesure de la pertinence (M5).
 _Avoid_ : notification (réservée au futur push HA), message, interaction
+
+### L'évaluation
+
+**Notation** :
+Le jugement d'Arnaud sur une Sollicitation poussée ou un Conseil demandé : pertinent, non
+pertinent ou dangereux (avec un motif). Donnée depuis Hermes, en réponse au message, ou depuis le
+Journal. En ajout seul : la plus récente fait foi. Matière de S1 et S2 (ADR 0010).
+_Avoid_ : note, vote, feedback, rating
+
+**Cas multi-facteur** :
+Un Conseil dont une plante cumule au moins deux familles de facteurs (climat, entretien, lumière,
+saison, météo), confirmé par Arnaud avec la raison pour laquelle une règle Home Assistant ne
+l'aurait pas produit. La preuve du delta du projet (S4).
+_Avoid_ : cas complexe, corrélation
+
+**Période d'évaluation** :
+Les 3 mois de service continu sur lesquels se calculent S1-S4. Démarre au déploiement du journal
+M5 ; un trou de service la prolonge de sa durée, sans la remettre à zéro.
+_Avoid_ : phase de test, période d'essai
