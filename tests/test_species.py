@@ -27,7 +27,7 @@ def fiches():
 def test_seed_holds_the_25_sourced_fiches(fiches):
     assert len(fiches) == 25
     assert all(f.sources for f in fiches)
-    assert all(s.startswith(("https://", "http://")) for f in fiches for s in f.sources)
+    assert all(s.startswith(("https://", "http://")) for f in fiches for s in f.urls)
 
 
 def test_normaliser_keeps_the_binomial():

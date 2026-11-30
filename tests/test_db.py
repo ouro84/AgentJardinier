@@ -197,15 +197,15 @@ def test_species_revision_supersedes_without_erasing(tmp_path):
             "arrosage": pothos.arrosage,
             "saisonnalite": pothos.saisonnalite,
             "exigences": {"froid": 12.0},
-            "sources": list(pothos.sources),
+            "sources": list(pothos.urls),
         },
-        auteur="hermes",
+        auteur="arnaud",
         revise_le=T0,
     )
     fiches = store.species_fiches()
     assert len(fiches) == 25  # still one fiche per species
     latest = next(f for f in fiches if f.espece == "Epipremnum aureum")
-    assert latest.auteur == "hermes" and latest.exigences == {"froid": 12.0}
+    assert latest.auteur == "arnaud" and latest.exigences == {"froid": 12.0}
     with store._engine.connect() as connection:
         total = connection.execute(sa.text("SELECT COUNT(*) FROM connaissances_especes")).scalar()
     assert total == 26  # the seed revision is kept
@@ -233,3 +233,86 @@ def test_species_revision_without_source_is_refused(tmp_path):
             revise_le=T0,
         )
     assert len(store.species_fiches()) == 25
+
+
+# --- Refusals (ADR 0009, issue #65): append-only, the refused revision stops being the truth ---
+
+
+def _hermes_fiche(espece: str, froid: float) -> dict:
+    source = {"extrait": "Keep above 12C.", "consulte_le": "2026-11-30", "verification": "verifiee"}
+    return {
+        "espece": espece,
+        "rang": "espece",
+        "noms_communs": ["Pépéromia"],
+        "synonymes": [],
+        "groupe": "A",
+        "lumiere": "moyen",
+        "arrosage": "sec sur 2 cm",
+        "saisonnalite": "repos",
+        "exigences": {"froid": froid},
+        "sources": [
+            {**source, "url": "https://www.rhs.org.uk/a"},
+            {**source, "url": "https://extension.umn.edu/b"},
+        ],
+    }
+
+
+def _fiche_of(store, espece):
+    return next((f for f in store.species_fiches() if f.espece == espece), None)
+
+
+def test_species_fiches_expose_their_revision_id(tmp_path):
+    store = _store(tmp_path)
+    fiche = store.create_species_revision(_hermes_fiche("Peperomia obtusifolia", 12), "hermes", T0)
+    assert fiche.revision_id is not None
+    assert _fiche_of(store, "Peperomia obtusifolia").revision_id == fiche.revision_id
+
+
+def test_refusing_a_created_fiche_brings_the_ebauche_back(tmp_path):
+    store = _store(tmp_path)
+    store.create_species_revision(_hermes_fiche("Peperomia obtusifolia", 12), "hermes", T0)
+    current = store.refuse_species_fiche("Peperomia obtusifolia", "arrosage faux", "arnaud", T0)
+    assert current is None
+    assert _fiche_of(store, "Peperomia obtusifolia") is None
+    with store._engine.connect() as connection:
+        revisions = connection.execute(sa.text("SELECT COUNT(*) FROM connaissances_especes")).scalar()
+    assert revisions == 26  # nothing erased
+
+
+def test_refusing_a_revision_restores_the_previous_one(tmp_path):
+    store = _store(tmp_path)
+    store.create_species_revision(_hermes_fiche("Epipremnum aureum", 5), "hermes", T0)
+    current = store.refuse_species_fiche("epipremnum aureum", "froid absurde", "arnaud", T0)
+    assert current is not None and current.auteur == "amorce"
+    assert _fiche_of(store, "Epipremnum aureum").exigences["froid"] == 13.0
+
+
+def test_a_new_revision_after_a_refusal_is_the_truth(tmp_path):
+    store = _store(tmp_path)
+    store.create_species_revision(_hermes_fiche("Peperomia obtusifolia", 12), "hermes", T0)
+    store.refuse_species_fiche("Peperomia obtusifolia", "seuil faux", "arnaud", T0)
+    store.create_species_revision(_hermes_fiche("Peperomia obtusifolia", 10), "hermes", T0)
+    assert _fiche_of(store, "Peperomia obtusifolia").exigences == {"froid": 10.0}
+
+
+def test_refusing_without_fiche_or_motif_is_an_error(tmp_path):
+    from agentjardinier.species import SpeciesError
+
+    store = _store(tmp_path)
+    with pytest.raises(SpeciesError, match="no fiche"):
+        store.refuse_species_fiche("Planta inventa", "motif", "arnaud", T0)
+    with pytest.raises(SpeciesError, match="motif"):
+        store.refuse_species_fiche("Epipremnum aureum", "  ", "arnaud", T0)
+
+
+def test_species_refusals_list_motifs_in_order(tmp_path):
+    store = _store(tmp_path)
+    first = store.create_species_revision(_hermes_fiche("Peperomia obtusifolia", 12), "hermes", T0)
+    store.refuse_species_fiche("Peperomia obtusifolia", "seuil faux", "arnaud", T0)
+    second = store.create_species_revision(_hermes_fiche("Peperomia obtusifolia", 10), "hermes", T0)
+    store.refuse_species_fiche("Peperomia obtusifolia", "source morte", "arnaud", T0)
+    refus = store.species_refusals()
+    assert [(r.espece, r.revision_id, r.motif, r.auteur_revision) for r in refus] == [
+        ("Peperomia obtusifolia", first.revision_id, "seuil faux", "hermes"),
+        ("Peperomia obtusifolia", second.revision_id, "source morte", "hermes"),
+    ]
