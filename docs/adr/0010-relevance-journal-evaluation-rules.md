@@ -5,7 +5,7 @@ status: accepted
 # Journal de pertinence : ce qui se note, par quel canal, et comment se calculent S1-S4
 
 > Acceptée par Arnaud le 2026-11-30 (grilling de l'issue #22, PR #88).
-> Amendée le 2026-11-30 (familles lumière et météo, à l'implémentation du prompt enrichi).
+> Amendée le 2026-11-30 (familles lumière, saison et météo, à l'implémentation du prompt enrichi).
 > Précise l'ADR 0002 (entrées du Conseil) et l'ADR 0004 (un tool d'écriture de plus), sans les
 > modifier.
 
@@ -87,7 +87,9 @@ falsifiable.
     data (`config/thresholds.yaml`, `lumiere.part_jour_eclairee_min`, 0,5 par défaut, à caler
     sur les Relevés de #20). Moins de 12 Relevés soleil levé sur la fenêtre : la famille reste
     inactive, faute de données ;
-  - **saison** : une fenêtre de calendrier ouverte pour l'espèce ;
+  - **saison** : une fenêtre de calendrier ouverte pour la plante ce mois-ci (rempotage, taille,
+    bouturage, engrais, note de guidance de l'espèce). Une fenêtre ouverte les 12 mois ne compte
+    pas : elle ne dit rien de la saison et ferait de la plante un candidat permanent ;
   - **météo** : la température relevée passe sous le seuil de gel ou au-dessus du seuil de
     canicule. Ce sont les seuils de la consigne météo (M2b), sortis du code vers la data
     (`config/thresholds.yaml`, `meteo.gel` et `meteo.canicule`, 0 °C et 32 °C par défaut) :
