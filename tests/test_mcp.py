@@ -180,6 +180,9 @@ def test_seven_tools_with_inventory_driven_descriptions(harness):
         "declare_care",
         "get_history",
         "get_recap",
+        "get_species_gaps",
+        "write_species_fiche",
+        "refuse_species_fiche",
     }
     by_name = {tool["name"]: tool for tool in tools}
     # Descriptions guide the Hermes LLM toward canonical plant names.
