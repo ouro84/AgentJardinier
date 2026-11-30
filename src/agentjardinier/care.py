@@ -99,7 +99,7 @@ def due_care(
                 Retard(plant, ARROSAGE, jours, frequence, saison)
             )
 
-    if calendar.engrais_ouvert(month):
+    if calendar.engrais_ouvert(month, plant):
         engrais_record = last_declarations.get(ENGRAIS)
         if engrais_record is not None:
             jours = _days_since(engrais_record[0], now)
@@ -129,9 +129,10 @@ def _frequence(plant: Plant, type_: str, calendar: Calendar, day: date) -> int:
     return calendar.engrais_jours(plant.groupe)
 
 
-def _allowed(type_: str, calendar: Calendar, day: date) -> bool:
-    # Engrais only falls on days of the open window (Clemson HGIC 1450).
-    return type_ != ENGRAIS or calendar.engrais_ouvert(day.month)
+def _allowed(type_: str, calendar: Calendar, day: date, plant: Plant) -> bool:
+    # Engrais only falls on days of the open window (Clemson HGIC 1450),
+    # the plant's fiche window first (ADR 0009).
+    return type_ != ENGRAIS or calendar.engrais_ouvert(day.month, plant)
 
 
 def _next_due(
@@ -147,7 +148,7 @@ def _next_due(
     while day <= fin:
         if (day - anchor).days >= _frequence(
             plant, type_, calendar, day
-        ) and _allowed(type_, calendar, day):
+        ) and _allowed(type_, calendar, day, plant):
             return day
         day += timedelta(days=1)
     return None
@@ -204,7 +205,7 @@ def care_schedule(
                 if elapsed is None:
                     break
                 if elapsed >= _frequence(plant, type_, calendar, day) and _allowed(
-                    type_, calendar, day
+                    type_, calendar, day, plant
                 ):
                     anchor = day
                     out.append(Echeance(plant, type_, day, False, 0))
