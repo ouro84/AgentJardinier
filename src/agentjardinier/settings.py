@@ -82,6 +82,9 @@ class Settings(BaseSettings):
         "openrouter:google/gemma-4-31b-it:free"
     )
     static_dir: Path | None = None
+    # Host network on the KNAS (#65): the container binds the published port
+    # itself; 8000 stays the default for local runs.
+    listen_port: int = Field(default=8000)
     # ADR 0009: optional wake-up of Hermes (webhook route + HMAC secret);
     # absent, the daily Hermes job alone documents the Ébauches.
     hermes_webhook_url: str | None = None
