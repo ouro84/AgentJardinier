@@ -5,6 +5,7 @@
 data
 config
 docs
+!docs/knowledge/methode-fiche.md
 tests
 **/__pycache__
 *.pyc
