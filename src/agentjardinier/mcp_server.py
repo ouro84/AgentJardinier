@@ -91,6 +91,16 @@ def history_payload(store, plante: str | None, now: datetime | None = None) -> d
     return payload
 
 
+def _journal_job_call(store, tool: str) -> None:
+    """Journal a Hermes job call before anything else (ADR 0010).
+
+    The call itself proves the job ran (service continuity), even when
+    the surfaces are not loaded or nothing is due.
+    """
+    if store is not None:
+        store.record_job_call(tool, datetime.now(UTC).isoformat())
+
+
 def mount_mcp(app: FastAPI) -> None:
     """Build the tools over app.state and mount the server at /mcp."""
     inventory = app.state.inventory
@@ -164,6 +174,7 @@ def mount_mcp(app: FastAPI) -> None:
     )
     def get_pending_alerts() -> dict:
         store = app.state.snapshot_store
+        _journal_job_call(store, "get_pending_alerts")
         thresholds = app.state.thresholds
         calendar = app.state.calendar
         inventory = app.state.inventory
@@ -192,6 +203,7 @@ def mount_mcp(app: FastAPI) -> None:
     )
     def get_recap() -> dict:
         store = app.state.snapshot_store
+        _journal_job_call(store, "get_recap")
         thresholds = app.state.thresholds
         calendar = app.state.calendar
         inventory = app.state.inventory

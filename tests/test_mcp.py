@@ -232,6 +232,9 @@ def test_get_pending_alerts_records_and_silences(harness):
     # Second call: silences run and the guidance keys are "already told".
     second = _call(client, "get_pending_alerts")
     assert second["sollicitations"] == []
+    # Each job call is journaled, even with nothing to push (ADR 0010).
+    calls = store.job_calls_since("2000-01-01")
+    assert [c["tool"] for c in calls] == ["get_pending_alerts", "get_pending_alerts"]
     with store._engine.connect() as connection:
         count = connection.execute(
             text("SELECT COUNT(*) FROM sollicitations_log")
@@ -292,6 +295,7 @@ def test_get_recap_returns_the_weekly_text(harness):
     assert store.last_sollicitation_by_key(
         f"recap:{datetime.now(UTC).date().isoformat()}"
     ) is not None
+    assert [c["tool"] for c in store.job_calls_since("2000-01-01")] == ["get_recap"]
 
 
 def test_get_history_includes_salon_light_readings(harness):

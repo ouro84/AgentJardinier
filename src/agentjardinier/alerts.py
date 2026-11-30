@@ -44,6 +44,7 @@ from agentjardinier.calendar import (
 )
 from agentjardinier.care import ARROSAGE, Retard, due_care
 from agentjardinier.inventory import Inventory, Plant
+from agentjardinier.journal import is_actionable
 from agentjardinier.rules import (
     AIR_HUMIDE,
     AIR_SEC,
@@ -520,6 +521,7 @@ def record_sollicitations(store: Any, sollicitations: list[Sollicitation], now: 
             cle=sollicitation.cle,
             texte=sollicitation.texte,
             envoyee_le=now.isoformat(),
+            actionnable=is_actionable(sollicitation.type_),
         )
 
 

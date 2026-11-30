@@ -182,7 +182,7 @@ class SpeciesRefusInput(BaseModel):
 
 
 class RatingInput(BaseModel):
-    """One relevance note (E7, grilling Q8): UI-only channel in M3."""
+    """One relevance note from the UI (E7): pertinent or not (ADR 0010)."""
 
     pertinent: bool
 
@@ -725,7 +725,9 @@ def create_app(
         if store is None:
             raise HTTPException(status_code=503, detail="No persistence available yet.")
         sollicitations = store.recent_sollicitations(limit=50)
-        notations = store.latest_ratings([s["id"] for s in sollicitations])
+        notations = store.latest_notations(
+            "sollicitation", [s["id"] for s in sollicitations]
+        )
         items = []
         for s in sollicitations:
             note = notations.get(s["id"])
@@ -737,7 +739,12 @@ def create_app(
                     "texte": s["texte"],
                     "envoyee_le": s["envoyee_le"],
                     "notation": (
-                        {"pertinent": note[0], "rated_at": note[1]}
+                        {
+                            "pertinent": note["note"] == "pertinent",
+                            "note": note["note"],
+                            "motif": note["motif"],
+                            "rated_at": note["notee_le"],
+                        }
                         if note is not None
                         else None
                     ),
@@ -770,20 +777,26 @@ def create_app(
         status_code=201,
         dependencies=[Depends(guard)],
         description=(
-            "Note une Sollicitation (M3, E7) : append-only - re-noter"
-            " insère une nouvelle ligne, la lecture garde la plus récente."
-            " Canal UI-only en M3 ; un canal Hermes écrirait la même table"
-            " (décision M5)."
+            "Note une Sollicitation depuis l'UI (E7) : append-only -"
+            " re-noter insère une Notation, la lecture garde la plus"
+            " récente. Écrit le journal des Notations (ADR 0010), canal ui."
         ),
     )
     def rating_create(sollicitation_id: int, payload: RatingInput) -> dict[str, object]:
         store = app.state.snapshot_store
         if store is None:
             raise HTTPException(status_code=503, detail="No persistence available yet.")
-        if not store.sollicitation_exists(sollicitation_id):
+        if not store.item_exists("sollicitation", sollicitation_id):
             raise HTTPException(status_code=404, detail="Unknown sollicitation")
         rated_at = datetime.now(UTC).isoformat()
-        rating_id = store.create_rating(sollicitation_id, payload.pertinent, rated_at)
+        rating_id = store.create_notation(
+            "sollicitation",
+            sollicitation_id,
+            "pertinent" if payload.pertinent else "non_pertinent",
+            None,
+            "ui",
+            rated_at,
+        )
         return {
             "id": rating_id,
             "sollicitation_id": sollicitation_id,
