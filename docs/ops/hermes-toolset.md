@@ -37,8 +37,9 @@ mcp_servers:
     enabled: true
 ```
 
-Les 7 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
-`get_alerts` (M2a), puis `get_pending_alerts` et `get_recap` (M2b, jobs — voir § 5).
+Les 10 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
+`get_alerts` (M2a), puis `get_pending_alerts` et `get_recap` (M2b, jobs — voir § 5), puis
+`get_species_gaps`, `write_species_fiche` et `refuse_species_fiche` (#65, fiches — voir § 8).
 Leurs descriptions portent les **noms canoniques des plantes** (l'Inventaire les
 injecte au démarrage) — c'est ce qui guide Hermes vers « Grand Pothos » plutôt que « le pothos ».
 
@@ -83,7 +84,7 @@ Sur **Telegram** (canal acté) :
 
 ADR 0004 : Hermes possède l'horloge. Les deux jobs se créent dans l'IHM Hermes
 (**geste d'Arnaud**), sur le modèle du brief matinal. Prérequis : `/health` répond
-`"calendar":"loaded"` et les 7 tools apparaissent dans le toolset (un redéploiement
+`"calendar":"loaded"` et les 10 tools apparaissent dans le toolset (un redéploiement
 suffit : Hermes redécouvre les tools au list).
 
 Job 1 — polling des alertes :
@@ -118,7 +119,7 @@ Job 2 — récap hebdomadaire :
 
 | Symptôme | Première vérification | Suite |
 |---|---|---|
-| Job silencieux | le container Hermes tourne ? | les 7 tools apparaissent dans le toolset ? `/health` d'abord |
+| Job silencieux | le container Hermes tourne ? | les 10 tools apparaissent dans le toolset ? `/health` d'abord |
 | Récap sans « Conseil de la semaine » | logs du container (cascade LLM) | quotas free tier — le récap reste actionnable sans Conseil (S3 ne compte pas cette semaine-là) |
 | Sollicitations répétées | `sollicitations_log` (clé + dernier envoi) | la fenêtre de silence doit tenir — sinon redéployer et ouvrir une issue |
 | Récap > 6 min sans réponse | timeout du job < 400 s dans l'IHM | remonter le timeout, relancer le job |
@@ -140,3 +141,103 @@ fichier Python lancé par Hermes en `command:`/`args:`, protocole stdio vers Her
 vers l'API interne avec le bearer depuis une variable d'environnement) reprendrait les 5 tools à
 l'identique. À ne construire que si l'entrée URL posait problème — la surface HTTP streamable
 est le chemin acté (mesure du 2026-11-18 : Hermes lit `headers` sur les serveurs URL).
+
+## 8. Rédaction des Fiches espèce par Hermes (#65, ADR 0009)
+
+Une plante ajoutée sous une espèce inconnue est une **Ébauche**. L'app réveille Hermes par
+webhook ; un job Hermes lit les lacunes, rédige la fiche par recherche web et l'écrit par MCP ;
+l'app ouvre chaque source avant d'enregistrer ; Hermes notifie Arnaud, qui peut refuser après
+coup (Telegram ou app). Les gestes ci-dessous sont **d'Arnaud**, dans cet ordre.
+
+### 8.1 Prérequis
+
+- [ ] App déployée avec #65 (migration 0007 jouée au démarrage) et les 10 tools visibles.
+- [ ] `curl http://localhost:8644/health` répond (plateforme webhook Hermes déjà active).
+
+### 8.2 Job « documenter les Ébauches »
+
+Créer le job dans l'IHM Hermes (ou `hermes cron create`), sur le modèle des jobs du § 5 :
+
+| Champ | Valeur |
+|---|---|
+| Nom | `jardinier-fiches` |
+| Cadence | quotidienne, 09h00 (Europe/Paris) — le filet si un réveil se perd |
+| Livraison | Telegram (même canal que les Sollicitations) |
+| Timeout | **≥ 900 s** (recherche web + ouverture des sources par l'app) |
+| Tâche | le prompt ci-dessous |
+
+```text
+Tu tiens la mémoire des espèces du jardinier d'Arnaud (toolset agentjardinier).
+1. Appelle get_species_gaps.
+2. noms_a_preciser : pour chaque entrée, demande à Arnaud le nom latin de l'espèce
+   de ces plantes (ou une photo). Ne rédige aucune fiche pour elles.
+3. a_documenter et a_reprendre : pour chaque entrée, suis strictement `methode`.
+   Recherche avec le navigateur, ouvre chaque page que tu cites, copie l'extrait
+   mot pour mot. Si motifs_refus n'est pas vide, traite chaque motif. Appelle
+   write_species_fiche avec un objet au format `schema`. Sur erreur, lis-la, change
+   de sources si besoin et réessaie, deux fois au plus.
+4. Pour chaque fiche écrite, envoie à Arnaud un message court : espèce, plantes
+   couvertes, groupe, seuils, sources avec leur statut (signale « non vérifiable »),
+   puis « Pour refuser : réponds "refuse la fiche <espèce> : <motif>" ou passe par
+   l'app ».
+5. sur_demande : n'y touche que si Arnaud le demande.
+S'il n'y a rien à faire, n'envoie aucun message.
+```
+
+### 8.3 Route webhook (réveil immédiat)
+
+Depuis le container Hermes (même méthode que la route `panier-omq`) :
+
+```bash
+hermes webhook subscribe jardinier-fiches \
+  --description "Réveil du job jardinier-fiches par AgentJardinier (#65)" \
+  --signature generic \
+  --cron-job jardinier-fiches \
+  --prompt "Événement AgentJardinier : {evenement} pour {espece}."
+```
+
+La commande affiche l'URL (`http://127.0.0.1:8644/webhooks/jardinier-fiches`) et un secret
+masqué ; le secret complet est dans `webhook_subscriptions.json` du home Hermes.
+
+### 8.4 Brancher l'app
+
+Dans le `.env` du host AgentJardinier (600), **jamais par la conversation** :
+
+```bash
+HERMES_WEBHOOK_URL=http://127.0.0.1:8644/webhooks/jardinier-fiches
+HERMES_WEBHOOK_SECRET=<secret de la route>
+```
+
+Puis `docker compose up -d` (le container relit son `.env`). Sans ces deux lignes l'app démarre
+quand même : seul le job quotidien documente les Ébauches.
+
+### 8.5 Bloc AGENTS.md Hermes (ajout)
+
+Ajouter au bloc Jardinier du § 3 :
+
+```markdown
+- Fiches espèce : quand Arnaud refuse une fiche (« refuse la fiche X : motif »),
+  appelle refuse_species_fiche avec l'espèce et son motif, sans le reformuler.
+  Quand il demande de documenter ou de revoir une espèce, suis la tâche du job
+  jardinier-fiches pour cette seule espèce.
+```
+
+### 8.6 Protocole de verdict (#65)
+
+1. Arnaud ajoute dans l'app une vraie plante d'une espèce absente de la mémoire (binôme latin).
+2. Sans autre geste : une fiche est écrite (≥ 2 domaines, ≥ 2 sources vérifiées), l'Ébauche
+   disparaît de la fiche plante, la notification arrive sur Telegram.
+3. Arnaud refuse la fiche depuis l'app avec un motif : la plante redevient une Ébauche, Hermes
+   est réveillé, une nouvelle fiche arrive en tenant compte du motif.
+4. Constat SSH : `connaissances_especes` (révisions `hermes`, sources avec extrait et statut) et
+   `refus_fiches` (motif) dans la base du volume ; logs du container sans erreur de réveil.
+
+### 8.7 Troubleshooting
+
+| Symptôme | Première vérification | Suite |
+|---|---|---|
+| Ébauche jamais documentée | `hermes webhook list` : la route existe ? logs app : « Hermes wake-up off/failed » | `.env` du host (URL + secret), `docker compose up -d` ; le job quotidien rattrape |
+| Réveil refusé (HTTP 401/404) | secret de l'app = secret de la route ? | recopier le secret, relancer le container |
+| `write_species_fiche` refuse toujours | message d'erreur : source 404, page sans le nom, < 2 vérifiées | sources institutionnelles bloquées par l'anti-bot : en citer d'autres |
+| Hermes rédige pour un nom commun | `get_species_gaps` doit le classer en `noms_a_preciser` | corriger l'espèce de la plante dans l'app (nom latin) |
+
