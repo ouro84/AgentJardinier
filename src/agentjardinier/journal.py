@@ -13,6 +13,7 @@ Locked verdict (grilling 2026-11-30, ADR 0010):
   carrying an action is; the weekly recap only when it carries its Conseil.
 """
 
+import re
 from typing import Any
 
 CIBLES = ("sollicitation", "conseil")
@@ -58,6 +59,30 @@ def reference(cible: str, cible_id: int) -> str:
     return f"{_PREFIXES[cible]}{cible_id}"
 
 
+def avec_reference(texte: str, cible: str, cible_id: int) -> str:
+    """The relayed text: the journaled text plus its reference line."""
+    return f"{texte}\nréf. {reference(cible, cible_id)}"
+
+
+_REFERENCE = re.compile(r"^\s*(?:r[ée]f\.?\s*)?([SsCc])\s*(\d+)\s*$")
+
+
+def parse_reference(texte: str) -> tuple[str, int]:
+    """``S412`` / ``réf. C87`` -> (cible, id); anything else is refused.
+
+    Hermes reads the reference in the message Arnaud answers; it never
+    guesses the item (ADR 0010).
+    """
+    match = _REFERENCE.match(texte or "")
+    if match is None:
+        raise JournalError(
+            f"référence illisible : {texte!r} (attendu S<nombre> pour une"
+            " Sollicitation ou C<nombre> pour un Conseil)"
+        )
+    cible = "sollicitation" if match.group(1).upper() == "S" else "conseil"
+    return cible, int(match.group(2))
+
+
 def noter(
     store: Any,
     cible: str,
@@ -77,13 +102,13 @@ def noter(
     if cible == "conseil":
         conseil = store.advice_by_id(cible_id)
         if conseil is None:
-            raise JournalNotFound(f"unknown Conseil {cible_id}")
+            raise JournalNotFound(f"Conseil C{cible_id} inconnu")
         if conseil["origine"] != "demande":
             raise JournalError(
                 "ce Conseil vient du récap : il se note avec le récap, pas à part"
             )
     elif not store.item_exists(cible, cible_id):
-        raise JournalNotFound(f"unknown Sollicitation {cible_id}")
+        raise JournalNotFound(f"Sollicitation S{cible_id} inconnue")
     notation_id = store.create_notation(cible, cible_id, note, motif, canal, notee_le)
     return {
         "id": notation_id,
@@ -103,7 +128,7 @@ def confirmer_cas(store: Any, conseil_id: int, raison: str, confirme_le: str) ->
 
     conseil = store.advice_by_id(conseil_id)
     if conseil is None:
-        raise JournalNotFound(f"unknown Conseil {conseil_id}")
+        raise JournalNotFound(f"Conseil C{conseil_id} inconnu")
     if not is_candidate(conseil["facteurs"] or {}):
         raise JournalError(
             "ce Conseil n'est pas un candidat multi-facteur"

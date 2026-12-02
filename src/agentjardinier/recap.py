@@ -37,7 +37,7 @@ from agentjardinier.alerts import (
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import ARROSAGE, due_care
 from agentjardinier.inventory import Inventory, Plant
-from agentjardinier.journal import is_actionable
+from agentjardinier.journal import avec_reference, is_actionable, reference
 from agentjardinier.thresholds import Thresholds
 
 
@@ -192,7 +192,7 @@ def recap_payload(
     lines.append(_action_line(inventory, retards, demandes, etats, guidance, cible))
     texte = "\n".join(lines)
 
-    store.create_sollicitation(
+    recap_id = store.create_sollicitation(
         type_="recap",
         plante=None,
         cle=f"recap:{now.date().isoformat()}",
@@ -201,7 +201,8 @@ def recap_payload(
         actionnable=is_actionable("recap", conseil_inclus=conseil_texte is not None),
     )
     return {
-        "texte": texte,
+        "texte": avec_reference(texte, "sollicitation", recap_id),
+        "ref": reference("sollicitation", recap_id),
         "genere_le": now.isoformat(),
         "conseil_inclus": conseil_texte is not None,
         "conseil_erreur": conseil_erreur,

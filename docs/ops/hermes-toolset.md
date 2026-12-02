@@ -37,9 +37,10 @@ mcp_servers:
     enabled: true
 ```
 
-Les 10 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
+Les 11 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
 `get_alerts` (M2a), puis `get_pending_alerts` et `get_recap` (M2b, jobs — voir § 5), puis
-`get_species_gaps`, `write_species_fiche` et `refuse_species_fiche` (#65, fiches — voir § 8).
+`get_species_gaps`, `write_species_fiche` et `refuse_species_fiche` (#65, fiches — voir § 8),
+puis `rate` (#22, notation — voir § 9).
 Leurs descriptions portent les **noms canoniques des plantes** (l'Inventaire les
 injecte au démarrage) — c'est ce qui guide Hermes vers « Grand Pothos » plutôt que « le pothos ».
 
@@ -84,7 +85,7 @@ Sur **Telegram** (canal acté) :
 
 ADR 0004 : Hermes possède l'horloge. Les deux jobs se créent dans l'IHM Hermes
 (**geste d'Arnaud**), sur le modèle du brief matinal. Prérequis : `/health` répond
-`"calendar":"loaded"` et les 10 tools apparaissent dans le toolset (un redéploiement
+`"calendar":"loaded"` et les 11 tools apparaissent dans le toolset (un redéploiement
 suffit : Hermes redécouvre les tools au list).
 
 Job 1 — polling des alertes :
@@ -119,7 +120,7 @@ Job 2 — récap hebdomadaire :
 
 | Symptôme | Première vérification | Suite |
 |---|---|---|
-| Job silencieux | le container Hermes tourne ? | les 10 tools apparaissent dans le toolset ? `/health` d'abord |
+| Job silencieux | le container Hermes tourne ? | les 11 tools apparaissent dans le toolset ? `/health` d'abord |
 | Récap sans « Conseil de la semaine » | logs du container (cascade LLM) | quotas free tier — le récap reste actionnable sans Conseil (S3 ne compte pas cette semaine-là) |
 | Sollicitations répétées | `sollicitations_log` (clé + dernier envoi) | la fenêtre de silence doit tenir — sinon redéployer et ouvrir une issue |
 | Récap > 6 min sans réponse | timeout du job < 400 s dans l'IHM | remonter le timeout, relancer le job |
@@ -151,7 +152,7 @@ coup (Telegram ou app). Les gestes ci-dessous sont **d'Arnaud**, dans cet ordre.
 
 ### 8.1 Prérequis
 
-- [ ] App déployée avec #65 (migration 0007 jouée au démarrage) et les 10 tools visibles.
+- [ ] App déployée avec #65 (migration 0007 jouée au démarrage) et les tools de fiches visibles.
 - [ ] `curl http://localhost:8644/health` répond (plateforme webhook Hermes déjà active).
 
 ### 8.2 Job « documenter les Ébauches »
@@ -241,3 +242,51 @@ Ajouter au bloc Jardinier du § 3 :
 | `write_species_fiche` refuse toujours | message d'erreur : source 404, page sans le nom, < 2 vérifiées | sources institutionnelles bloquées par l'anti-bot : en citer d'autres |
 | Hermes rédige pour un nom commun | `get_species_gaps` doit le classer en `noms_a_preciser` | corriger l'espèce de la plante dans l'app (nom latin) |
 
+## 9. Notation des Sollicitations par Telegram (#22, ADR 0010)
+
+Arnaud note chaque Sollicitation poussée et chaque Conseil demandé : pertinent, non
+pertinent ou dangereux (avec un motif). À chaud, il **répond au message** dans Telegram ;
+à froid, il passe par l'écran Journal de l'app. Chaque texte servi à Hermes se termine par
+une ligne de référence : `réf. S412` (Sollicitation, récap compris) ou `réf. C87` (Conseil
+demandé). Hermes la relaie telle quelle et la relit pour appeler `rate`.
+
+### 9.1 Prérequis
+
+- [ ] App déployée avec #22 (migrations 0008 et 0009 jouées au démarrage) et les 11 tools
+  visibles, `rate` compris.
+- [ ] Les messages relayés par les jobs se terminent par `réf. S…`.
+
+### 9.2 Bloc AGENTS.md Hermes (ajout)
+
+Ajouter au bloc Jardinier du § 3 :
+
+```markdown
+- Chaque texte de l'outil se termine par une ligne « réf. S… » ou « réf. C… » :
+  relaie-la telle quelle, ne la retire jamais.
+- Notation : quand Arnaud répond à un message relayé par un jugement (« pertinent »,
+  « pas pertinent », « dangereux : motif »), appelle rate avec la référence du message
+  auquel il répond, recopiée telle quelle, et note parmi pertinent, non_pertinent,
+  dangereux. Pour dangereux, passe son motif sans le reformuler. Sans référence lisible,
+  demande-lui laquelle ; ne devine jamais. Confirme en une ligne (« Noté : S412 non
+  pertinent »).
+```
+
+### 9.3 Protocole de vérification
+
+1. Attendre une Sollicitation du job horaire (ou demander un Conseil : « un conseil pour le
+   Grand Pothos ? »). Le message se termine par `réf. S…` (ou `réf. C…`).
+2. Répondre à ce message dans Telegram : « pas pertinent ». Hermes confirme la note.
+3. Ouvrir le Journal de l'app : l'item porte « Noté non pertinent ».
+4. Constat SSH : la table `notations` contient la ligne, canal `hermes`.
+5. Si Hermes ne voit pas le message auquel Arnaud répond (il demande la référence à
+   chaque fois), repli : taper la référence dans la réponse (« S412 pas pertinent »). À
+   tracer sur #22.
+
+### 9.4 Troubleshooting
+
+| Symptôme | Première vérification | Suite |
+|---|---|---|
+| `rate` absent du toolset | l'app est-elle à jour ? (`/health`, version) | redéployer, Hermes redécouvre les tools au list |
+| « référence illisible » | Hermes a-t-il recopié la ligne `réf.` ? | rappeler la règle du bloc AGENTS.md ; repli : référence tapée à la main |
+| « ce Conseil vient du récap » | la référence vise le Conseil embarqué du récap | noter le récap lui-même (sa référence `S…`) |
+| Note « dangereux » refusée | motif vide | redemander le motif à Arnaud |
