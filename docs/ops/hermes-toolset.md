@@ -269,7 +269,13 @@ Ajouter au bloc Jardinier du § 3 :
   dangereux. Pour dangereux, passe son motif sans le reformuler. Sans référence lisible,
   demande-lui laquelle ; ne devine jamais. Confirme en une ligne (« Noté : S412 non
   pertinent »).
+- « Où en est le PoC ? » : get_evaluation, résumé en quelques lignes, chiffres exacts.
 ```
+
+Posé le 02/12/2026 dans `/opt/data/AGENTS.md` (sauvegarde `AGENTS.md.bak-avant-22`). Le
+toolset n'a pas eu besoin d'être relancé : `hermes mcp test AgentJardinier` découvre les 12
+tools. Si Hermes répondait ne pas connaître `rate`, relancer le container Hermes
+(`docker restart hermes`).
 
 ### 9.3 Protocole de vérification
 
