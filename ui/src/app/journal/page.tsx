@@ -1,29 +1,38 @@
-// E7 - Journal de pertinence (Stitch "Sollicitations poussées sur Hermes"):
-// every Sollicitation (the agent's voice) is rated in one tap. The ratings
-// table is append-only; the refetch brings the truth and the S1 counts back
-// from the server.
+// E7 - Journal de pertinence (ADR 0010): pushed Sollicitations and asked
+// Conseils, each with the reference Hermes shows (S… / C…), rated in three
+// levels. Dangerous items come first, then the ones still to rate. The
+// multi-factor candidates (S4) wait below for Arnaud's confirmation. Every
+// write is append-only; the refetch brings the truth back from the server.
 
 "use client";
 
+import { useState } from "react";
 import { Cadre } from "@/components/Cadre";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Notation } from "@/components/Notation";
+import { apiPost } from "@/lib/api";
 import { useEcran } from "@/lib/hooks";
 import { dateCourte, heureCourte, nombreFr } from "@/lib/format";
-import { motSollicitation } from "@/lib/mots";
-import type { Journal } from "@/lib/types";
+import { itemsJournal, motFamille, rubrique, type ItemJournal, type Rubrique } from "@/lib/journal";
+import type { CandidatJournal, Journal } from "@/lib/types";
 
-const TEINTES: Record<string, string> = {
-  alerte_etat: "ambre",
-  retard: "retard",
-  consigne_meteo: "bleu",
-  guidance: "terre",
-  recap: "ok",
+const TITRES: Record<Rubrique, string> = {
+  dangereux: "Notés dangereux",
+  a_noter: "À noter",
+  notee: "Notés",
 };
+
+function pluriel(n: number, mot: string): string {
+  return `${n} ${mot}${n > 1 ? "s" : ""}`;
+}
 
 export default function JournalPage() {
   const { donnees, erreur, chargement, recharger } = useEcran<Journal>("/solicitations");
   const stats = donnees?.stats ?? null;
+  const items = donnees !== null ? itemsJournal(donnees) : [];
+  const rubriques = (["dangereux", "a_noter", "notee"] as const)
+    .map((r) => ({ rubrique: r, items: items.filter((i) => rubrique(i) === r) }))
+    .filter((groupe) => groupe.items.length > 0);
 
   return (
     <Cadre
@@ -31,7 +40,7 @@ export default function JournalPage() {
       sousTitre={
         stats === null
           ? "Lecture du journal…"
-          : `${stats.notees} notée${stats.notees > 1 ? "s" : ""} · ${stats.proactives_ce_mois} poussée${stats.proactives_ce_mois > 1 ? "s" : ""} ce mois`
+          : `${pluriel(stats.notees, "notée")} · ${stats.a_noter} à noter · ${pluriel(stats.proactives_ce_mois, "poussée")} ce mois`
       }
       actions={
         stats !== null && stats.part_pertinents !== null ? (
@@ -40,33 +49,129 @@ export default function JournalPage() {
               Pertinent : <b className="taux">{nombreFr(stats.part_pertinents * 100)} %</b>
             </span>
             <span>objectif ≥ 90 %</span>
+            {stats.dangereux > 0 && <span className="alerte-danger">{pluriel(stats.dangereux, "dangereux")}</span>}
           </span>
         ) : undefined
       }
     >
       <FeuilleAttente chargement={chargement} erreur={erreur} />
       {donnees !== null &&
-        (donnees.sollicitations.length === 0 ? (
-          <FeuilleAttente vide="Aucune Sollicitation poussée sur Hermes pour l'instant." />
+        (items.length === 0 && donnees.candidats.length === 0 ? (
+          <FeuilleAttente vide="Aucune Sollicitation ni Conseil à noter pour l'instant." />
         ) : (
-          <div className="grille-sollicitations">
-            {donnees.sollicitations.map((s) => (
-              <article className="sollicitation" key={s.id}>
-                <div className="sollicitation-tete">
-                  <span className={`pastille pastille--nu pastille--${TEINTES[s.type] ?? "neutre"}`}>
-                    {motSollicitation(s.type)}
-                    {s.plante !== null && ` · ${s.plante}`}
-                  </span>
-                  <span>
-                    {dateCourte(s.envoyee_le)} · {heureCourte(s.envoyee_le)}
-                  </span>
+          <>
+            {rubriques.map((groupe) => (
+              <section className="rubrique-journal" key={groupe.rubrique} aria-labelledby={`rubrique-${groupe.rubrique}`}>
+                <h2 id={`rubrique-${groupe.rubrique}`}>
+                  {TITRES[groupe.rubrique]} <span className="douce">({groupe.items.length})</span>
+                </h2>
+                <div className="grille-sollicitations">
+                  {groupe.items.map((item) => (
+                    <CarteItem item={item} onNote={recharger} key={item.ref} />
+                  ))}
                 </div>
-                <p>« {s.texte} »</p>
-                <Notation sollicitation={s} onNote={recharger} libelle="Ta note :" />
-              </article>
+              </section>
             ))}
-          </div>
+            {donnees.candidats.length > 0 && (
+              <section className="rubrique-journal" aria-labelledby="rubrique-candidats">
+                <h2 id="rubrique-candidats">
+                  Candidats multi-facteur <span className="douce">({donnees.candidats.length})</span>
+                </h2>
+                <p className="douce aide-candidats">
+                  Un Conseil où une plante cumule au moins deux familles de facteurs. Confirme le cas si aucune règle
+                  Home Assistant ne l&apos;aurait produit, et dis pourquoi.
+                </p>
+                <div className="grille-sollicitations">
+                  {donnees.candidats.map((candidat) => (
+                    <CarteCandidat candidat={candidat} onConfirme={recharger} key={candidat.ref} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
         ))}
     </Cadre>
+  );
+}
+
+function CarteItem({ item, onNote }: { item: ItemJournal; onNote: () => void }) {
+  return (
+    <article className={`sollicitation${rubrique(item) === "dangereux" ? " sollicitation--danger" : ""}`}>
+      <div className="sollicitation-tete">
+        <span className={`pastille pastille--nu pastille--${item.teinte}`}>
+          {item.etiquette}
+          {item.plante !== null && ` · ${item.plante}`}
+        </span>
+        <span>
+          <span className="ref">réf. {item.ref}</span> · {dateCourte(item.date)} · {heureCourte(item.date)}
+        </span>
+      </div>
+      <p>« {item.texte} »</p>
+      <Notation cible={item.cible} item={item} onNote={onNote} libelle="Ta note :" />
+    </article>
+  );
+}
+
+function CarteCandidat({ candidat, onConfirme }: { candidat: CandidatJournal; onConfirme: () => void }) {
+  const [raison, setRaison] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [echec, setEchec] = useState(false);
+
+  async function confirmer() {
+    setEnvoi(true);
+    setEchec(false);
+    try {
+      await apiPost("/cas-multifacteur", { conseil_id: candidat.id, raison: raison.trim() });
+      onConfirme();
+    } catch {
+      setEchec(true);
+    }
+    setEnvoi(false);
+  }
+
+  return (
+    <article className="sollicitation">
+      <div className="sollicitation-tete">
+        <span className="pastille pastille--nu pastille--neutre">
+          {candidat.origine === "recap" ? "Conseil du récap" : "Conseil demandé"}
+        </span>
+        <span>
+          <span className="ref">réf. {candidat.ref}</span> · {dateCourte(candidat.horodatage)}
+        </span>
+      </div>
+      <ul className="familles-candidat">
+        {Object.entries(candidat.familles).map(([plante, familles]) => (
+          <li key={plante}>
+            <strong>{plante}</strong>
+            {familles.map((f) => (
+              <span className="pastille pastille--nu pastille--terre" key={f}>
+                {motFamille(f)}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <p>« {candidat.texte} »</p>
+      {candidat.cas !== null ? (
+        <p className="cas-confirme">Cas confirmé : « {candidat.cas.raison} »</p>
+      ) : (
+        <form
+          className="confirmation-cas"
+          onSubmit={(evenement) => {
+            evenement.preventDefault();
+            void confirmer();
+          }}
+        >
+          <label className="champ">
+            <span className="etiquette">Pourquoi une règle Home Assistant ne l&apos;aurait pas produit ?</span>
+            <textarea value={raison} onChange={(evenement) => setRaison(evenement.target.value)} />
+          </label>
+          {echec && <span className="douce">La confirmation n&apos;est pas partie. Réessaie.</span>}
+          <button type="submit" className="bouton bouton--second" disabled={envoi || raison.trim() === ""}>
+            Confirmer le cas
+          </button>
+        </form>
+      )}
+    </article>
   );
 }

@@ -47,3 +47,10 @@ def test_dangereux_requires_a_motif():
 def test_unknown_values_are_refused(cible, note, canal):
     with pytest.raises(JournalError):
         validate_notation(cible, note, None, canal)
+
+
+def test_references():
+    from agentjardinier.journal import reference
+
+    assert reference("sollicitation", 412) == "S412"
+    assert reference("conseil", 87) == "C87"
