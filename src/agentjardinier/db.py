@@ -135,6 +135,17 @@ class Notation(Base):
     notee_le: Mapped[str] = mapped_column(sa.Text)
 
 
+class CasMultifacteur(Base):
+    """A multi-factor candidate confirmed by Arnaud (ADR 0010, S4): append-only."""
+
+    __tablename__ = "cas_multifacteur"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    conseil_id: Mapped[int] = mapped_column(sa.Integer, index=True)
+    raison: Mapped[str] = mapped_column(sa.Text)
+    confirme_le: Mapped[str] = mapped_column(sa.Text)
+
+
 class JobCall(Base):
     """One call of a Hermes job tool (ADR 0010): service-continuity proof."""
 
@@ -477,6 +488,7 @@ class SqliteSnapshotStore:
                     "texte": row.texte,
                     "horodatage": row.horodatage,
                     "origine": row.origine,
+                    "facteurs": json.loads(row.facteurs) if row.facteurs else None,
                 }
                 for row in rows
             ]
@@ -705,6 +717,64 @@ class SqliteSnapshotStore:
                     "notee_le": row.notee_le,
                 }
                 for cid, row in latest.items()
+            }
+
+    def advice_by_id(self, advice_id: int) -> dict[str, Any] | None:
+        """One Conseil with its S4 trace (factors parsed), or None."""
+        with self._session_factory() as session:
+            row = session.get(AdviceLog, advice_id)
+            if row is None:
+                return None
+            return {
+                "id": row.id,
+                "plante": row.plante,
+                "maillon": row.maillon,
+                "texte": row.texte,
+                "horodatage": row.horodatage,
+                "origine": row.origine,
+                "facteurs": json.loads(row.facteurs) if row.facteurs else None,
+            }
+
+    def recent_asked_advice(self, limit: int = 50) -> list[dict[str, Any]]:
+        """The most recent Conseils asked by Arnaud (origine demande, ADR 0010)."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(AdviceLog)
+                .where(AdviceLog.origine == "demande")
+                .order_by(AdviceLog.id.desc())
+                .limit(limit)
+            ).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "plante": row.plante,
+                    "texte": row.texte,
+                    "horodatage": row.horodatage,
+                }
+                for row in rows
+            ]
+
+    def create_cas(self, conseil_id: int, raison: str, confirme_le: str) -> int:
+        """Append one confirmed multi-factor case (S4)."""
+        with self._session_factory() as session, session.begin():
+            row = CasMultifacteur(conseil_id=conseil_id, raison=raison, confirme_le=confirme_le)
+            session.add(row)
+            session.flush()
+            return int(row.id)
+
+    def latest_cas(self, conseil_ids: list[int]) -> dict[int, dict[str, str]]:
+        """Latest confirmation per Conseil id."""
+        if not conseil_ids:
+            return {}
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(CasMultifacteur)
+                .where(CasMultifacteur.conseil_id.in_(conseil_ids))
+                .order_by(CasMultifacteur.id)
+            ).scalars()
+            return {
+                row.conseil_id: {"raison": row.raison, "confirme_le": row.confirme_le}
+                for row in rows
             }
 
     def record_job_call(self, tool: str, appele_le: str) -> None:

@@ -13,6 +13,8 @@ Locked verdict (grilling 2026-11-30, ADR 0010):
   carrying an action is; the weekly recap only when it carries its Conseil.
 """
 
+from typing import Any
+
 CIBLES = ("sollicitation", "conseil")
 NOTES = ("pertinent", "non_pertinent", "dangereux")
 CANAUX = ("ui", "hermes")
@@ -42,3 +44,72 @@ def validate_notation(cible: str, note: str, motif: str | None, canal: str) -> N
         raise JournalError(f"unknown channel '{canal}' (expected one of {CANAUX})")
     if note == "dangereux" and not (motif or "").strip():
         raise JournalError("a 'dangereux' Notation needs a motif")
+
+
+class JournalNotFound(LookupError):
+    """The rated item (or the confirmed Conseil) does not exist."""
+
+
+_PREFIXES = {"sollicitation": "S", "conseil": "C"}
+
+
+def reference(cible: str, cible_id: int) -> str:
+    """The short reference ending every text served to Hermes (ADR 0010)."""
+    return f"{_PREFIXES[cible]}{cible_id}"
+
+
+def noter(
+    store: Any,
+    cible: str,
+    cible_id: int,
+    note: str,
+    motif: str | None,
+    canal: str,
+    notee_le: str,
+) -> dict[str, Any]:
+    """The one rating entry point, shared by the UI endpoint and Hermes.
+
+    Raises JournalNotFound on an unknown item, JournalError when the
+    Notation breaks ADR 0010 (including a Conseil that is not an asked one:
+    the recap's Conseil is rated with the recap).
+    """
+    validate_notation(cible, note, motif, canal)
+    if cible == "conseil":
+        conseil = store.advice_by_id(cible_id)
+        if conseil is None:
+            raise JournalNotFound(f"unknown Conseil {cible_id}")
+        if conseil["origine"] != "demande":
+            raise JournalError(
+                "ce Conseil vient du récap : il se note avec le récap, pas à part"
+            )
+    elif not store.item_exists(cible, cible_id):
+        raise JournalNotFound(f"unknown Sollicitation {cible_id}")
+    notation_id = store.create_notation(cible, cible_id, note, motif, canal, notee_le)
+    return {
+        "id": notation_id,
+        "cible": cible,
+        "cible_id": cible_id,
+        "ref": reference(cible, cible_id),
+        "note": note,
+        "motif": motif.strip() if motif and motif.strip() else None,
+        "canal": canal,
+        "notee_le": notee_le,
+    }
+
+
+def confirmer_cas(store: Any, conseil_id: int, raison: str, confirme_le: str) -> dict[str, Any]:
+    """Confirm a multi-factor candidate (S4) with Arnaud's reason."""
+    from agentjardinier.facteurs import is_candidate
+
+    conseil = store.advice_by_id(conseil_id)
+    if conseil is None:
+        raise JournalNotFound(f"unknown Conseil {conseil_id}")
+    if not is_candidate(conseil["facteurs"] or {}):
+        raise JournalError(
+            "ce Conseil n'est pas un candidat multi-facteur"
+            " (aucune plante avec au moins deux familles actives)"
+        )
+    if not raison.strip():
+        raise JournalError("la raison est obligatoire : pourquoi une règle HA ne l'aurait pas produit")
+    cas_id = store.create_cas(conseil_id, raison.strip(), confirme_le)
+    return {"id": cas_id, "conseil_id": conseil_id, "raison": raison.strip(), "confirme_le": confirme_le}

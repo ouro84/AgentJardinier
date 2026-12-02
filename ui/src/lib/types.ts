@@ -164,22 +164,57 @@ export interface Fiche {
   total: number;
 }
 
+// GET /solicitations (E7, ADR 0010): the Notation in force of an item.
+export interface NotationVue {
+  pertinent: boolean;
+  note: string; // pertinent | non_pertinent | dangereux
+  motif: string | null;
+  canal: string; // ui | hermes
+  rated_at: string;
+}
+
 export interface SollicitationJournal {
   id: number;
+  ref: string;
   type: string;
   plante: string | null;
   texte: string;
   envoyee_le: string;
-  notation: { pertinent: boolean; rated_at: string } | null;
+  actionnable: boolean | null;
+  notation: NotationVue | null;
+}
+
+export interface ConseilJournal {
+  id: number;
+  ref: string;
+  plante: string | null;
+  texte: string;
+  horodatage: string;
+  notation: NotationVue | null;
+}
+
+export interface CandidatJournal {
+  id: number;
+  ref: string;
+  origine: string | null;
+  plante: string | null;
+  texte: string;
+  horodatage: string;
+  familles: Record<string, string[]>; // plant -> its active families (>= 2)
+  cas: { raison: string; confirme_le: string } | null;
 }
 
 export interface Journal {
   generated_at: string;
   sollicitations: SollicitationJournal[];
+  conseils: ConseilJournal[];
+  candidats: CandidatJournal[];
   stats: {
     notees: number;
     pertinents: number;
+    dangereux: number;
     part_pertinents: number | null;
+    a_noter: number;
     proactives_ce_mois: number;
   };
 }

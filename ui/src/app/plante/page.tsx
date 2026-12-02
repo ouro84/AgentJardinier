@@ -206,7 +206,7 @@ function FicheInterne() {
                     <p className="parole" style={{ fontSize: 14 }}>
                       « {sollicitation.texte} »
                     </p>
-                    <Notation sollicitation={sollicitation} onNote={journal.recharger} />
+                    <Notation cible="sollicitation" item={sollicitation} onNote={journal.recharger} />
                   </div>
                 )}
               </section>

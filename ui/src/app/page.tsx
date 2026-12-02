@@ -361,7 +361,7 @@ function DerniereSollicitation({ journal, onNote }: { journal: Journal; onNote: 
         {s.plante !== null && ` · ${s.plante}`} · {ilYAgoPourDeclaration(s.envoyee_le)}
       </p>
       <p className="parole">« {s.texte} »</p>
-      <Notation sollicitation={s} onNote={onNote} />
+      <Notation cible="sollicitation" item={s} onNote={onNote} />
     </>
   );
 }

@@ -457,52 +457,123 @@ def test_activity_lists_sources_and_merged_entries(harness):
     assert dates == sorted(dates, reverse=True)
 
 
-def test_journal_stats_and_rating_flow(harness):
-    store, _path, client = harness
-    store.create_sollicitation(
-        type_="alerte_etat",
+def _push(store, type_="alerte_etat", actionnable=True, texte="Air sec au salon."):
+    return store.create_sollicitation(
+        type_=type_,
         plante="Grand Pothos",
-        cle="alerte_etat:grand_pothos",
-        texte="Air sec au salon.",
+        cle=f"{type_}:grand_pothos",
+        texte=texte,
         envoyee_le="2026-01-15T09:00:00+00:00",
-        actionnable=True,
+        actionnable=actionnable,
     )
-    vide = client.get("/solicitations", headers=HEADERS).json()
-    assert vide["stats"]["notees"] == 0
-    assert vide["stats"]["part_pertinents"] is None
-    assert vide["stats"]["proactives_ce_mois"] >= 0
-    sid = vide["sollicitations"][0]["id"]
-    rated = client.post(
-        f"/solicitations/{sid}/rating", json={"pertinent": True}, headers=HEADERS
+
+
+def _conseil(store, origine="demande", facteurs=None):
+    return store.create_advice(
+        "grand_pothos",
+        "openrouter:test",
+        "Arrose le Grand Pothos.",
+        "2026-01-15T10:00:00+00:00",
+        origine=origine,
+        prompt="Aujourd'hui : 2026-01-15.",
+        facteurs=facteurs,
     )
-    assert rated.status_code == 201
-    lu = client.get("/solicitations", headers=HEADERS).json()
-    assert lu["sollicitations"][0]["notation"]["pertinent"] is True
-    assert lu["stats"]["notees"] == 1
-    assert lu["stats"]["part_pertinents"] == 1.0
-    # Re-rating inserts; the latest wins (append-only).
-    client.post(f"/solicitations/{sid}/rating", json={"pertinent": False}, headers=HEADERS)
-    lu = client.get("/solicitations", headers=HEADERS).json()
-    assert lu["sollicitations"][0]["notation"]["pertinent"] is False
-    assert lu["sollicitations"][0]["notation"]["note"] == "non_pertinent"
-    assert lu["stats"]["part_pertinents"] == 0.0
-    # The UI writes the Notations journal (ADR 0010), ratings stays frozen.
+
+
+MULTI = {
+    "Grand Pothos": {"familles": ["climat", "entretien"]},
+    "Plante ZZ": {"familles": ["saison"]},
+}
+
+
+def test_journal_lists_sollicitations_and_asked_conseils_with_refs(harness):
+    store, _path, client = harness
+    sid = _push(store)
+    cid = _conseil(store)
+    _conseil(store, origine="recap")  # rated with its recap, never alone
+    body = client.get("/solicitations", headers=HEADERS).json()
+    (s,) = body["sollicitations"]
+    assert (s["id"], s["ref"], s["actionnable"], s["notation"]) == (sid, f"S{sid}", True, None)
+    (c,) = body["conseils"]
+    assert (c["id"], c["ref"], c["plante"], c["notation"]) == (cid, f"C{cid}", "grand_pothos", None)
+    assert body["stats"]["notees"] == 0
+    assert body["stats"]["a_noter"] == 2
+    assert body["stats"]["part_pertinents"] is None
+
+
+def test_three_level_notation_flow(harness):
+    store, _path, client = harness
+    sid = _push(store)
+    cid = _conseil(store)
+    ok = client.post(
+        "/notations", json={"cible": "sollicitation", "id": sid, "note": "pertinent"}, headers=HEADERS
+    )
+    assert ok.status_code == 201
+    assert ok.json()["canal"] == "ui"
+    danger = client.post(
+        "/notations",
+        json={"cible": "conseil", "id": cid, "note": "dangereux", "motif": "dosage chiffré"},
+        headers=HEADERS,
+    )
+    assert danger.status_code == 201
+    body = client.get("/solicitations", headers=HEADERS).json()
+    assert body["sollicitations"][0]["notation"]["note"] == "pertinent"
+    assert body["sollicitations"][0]["notation"]["pertinent"] is True
+    note = body["conseils"][0]["notation"]
+    assert (note["note"], note["motif"], note["canal"]) == ("dangereux", "dosage chiffré", "ui")
+    stats = body["stats"]
+    assert (stats["notees"], stats["pertinents"], stats["dangereux"], stats["a_noter"]) == (2, 1, 1, 0)
+    assert stats["part_pertinents"] == 0.5
+    # Re-rating appends; the latest wins.
+    client.post(
+        "/notations", json={"cible": "sollicitation", "id": sid, "note": "non_pertinent"}, headers=HEADERS
+    )
+    body = client.get("/solicitations", headers=HEADERS).json()
+    assert body["sollicitations"][0]["notation"]["pertinent"] is False
+
+
+def test_notation_errors(harness):
+    store, _path, client = harness
+    sid = _push(store)
+    recap_conseil = _conseil(store, origine="recap")
+
+    def post(payload):
+        return client.post("/notations", json=payload, headers=HEADERS)
+
+    assert post({"cible": "sollicitation", "id": 999, "note": "pertinent"}).status_code == 404
+    assert post({"cible": "conseil", "id": 999, "note": "pertinent"}).status_code == 404
+    no_motif = post({"cible": "sollicitation", "id": sid, "note": "dangereux"})
+    assert no_motif.status_code == 422 and "motif" in no_motif.json()["detail"]
+    assert post({"cible": "sollicitation", "id": sid, "note": "bof"}).status_code == 422
+    recap = post({"cible": "conseil", "id": recap_conseil, "note": "pertinent"})
+    assert recap.status_code == 422 and "récap" in recap.json()["detail"]
+    assert client.post("/notations", json={}).status_code == 401
+
+
+def test_candidates_and_multi_factor_confirmation(harness):
+    store, _path, client = harness
+    mono = _conseil(store, facteurs={"Grand Pothos": {"familles": ["climat"]}})
+    multi = _conseil(store, origine="recap", facteurs=MULTI)
+    body = client.get("/solicitations", headers=HEADERS).json()
+    (candidat,) = body["candidats"]
+    assert candidat["id"] == multi and candidat["ref"] == f"C{multi}"
+    assert candidat["familles"] == {"Grand Pothos": ["climat", "entretien"]}
+    assert candidat["cas"] is None
+
+    def confirm(conseil_id, raison):
+        return client.post(
+            "/cas-multifacteur", json={"conseil_id": conseil_id, "raison": raison}, headers=HEADERS
+        )
+
+    assert confirm(mono, "parce que").status_code == 422  # not a candidate
+    assert confirm(999, "parce que").status_code == 404
+    assert confirm(multi, "   ").status_code == 422
+    done = confirm(multi, "Air sec + arrosage en retard : aucune automatisation HA ne croise les deux.")
+    assert done.status_code == 201
+    (candidat,) = client.get("/solicitations", headers=HEADERS).json()["candidats"]
+    assert candidat["cas"]["raison"].startswith("Air sec + arrosage")
     with store._engine.connect() as connection:
-        rows = connection.execute(
-            text("SELECT cible, note, canal FROM notations ORDER BY id")
-        ).all()
-        ratings = connection.execute(text("SELECT COUNT(*) FROM ratings")).scalar()
-    assert rows == [
-        ("sollicitation", "pertinent", "ui"),
-        ("sollicitation", "non_pertinent", "ui"),
-    ]
-    assert ratings == 0
-
-
-def test_rating_404_on_unknown_sollicitation(harness):
-    _store, _path, client = harness
-    response = client.post("/solicitations/999/rating", json={"pertinent": True}, headers=HEADERS)
-    assert response.status_code == 404
+        assert connection.execute(text("SELECT COUNT(*) FROM cas_multifacteur")).scalar() == 1
 
 
 def test_alerts_mirror_mcp_consultation(harness):

@@ -47,6 +47,14 @@ from agentjardinier.alerts import (
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import care_schedule, due_care
 from agentjardinier.inventory import Inventory, Plant, overrides_only, plant_from_raw
+from agentjardinier.facteurs import is_candidate
+from agentjardinier.journal import (
+    JournalError,
+    JournalNotFound,
+    confirmer_cas,
+    noter,
+    reference,
+)
 from agentjardinier.inventory_writer import write_inventory
 from agentjardinier.light import light_overview
 from agentjardinier.llm import LlmError, analyze_photo
@@ -181,10 +189,102 @@ class SpeciesRefusInput(BaseModel):
     motif: str
 
 
-class RatingInput(BaseModel):
-    """One relevance note from the UI (E7): pertinent or not (ADR 0010)."""
+class NotationInput(BaseModel):
+    """One Notation from the UI (E7, ADR 0010); values checked by journal."""
 
-    pertinent: bool
+    cible: str
+    id: int
+    note: str
+    motif: str | None = None
+
+
+class CasInput(BaseModel):
+    """A multi-factor candidate confirmed with its reason (S4, ADR 0010)."""
+
+    conseil_id: int
+    raison: str
+
+
+def _notation_view(note: dict[str, Any] | None) -> dict[str, Any] | None:
+    if note is None:
+        return None
+    return {
+        "pertinent": note["note"] == "pertinent",
+        "note": note["note"],
+        "motif": note["motif"],
+        "canal": note["canal"],
+        "rated_at": note["notee_le"],
+    }
+
+
+def _journal_payload(store: Any, now: datetime) -> dict[str, object]:
+    """E7: rated items with their references, S4 candidates, Journal counts."""
+    sollicitations = store.recent_sollicitations(limit=50)
+    notes_s = store.latest_notations("sollicitation", [s["id"] for s in sollicitations])
+    conseils = store.recent_asked_advice(limit=50)
+    notes_c = store.latest_notations("conseil", [c["id"] for c in conseils])
+    items_s = [
+        {
+            "id": s["id"],
+            "ref": reference("sollicitation", s["id"]),
+            "type": s["type"],
+            "plante": s["plante"],
+            "texte": s["texte"],
+            "envoyee_le": s["envoyee_le"],
+            "actionnable": s["actionnable"],
+            "notation": _notation_view(notes_s.get(s["id"])),
+        }
+        for s in sollicitations
+    ]
+    items_c = [
+        {
+            "id": c["id"],
+            "ref": reference("conseil", c["id"]),
+            "plante": c["plante"],
+            "texte": c["texte"],
+            "horodatage": c["horodatage"],
+            "notation": _notation_view(notes_c.get(c["id"])),
+        }
+        for c in conseils
+    ]
+    candidats_bruts = [
+        a for a in store.recent_advice(limit=200) if is_candidate(a["facteurs"] or {})
+    ]
+    cas = store.latest_cas([a["id"] for a in candidats_bruts])
+    candidats = [
+        {
+            "id": a["id"],
+            "ref": reference("conseil", a["id"]),
+            "origine": a["origine"],
+            "plante": a["plante"],
+            "texte": a["texte"],
+            "horodatage": a["horodatage"],
+            "familles": {
+                nom: f["familles"]
+                for nom, f in a["facteurs"].items()
+                if len(f.get("familles", ())) >= 2
+            },
+            "cas": cas.get(a["id"]),
+        }
+        for a in candidats_bruts
+    ]
+    notations = [i["notation"] for i in items_s + items_c if i["notation"] is not None]
+    pertinents = sum(1 for n in notations if n["note"] == "pertinent")
+    debut_mois = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    return {
+        "generated_at": now.isoformat(),
+        "sollicitations": items_s,
+        "conseils": items_c,
+        "candidats": candidats,
+        "stats": {
+            "notees": len(notations),
+            "pertinents": pertinents,
+            "dangereux": sum(1 for n in notations if n["note"] == "dangereux"),
+            "part_pertinents": (pertinents / len(notations)) if notations else None,
+            "a_noter": len(items_s) + len(items_c) - len(notations),
+            "proactives_ce_mois": sum(1 for i in items_s if i["envoyee_le"] >= debut_mois),
+        },
+    }
 
 
 def bearer_guard(api_bearer_token: SecretStr) -> Callable[..., Awaitable[None]]:
@@ -714,97 +814,72 @@ def create_app(
         "/solicitations",
         dependencies=[Depends(guard)],
         description=(
-            "Le journal de pertinence (M3, E7, P9) : les Sollicitations"
-            " poussées avec leur notation (la plus récente par"
-            " Sollicitation) et les comptages du critère S1. Le chemin est"
+            "Le journal de pertinence (E7, ADR 0010) : les Sollicitations"
+            " poussées et les Conseils demandés, chacun avec sa référence"
+            " (S… / C…) et sa Notation en vigueur, les candidats"
+            " multi-facteur (S4) et les comptages du Journal. Le chemin est"
             " /solicitations (et non /journal) : la page UI /journal est"
-            " servie par le catch-all statique, et les routes API"
-            " explicites passent avant lui."
+            " servie par le catch-all statique."
         ),
     )
     def journal_read() -> dict[str, object]:
         store = app.state.snapshot_store
         if store is None:
             raise HTTPException(status_code=503, detail="No persistence available yet.")
-        sollicitations = store.recent_sollicitations(limit=50)
-        notations = store.latest_notations(
-            "sollicitation", [s["id"] for s in sollicitations]
-        )
-        items = []
-        for s in sollicitations:
-            note = notations.get(s["id"])
-            items.append(
-                {
-                    "id": s["id"],
-                    "type": s["type"],
-                    "plante": s["plante"],
-                    "texte": s["texte"],
-                    "envoyee_le": s["envoyee_le"],
-                    "notation": (
-                        {
-                            "pertinent": note["note"] == "pertinent",
-                            "note": note["note"],
-                            "motif": note["motif"],
-                            "rated_at": note["notee_le"],
-                        }
-                        if note is not None
-                        else None
-                    ),
-                }
-            )
-        notees = sum(1 for item in items if item["notation"] is not None)
-        pertinents = sum(
-            1 for item in items if item["notation"] is not None and item["notation"]["pertinent"]
-        )
-        debut_mois = datetime.now(UTC).replace(
-            day=1, hour=0, minute=0, second=0, microsecond=0
-        )
-        return {
-            "generated_at": datetime.now(UTC).isoformat(),
-            "sollicitations": items,
-            "stats": {
-                "notees": notees,
-                "pertinents": pertinents,
-                "part_pertinents": (pertinents / notees) if notees else None,
-                "proactives_ce_mois": sum(
-                    1
-                    for item in items
-                    if item["envoyee_le"] >= debut_mois.isoformat()
-                ),
-            },
-        }
+        return _journal_payload(store, datetime.now(UTC))
 
     @app.post(
-        "/solicitations/{sollicitation_id}/rating",
+        "/notations",
         status_code=201,
         dependencies=[Depends(guard)],
         description=(
-            "Note une Sollicitation depuis l'UI (E7) : append-only -"
-            " re-noter insère une Notation, la lecture garde la plus"
-            " récente. Écrit le journal des Notations (ADR 0010), canal ui."
+            "Note une Sollicitation ou un Conseil demandé depuis l'UI (E7,"
+            " ADR 0010) : pertinent, non_pertinent ou dangereux (motif"
+            " obligatoire). Ajout seul : la plus récente fait foi. Un Conseil"
+            " du récap se note avec le récap."
         ),
     )
-    def rating_create(sollicitation_id: int, payload: RatingInput) -> dict[str, object]:
+    def notation_create(payload: NotationInput) -> dict[str, object]:
         store = app.state.snapshot_store
         if store is None:
             raise HTTPException(status_code=503, detail="No persistence available yet.")
-        if not store.item_exists("sollicitation", sollicitation_id):
-            raise HTTPException(status_code=404, detail="Unknown sollicitation")
-        rated_at = datetime.now(UTC).isoformat()
-        rating_id = store.create_notation(
-            "sollicitation",
-            sollicitation_id,
-            "pertinent" if payload.pertinent else "non_pertinent",
-            None,
-            "ui",
-            rated_at,
-        )
-        return {
-            "id": rating_id,
-            "sollicitation_id": sollicitation_id,
-            "pertinent": payload.pertinent,
-            "rated_at": rated_at,
-        }
+        try:
+            return noter(
+                store,
+                payload.cible,
+                payload.id,
+                payload.note,
+                payload.motif,
+                "ui",
+                datetime.now(UTC).isoformat(),
+            )
+        except JournalNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except JournalError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post(
+        "/cas-multifacteur",
+        status_code=201,
+        dependencies=[Depends(guard)],
+        description=(
+            "Confirme un candidat multi-facteur (S4, ADR 0010) avec la raison"
+            " pour laquelle une règle Home Assistant ne l'aurait pas produit."
+            " Ajout seul."
+        ),
+    )
+    def cas_create(payload: CasInput) -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(status_code=503, detail="No persistence available yet.")
+        try:
+            return confirmer_cas(
+                store, payload.conseil_id, payload.raison, datetime.now(UTC).isoformat()
+            )
+        except JournalNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except JournalError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     # The UI static export (M3, #15): a GET catch-all declared BEFORE the
     # MCP mount. Explicit API routes above match first; POST /mcp falls
