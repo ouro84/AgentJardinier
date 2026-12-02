@@ -44,7 +44,7 @@ from agentjardinier.calendar import (
 )
 from agentjardinier.care import ARROSAGE, Retard, due_care
 from agentjardinier.inventory import Inventory, Plant
-from agentjardinier.journal import is_actionable
+from agentjardinier.journal import avec_reference, is_actionable, reference
 from agentjardinier.rules import (
     AIR_HUMIDE,
     AIR_SEC,
@@ -510,9 +510,14 @@ def meteo_payload(
     return {"type": type_, "temperature": temperature, "last_snapshot": horodatage}
 
 
-def record_sollicitations(store: Any, sollicitations: list[Sollicitation], now: datetime) -> None:
-    """Append each push to ``sollicitations_log``; no deletion, ever."""
-    for sollicitation in sollicitations:
+def record_sollicitations(
+    store: Any, sollicitations: list[Sollicitation], now: datetime
+) -> list[int]:
+    """Append each push to ``sollicitations_log``; no deletion, ever.
+
+    Returns the journal ids, in order: the references Hermes relays.
+    """
+    return [
         store.create_sollicitation(
             type_=sollicitation.type_,
             plante=sollicitation.plante,
@@ -521,6 +526,8 @@ def record_sollicitations(store: Any, sollicitations: list[Sollicitation], now: 
             envoyee_le=now.isoformat(),
             actionnable=is_actionable(sollicitation.type_),
         )
+        for sollicitation in sollicitations
+    ]
 
 
 def pending_payload(
@@ -544,11 +551,17 @@ def pending_payload(
                 dues.append(s)
         elif not in_silence(store, s, now):
             dues.append(s)
-    record_sollicitations(store, dues, now)
+    ids = record_sollicitations(store, dues, now)
     return {
         "genere_le": now.isoformat(),
         "sollicitations": [
-            {"type": s.type_, "plante": s.plante, "texte": s.texte} for s in dues
+            {
+                "type": s.type_,
+                "plante": s.plante,
+                "ref": reference("sollicitation", sid),
+                "texte": avec_reference(s.texte, "sollicitation", sid),
+            }
+            for s, sid in zip(dues, ids, strict=True)
         ],
         "note": (
             "relaye chaque Sollicitation telle quelle :"

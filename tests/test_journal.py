@@ -54,3 +54,26 @@ def test_references():
 
     assert reference("sollicitation", 412) == "S412"
     assert reference("conseil", 87) == "C87"
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        ("S412", ("sollicitation", 412)),
+        ("réf. C87", ("conseil", 87)),
+        ("  s12 ", ("sollicitation", 12)),
+        ("ref C3", ("conseil", 3)),
+    ],
+)
+def test_parse_reference(texte, attendu):
+    from agentjardinier.journal import parse_reference
+
+    assert parse_reference(texte) == attendu
+
+
+@pytest.mark.parametrize("texte", ["", "S", "412", "X3", "S12 et C4", "S-3"])
+def test_unreadable_reference_is_refused(texte):
+    from agentjardinier.journal import parse_reference
+
+    with pytest.raises(JournalError, match="référence"):
+        parse_reference(texte)

@@ -183,6 +183,7 @@ def test_seven_tools_with_inventory_driven_descriptions(harness):
         "get_species_gaps",
         "write_species_fiche",
         "refuse_species_fiche",
+        "rate",
     }
     by_name = {tool["name"]: tool for tool in tools}
     # Descriptions guide the Hermes LLM toward canonical plant names.
@@ -194,6 +195,8 @@ def test_seven_tools_with_inventory_driven_descriptions(harness):
     assert "get_alerts" in by_name["get_pending_alerts"]["description"]
     # The recap tool states its LLM latency for the job timeout (#25).
     assert "400 s" in by_name["get_recap"]["description"]
+    # The rating tool never guesses the item (ADR 0010).
+    assert "ne devine jamais" in by_name["rate"]["description"]
 
 
 def test_get_states_mirrors_the_http_surface(harness):
@@ -228,6 +231,12 @@ def test_get_pending_alerts_records_and_silences(harness):
         "guidance",
     ]
     assert payload["sollicitations"][0]["plante"] == "Grand Pothos"
+    # Every relayed text ends with its reference (ADR 0010); the journal
+    # keeps the bare text, the UI shows the reference apart.
+    first = payload["sollicitations"][0]
+    assert first["ref"] == "S1"
+    assert first["texte"].endswith("\nréf. S1")
+    assert store.recent_sollicitations()[-1]["texte"] == first["texte"].removesuffix("\nréf. S1")
     assert "un message par Sollicitation" in payload["note"]
     # Second call: silences run and the guidance keys are "already told".
     second = _call(client, "get_pending_alerts")
@@ -269,6 +278,8 @@ def test_get_advice_generates_and_stores(harness):
     store, spy, client = harness
     payload = _call(client, "get_advice")
     assert payload["conseil"].startswith("Conseil de test")
+    assert payload["ref"] == f"C{payload['id']}"
+    assert payload["conseil"].endswith(f"\nréf. C{payload['id']}")
     assert payload["maillon"].startswith("openrouter:")
     assert spy.calls == 1
     with store._engine.connect() as connection:
@@ -290,6 +301,7 @@ def test_get_recap_returns_the_weekly_text(harness):
     store, spy, client = harness
     payload = _call(client, "get_recap")
     assert payload["texte"].startswith("Récap hebdo des plantes du ")
+    assert payload["texte"].endswith(f"\nréf. {payload['ref']}")
     assert payload["conseil_inclus"] is True
     assert spy.calls == 1  # the recap's own conseil call (verdict #25)
     assert "relaye le texte du récap tel quel" in payload["note"]
@@ -310,3 +322,38 @@ def test_get_history_includes_salon_light_readings(harness):
     assert lumiere["sur_24h"]["releves"] == 1
     assert lumiere["sur_7j"]["releves"] == 2
     assert lumiere["sur_7j"]["luminance_moyenne_eclairee"] == 90.0
+
+
+# --- rate (ADR 0010): Hermes writes the Notation Arnaud gave in reply ---
+
+
+def test_rate_records_a_hermes_notation(harness):
+    store, _spy, client = harness
+    pushed = _call(client, "get_pending_alerts")["sollicitations"][0]
+    conseil = _call(client, "get_advice")
+    done = _call(client, "rate", {"ref": f"réf. {pushed['ref']}", "note": "non_pertinent"})
+    assert (done["ref"], done["note"], done["canal"]) == (pushed["ref"], "non_pertinent", "hermes")
+    _call(
+        client,
+        "rate",
+        {"ref": conseil["ref"], "note": "dangereux", "motif": "dosage d'engrais chiffré"},
+    )
+    latest = store.latest_notations("conseil", [conseil["id"]])[conseil["id"]]
+    assert (latest["note"], latest["motif"], latest["canal"]) == (
+        "dangereux",
+        "dosage d'engrais chiffré",
+        "hermes",
+    )
+
+
+def test_rate_errors_are_explicit(harness):
+    store, _spy, client = harness
+    pushed = _call(client, "get_pending_alerts")["sollicitations"][0]
+    recap = _call(client, "get_recap")
+    recap_conseil = store.recent_advice(limit=1)[0]["id"]
+    assert "référence" in _call(client, "rate", {"ref": "le pothos", "note": "pertinent"})["erreur"]
+    assert "inconnu" in _call(client, "rate", {"ref": "S999", "note": "pertinent"})["erreur"]
+    assert "motif" in _call(client, "rate", {"ref": pushed["ref"], "note": "dangereux"})["erreur"]
+    assert "récap" in _call(client, "rate", {"ref": f"C{recap_conseil}", "note": "pertinent"})["erreur"]
+    # The recap itself is rated through its own reference.
+    assert _call(client, "rate", {"ref": recap["ref"], "note": "pertinent"})["note"] == "pertinent"

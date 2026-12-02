@@ -1,4 +1,4 @@
-"""MCP server surface (issues #12, #14, #25, #65, ADR 0004, ADR 0009): ten tools.
+"""MCP server surface (issues #12, #14, #22, #25, #65, ADR 0004/0009/0010): eleven tools.
 
 Locked verdicts (grillings 2026-11-18 and 2026-11-19, traced on the issues):
 
@@ -14,6 +14,11 @@ Locked verdicts (grillings 2026-11-18 and 2026-11-19, traced on the issues):
   starts the silence windows; the hourly Hermes job is its caller), and
   ``get_recap`` (#25: the weekly recap text, journal too; the Sunday job
   is its caller).
+- ``rate`` (#22, ADR 0010): Hermes writes the Notation Arnaud gives in
+  reply to a relayed message, found by the reference that ends every
+  relayed text (``réf. S…`` for a Sollicitation, ``réf. C…`` for an asked
+  Conseil). Same entry point as the UI (``journal.noter``), channel
+  ``hermes``; an unreadable reference is an error, never a guess.
 - Tool descriptions carry the canonical plant names and the five care
   types, generated from the inventory at startup - that is what guides
   the Hermes LLM toward exact names instead of "le pothos".
@@ -34,6 +39,14 @@ from pydantic import SecretStr
 from starlette.requests import Headers
 from starlette.responses import JSONResponse
 
+from agentjardinier.journal import (
+    JournalError,
+    JournalNotFound,
+    avec_reference,
+    noter,
+    parse_reference,
+    reference,
+)
 from agentjardinier.light import light_overview
 
 _DECLARATION_TYPES = "arrosage, rempotage, taille, bouturage, engrais"
@@ -246,7 +259,7 @@ def mount_mcp(app: FastAPI) -> None:
         if store is None or thresholds is None or inventory is None or calendar is None:
             return {"erreur": "surfaces non chargées"}
         try:
-            return generate_advice(
+            result = generate_advice(
                 settings=app.state.settings,
                 inventory=inventory,
                 store=store,
@@ -260,6 +273,35 @@ def mount_mcp(app: FastAPI) -> None:
             return {"erreur": "aucun snapshot disponible"}
         except Exception as exc:  # noqa: BLE001 - LlmError: explicit, no text
             return {"erreur": f"cascade LLM épuisée : {exc}"}
+        # An asked Conseil is rated on its own: its text ends with its
+        # reference (ADR 0010).
+        result["ref"] = reference("conseil", result["id"])
+        result["conseil"] = avec_reference(result["conseil"], "conseil", result["id"])
+        return result
+
+    @mcp.tool(
+        description=(
+            "Enregistre la Notation qu'Arnaud donne en répondant à un message"
+            " relayé (ADR 0010). ref : la référence en fin du message auquel"
+            " il répond (« réf. S412 » pour une Sollicitation, « réf. C87 »"
+            " pour un Conseil demandé) ; recopie-la, ne devine jamais l'item :"
+            " sans référence lisible, demande-la à Arnaud. note : pertinent,"
+            " non_pertinent ou dangereux. motif : obligatoire pour dangereux,"
+            " les mots d'Arnaud sans reformulation. Re-noter remplace la note"
+            " en vigueur (rien ne s'efface)."
+        )
+    )
+    def rate(ref: str, note: str, motif: str | None = None) -> dict:
+        store = app.state.snapshot_store
+        if store is None:
+            return {"erreur": "surfaces non chargées"}
+        try:
+            cible, cible_id = parse_reference(ref)
+            return noter(
+                store, cible, cible_id, note, motif, "hermes", datetime.now(UTC).isoformat()
+            )
+        except (JournalError, JournalNotFound) as exc:
+            return {"erreur": str(exc)}
 
     @mcp.tool(
         description=(
