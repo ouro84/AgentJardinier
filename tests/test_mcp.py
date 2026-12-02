@@ -184,6 +184,7 @@ def test_seven_tools_with_inventory_driven_descriptions(harness):
         "write_species_fiche",
         "refuse_species_fiche",
         "rate",
+        "get_evaluation",
     }
     by_name = {tool["name"]: tool for tool in tools}
     # Descriptions guide the Hermes LLM toward canonical plant names.
@@ -357,3 +358,9 @@ def test_rate_errors_are_explicit(harness):
     assert "récap" in _call(client, "rate", {"ref": f"C{recap_conseil}", "note": "pertinent"})["erreur"]
     # The recap itself is rated through its own reference.
     assert _call(client, "rate", {"ref": recap["ref"], "note": "pertinent"})["note"] == "pertinent"
+
+
+def test_get_evaluation_before_the_period(harness):
+    _store, _spy, client = harness
+    payload = _call(client, "get_evaluation")
+    assert payload["statut"] == "non_demarree"

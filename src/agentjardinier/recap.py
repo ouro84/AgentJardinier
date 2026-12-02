@@ -37,6 +37,7 @@ from agentjardinier.alerts import (
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import ARROSAGE, due_care
 from agentjardinier.inventory import Inventory, Plant
+from agentjardinier.evaluation import evaluation_payload
 from agentjardinier.journal import avec_reference, is_actionable, reference
 from agentjardinier.thresholds import Thresholds
 
@@ -118,6 +119,25 @@ def _action_line(
     )
 
 
+def _rappel_notation(store: Any, settings: Any, now: datetime) -> str | None:
+    """The "à noter" line while the period runs under 80 % coverage (ADR 0010).
+
+    Computed before the recap journals itself: this recap is not counted.
+    """
+    evaluation = evaluation_payload(store, getattr(settings, "evaluation_start", None), now)
+    if evaluation["statut"] != "en_cours":
+        return None
+    s1 = evaluation["s1"]
+    if s1["couverture"] is None or s1["valide"]:
+        return None
+    return (
+        f"À noter : {s1['a_noter']} message(s) attendent ta note"
+        f" (couverture {round(s1['couverture'] * 100)} %,"
+        f" il en faut {round(s1['couverture_min'] * 100)} %)"
+        " => réponds-y sur Telegram ou passe par le Journal."
+    )
+
+
 def recap_payload(
     inventory: Inventory,
     thresholds: Thresholds,
@@ -179,6 +199,9 @@ def recap_payload(
         f"La semaine : {declarations_semaine} Déclaration(s) reçue(s),"
         f" {conseils_semaine} Conseil(s) servi(s)."
     )
+    a_noter = _rappel_notation(store, settings, now)
+    if a_noter is not None:
+        lines.append(a_noter)
 
     if conseil_texte is not None:
         lines.append("Conseil de la semaine :")

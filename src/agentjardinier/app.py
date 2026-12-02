@@ -47,6 +47,7 @@ from agentjardinier.alerts import (
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import care_schedule, due_care
 from agentjardinier.inventory import Inventory, Plant, overrides_only, plant_from_raw
+from agentjardinier.evaluation import evaluation_payload
 from agentjardinier.facteurs import is_candidate
 from agentjardinier.journal import (
     JournalError,
@@ -827,6 +828,24 @@ def create_app(
         if store is None:
             raise HTTPException(status_code=503, detail="No persistence available yet.")
         return _journal_payload(store, datetime.now(UTC))
+
+    @app.get(
+        "/evaluation",
+        dependencies=[Depends(guard)],
+        description=(
+            "Les critères S1-S4 sur la Période d'évaluation (ADR 0010) :"
+            " pertinence et couverture, Conseils dangereux, proactivité par"
+            " mois, cas multi-facteur, interruptions de service. Matière du"
+            " verdict #23. Lecture seule."
+        ),
+    )
+    def evaluation_read() -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(status_code=503, detail="No persistence available yet.")
+        return evaluation_payload(
+            store, app.state.settings.evaluation_start, datetime.now(UTC)
+        )
 
     @app.post(
         "/notations",

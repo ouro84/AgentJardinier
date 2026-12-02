@@ -190,3 +190,59 @@ def test_cascade_failure_degrades_without_killing_the_recap(tmp_path, monkeypatc
     assert store.last_sollicitation_by_key(f"recap:{NOW.date().isoformat()}") is not None
     # Without its Conseil the recap does not count for S3 (ADR 0010).
     assert store.recent_sollicitations(limit=1)[0]["actionnable"] is False
+
+
+def _env(clean_env, **extra):
+    for key, value in {
+        "HA_BASE_URL": "http://192.0.2.10:8123",
+        "HA_TOKEN": "ha-token-value",
+        "API_BEARER_TOKEN": "api-token-value",
+        "OPENROUTER_API_KEY": "k1",
+        "ZAI_API_KEY": "k2",
+        "GOOGLE_API_KEY": "k3",
+        **extra,
+    }.items():
+        clean_env.setenv(key, value)
+
+
+def _push(store, n: int) -> None:
+    for i in range(n):
+        store.create_sollicitation(
+            type_="alerte_etat",
+            plante="Grand Pothos",
+            cle=f"alerte_etat:{i}",
+            texte="Air sec.",
+            envoyee_le=(NOW - timedelta(hours=i + 1)).isoformat(),
+            actionnable=True,
+        )
+
+
+def test_recap_reminds_the_items_to_rate_under_80_percent(tmp_path, monkeypatch, clean_env):
+    _env(clean_env, EVALUATION_START=(NOW - timedelta(days=3)).date().isoformat())
+    monkeypatch.setattr("agentjardinier.llm.generate", _Spy())
+    store = _store(tmp_path)
+    _push(store, 2)
+    payload, _ = _payload(tmp_path, store=store)
+    assert (
+        "À noter : 2 message(s) attendent ta note (couverture 0 %, il en faut 80 %)"
+        " => réponds-y sur Telegram ou passe par le Journal."
+    ) in payload["texte"]
+
+
+def test_recap_says_nothing_to_rate_when_coverage_is_enough(tmp_path, monkeypatch, clean_env):
+    _env(clean_env, EVALUATION_START=(NOW - timedelta(days=3)).date().isoformat())
+    monkeypatch.setattr("agentjardinier.llm.generate", _Spy())
+    store = _store(tmp_path)
+    _push(store, 1)
+    store.create_notation("sollicitation", 1, "pertinent", None, "hermes", NOW.isoformat())
+    payload, _ = _payload(tmp_path, store=store)
+    assert "À noter" not in payload["texte"]
+
+
+def test_recap_says_nothing_to_rate_before_the_period(tmp_path, monkeypatch, clean_env):
+    _env(clean_env)
+    monkeypatch.setattr("agentjardinier.llm.generate", _Spy())
+    store = _store(tmp_path)
+    _push(store, 2)
+    payload, _ = _payload(tmp_path, store=store)
+    assert "À noter" not in payload["texte"]

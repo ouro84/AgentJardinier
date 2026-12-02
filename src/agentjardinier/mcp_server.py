@@ -1,4 +1,4 @@
-"""MCP server surface (issues #12, #14, #22, #25, #65, ADR 0004/0009/0010): eleven tools.
+"""MCP server surface (issues #12, #14, #22, #25, #65, ADR 0004/0009/0010): twelve tools.
 
 Locked verdicts (grillings 2026-11-18 and 2026-11-19, traced on the issues):
 
@@ -19,6 +19,8 @@ Locked verdicts (grillings 2026-11-18 and 2026-11-19, traced on the issues):
   relayed text (``réf. S…`` for a Sollicitation, ``réf. C…`` for an asked
   Conseil). Same entry point as the UI (``journal.noter``), channel
   ``hermes``; an unreadable reference is an error, never a guess.
+- ``get_evaluation`` (#22, ADR 0010): read-only S1-S4 over the Période
+  d'évaluation, same payload as ``GET /evaluation``.
 - Tool descriptions carry the canonical plant names and the five care
   types, generated from the inventory at startup - that is what guides
   the Hermes LLM toward exact names instead of "le pothos".
@@ -302,6 +304,26 @@ def mount_mcp(app: FastAPI) -> None:
             )
         except (JournalError, JournalNotFound) as exc:
             return {"erreur": str(exc)}
+
+    @mcp.tool(
+        description=(
+            "Où en est le PoC : les critères S1-S4 sur la Période"
+            " d'évaluation (ADR 0010). S1 pertinence (>= 90 %, valide à partir"
+            " de 80 % de couverture), S2 Conseils dangereux (0), S3 Conseils"
+            " proactifs actionnables (>= 1 par mois), S4 cas multi-facteur"
+            " (>= 1), et les interruptions de service. Lecture seule : résume"
+            " en quelques lignes, chiffres exacts."
+        )
+    )
+    def get_evaluation() -> dict:
+        store = app.state.snapshot_store
+        if store is None:
+            return {"erreur": "surfaces non chargées"}
+        from agentjardinier.evaluation import evaluation_payload
+
+        return evaluation_payload(
+            store, app.state.settings.evaluation_start, datetime.now(UTC)
+        )
 
     @mcp.tool(
         description=(
