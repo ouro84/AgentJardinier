@@ -6,6 +6,10 @@
   restart`` (arbitrage 1). Missing or invalid file = clear boot failure.
 - Room keys are measured entity_ids (SPEC fait loi); an unknown room key is
   a boot error, not a silent no-op.
+- Optional ``meteo`` (gel/canicule, shared by the weather consigne and the
+  S4 weather factor) and ``lumiere`` (S4 light factor) sections (ADR 0010
+  as amended): their defaults live here so the host copy, outside the
+  tarball, boots unchanged.
 """
 
 from dataclasses import dataclass
@@ -31,9 +35,26 @@ class RoomThresholds:
 
 
 @dataclass(frozen=True)
+class MeteoThresholds:
+    """Outdoor temperature bounds (deg C): the weather consigne and S4 factor."""
+
+    gel: float = 0.0
+    canicule: float = 32.0
+
+
+@dataclass(frozen=True)
+class LumiereThresholds:
+    """S4 light factor: minimum share of naturally lit sun-up readings."""
+
+    part_jour_eclairee_min: float = 0.5
+
+
+@dataclass(frozen=True)
 class Thresholds:
     defaults: RoomThresholds
     overrides: dict[str, RoomThresholds]
+    meteo: MeteoThresholds = MeteoThresholds()
+    lumiere: LumiereThresholds = LumiereThresholds()
 
     def for_entity(self, entity_id: str) -> RoomThresholds:
         return self.overrides.get(entity_id, self.defaults)
@@ -60,6 +81,35 @@ def _room_thresholds(values: dict[str, Any], context: str) -> RoomThresholds:
     if thresholds.froid >= thresholds.chaud:
         raise ValueError(f"{context}: froid must be below chaud")
     return thresholds
+
+
+def _meteo(raw: Any) -> MeteoThresholds:
+    if raw is None:
+        return MeteoThresholds()
+    if not isinstance(raw, dict):
+        raise ValueError("'meteo' must be a mapping")
+    base = MeteoThresholds()
+    meteo = MeteoThresholds(
+        gel=_number(raw.get("gel", base.gel), "meteo.gel"),
+        canicule=_number(raw.get("canicule", base.canicule), "meteo.canicule"),
+    )
+    if meteo.gel >= meteo.canicule:
+        raise ValueError("meteo: gel must be below canicule")
+    return meteo
+
+
+def _lumiere(raw: Any) -> LumiereThresholds:
+    if raw is None:
+        return LumiereThresholds()
+    if not isinstance(raw, dict):
+        raise ValueError("'lumiere' must be a mapping")
+    part = _number(
+        raw.get("part_jour_eclairee_min", LumiereThresholds().part_jour_eclairee_min),
+        "lumiere.part_jour_eclairee_min",
+    )
+    if not 0 < part <= 1:
+        raise ValueError("lumiere.part_jour_eclairee_min must be in ]0, 1]")
+    return LumiereThresholds(part_jour_eclairee_min=part)
 
 
 def load_thresholds(path: Path = DEFAULT_CONFIG_PATH) -> Thresholds:
@@ -96,6 +146,11 @@ def load_thresholds(path: Path = DEFAULT_CONFIG_PATH) -> Thresholds:
                 raise ValueError(f"rooms.{entity_id} must be a mapping")
             merged = {**defaults_raw, **values}
             overrides[entity_id] = _room_thresholds(merged, f"rooms.{entity_id}")
-        return Thresholds(defaults=defaults, overrides=overrides)
+        return Thresholds(
+            defaults=defaults,
+            overrides=overrides,
+            meteo=_meteo(raw.get("meteo")),
+            lumiere=_lumiere(raw.get("lumiere")),
+        )
     except ValueError as exc:
         raise SystemExit(f"Thresholds file {path} is invalid: {exc}") from exc

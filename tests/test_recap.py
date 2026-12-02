@@ -140,6 +140,8 @@ def test_recap_sections_in_locked_order_and_closing_action(tmp_path, monkeypatch
         "Action de la semaine : Grand Pothos, arrosage en retard de 26 jour(s)"
         in texte
     )
+    # The embedded Conseil is traced as the recap's, never as an asked one.
+    assert [a["origine"] for a in store.recent_advice(limit=1)] == ["recap"]
     # Journaled for M5 (type recap, no silence window), actionable (S3).
     assert store.last_sollicitation_by_key(f"recap:{NOW.date().isoformat()}") is not None
     assert store.recent_sollicitations(limit=1)[0]["actionnable"] is True

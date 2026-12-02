@@ -344,12 +344,13 @@ def create_app(
         store = app.state.snapshot_store
         inventory: Inventory | None = app.state.inventory
         thresholds = app.state.thresholds
-        if store is None or thresholds is None or inventory is None:
+        calendar = app.state.calendar
+        if store is None or thresholds is None or inventory is None or calendar is None:
             raise HTTPException(
                 status_code=503,
                 detail=(
-                    "Advice surface unavailable until inventory, thresholds"
-                    " and store are loaded."
+                    "Advice surface unavailable until inventory, thresholds,"
+                    " calendar and store are loaded."
                 ),
             )
         try:
@@ -358,6 +359,7 @@ def create_app(
                 inventory=inventory,
                 store=store,
                 thresholds=thresholds,
+                calendar=calendar,
                 plant_id=plante,
             )
         except AdviceUnknownPlant as exc:

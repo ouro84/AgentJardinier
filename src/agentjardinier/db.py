@@ -476,6 +476,7 @@ class SqliteSnapshotStore:
                     "maillon": row.maillon,
                     "texte": row.texte,
                     "horodatage": row.horodatage,
+                    "origine": row.origine,
                 }
                 for row in rows
             ]
