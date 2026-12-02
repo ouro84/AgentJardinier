@@ -754,6 +754,58 @@ class SqliteSnapshotStore:
                 for row in rows
             ]
 
+    def sollicitations_since(self, cutoff: str) -> list[dict[str, Any]]:
+        """Pushed Sollicitations on/after the cutoff ISO instant, oldest first."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(SollicitationLog)
+                .where(SollicitationLog.envoyee_le >= cutoff)
+                .order_by(SollicitationLog.id)
+            ).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "type": row.type,
+                    "plante": row.plante,
+                    "texte": row.texte,
+                    "envoyee_le": row.envoyee_le,
+                    "actionnable": row.actionnable,
+                }
+                for row in rows
+            ]
+
+    def asked_advice_since(self, cutoff: str) -> list[dict[str, Any]]:
+        """Conseils asked by Arnaud on/after the cutoff, oldest first."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(AdviceLog)
+                .where(AdviceLog.origine == "demande", AdviceLog.horodatage >= cutoff)
+                .order_by(AdviceLog.id)
+            ).scalars()
+            return [
+                {"id": row.id, "plante": row.plante, "texte": row.texte, "horodatage": row.horodatage}
+                for row in rows
+            ]
+
+    def advice_with_factors_since(self, cutoff: str) -> list[dict[str, Any]]:
+        """Every Conseil carrying factors on/after the cutoff (S4 candidates)."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(AdviceLog)
+                .where(AdviceLog.facteurs.is_not(None), AdviceLog.horodatage >= cutoff)
+                .order_by(AdviceLog.id)
+            ).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "plante": row.plante,
+                    "origine": row.origine,
+                    "horodatage": row.horodatage,
+                    "facteurs": json.loads(row.facteurs),
+                }
+                for row in rows
+            ]
+
     def create_cas(self, conseil_id: int, raison: str, confirme_le: str) -> int:
         """Append one confirmed multi-factor case (S4)."""
         with self._session_factory() as session, session.begin():

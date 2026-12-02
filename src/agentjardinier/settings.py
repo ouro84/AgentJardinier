@@ -34,8 +34,15 @@ M4 decision (issue #21 PR B, probe of 2026-11-29):
 - ``VISION_MODELS`` is optional: a dedicated ``provider:model`` cascade for
   the photo prefill (providers: google, openrouter, zai), separate from the
   Conseil cascade. Default = the links the probe saw answer right.
+
+M5 decision (issue #22, ADR 0010):
+
+- ``EVALUATION_START`` is optional: the date (YYYY-MM-DD) the Période
+  d'évaluation starts. Absent: the period has not started, the stats say so.
+  Not a secret; it lives in the host ``.env`` like the other settings.
 """
 
+from datetime import date
 from pathlib import Path
 
 from pydantic import Field, SecretStr, ValidationError, field_validator
@@ -57,6 +64,7 @@ _ENV_KEYS = {
     "vision_models": "VISION_MODELS",
     "static_dir": "STATIC_DIR",
     "ui_dev_origin": "UI_DEV_ORIGIN",
+    "evaluation_start": "EVALUATION_START",
 }
 
 
@@ -90,6 +98,7 @@ class Settings(BaseSettings):
     hermes_webhook_url: str | None = None
     hermes_webhook_secret: SecretStr | None = None
     ui_dev_origin: str | None = None
+    evaluation_start: date | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

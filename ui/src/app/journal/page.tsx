@@ -7,6 +7,7 @@
 "use client";
 
 import { useState } from "react";
+import { BandeauEvaluation } from "@/components/BandeauEvaluation";
 import { Cadre } from "@/components/Cadre";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Notation } from "@/components/Notation";
@@ -14,7 +15,7 @@ import { apiPost } from "@/lib/api";
 import { useEcran } from "@/lib/hooks";
 import { dateCourte, heureCourte, nombreFr } from "@/lib/format";
 import { itemsJournal, motFamille, rubrique, type ItemJournal, type Rubrique } from "@/lib/journal";
-import type { CandidatJournal, Journal } from "@/lib/types";
+import type { CandidatJournal, Evaluation, Journal } from "@/lib/types";
 
 const TITRES: Record<Rubrique, string> = {
   dangereux: "Notés dangereux",
@@ -27,7 +28,13 @@ function pluriel(n: number, mot: string): string {
 }
 
 export default function JournalPage() {
-  const { donnees, erreur, chargement, recharger } = useEcran<Journal>("/solicitations");
+  const journal = useEcran<Journal>("/solicitations");
+  const evaluation = useEcran<Evaluation>("/evaluation");
+  const { donnees, erreur, chargement } = journal;
+  const recharger = () => {
+    journal.recharger();
+    evaluation.recharger();
+  };
   const stats = donnees?.stats ?? null;
   const items = donnees !== null ? itemsJournal(donnees) : [];
   const rubriques = (["dangereux", "a_noter", "notee"] as const)
@@ -54,6 +61,7 @@ export default function JournalPage() {
         ) : undefined
       }
     >
+      {evaluation.donnees !== null && <BandeauEvaluation evaluation={evaluation.donnees} />}
       <FeuilleAttente chargement={chargement} erreur={erreur} />
       {donnees !== null &&
         (items.length === 0 && donnees.candidats.length === 0 ? (

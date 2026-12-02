@@ -752,3 +752,37 @@ def test_photo_analysis_down_is_a_clear_503(harness, monkeypatch):
     _store, _path, client = harness
     response = client.post("/inventory/photo-analysis", headers=HEADERS, json=_photo_payload())
     assert response.status_code == 503
+
+
+# --- GET /evaluation (ADR 0010): S1-S4 over the Période d'évaluation ---
+
+
+def test_evaluation_is_not_started_without_a_start_date(harness):
+    _store, _path, client = harness
+    body = client.get("/evaluation", headers=HEADERS).json()
+    assert body["statut"] == "non_demarree"
+    assert client.get("/evaluation").status_code == 401
+
+
+def test_evaluation_counts_the_period(harness, clean_env):
+    store, _path, client = harness
+    now = datetime.now(UTC)
+    client.app.state.settings = client.app.state.settings.model_copy(
+        update={"evaluation_start": (now - timedelta(days=2)).date()}
+    )
+    sid = store.create_sollicitation(
+        type_="retard",
+        plante="Grand Pothos",
+        cle="retard:grand_pothos:arrosage",
+        texte="Arrosage en retard.",
+        envoyee_le=(now - timedelta(hours=3)).isoformat(),
+        actionnable=True,
+    )
+    store.create_notation("sollicitation", sid, "pertinent", None, "hermes", now.isoformat())
+    store.record_job_call("get_pending_alerts", (now - timedelta(hours=1)).isoformat())
+    store.create_light_reading(now - timedelta(hours=1), "naturelle", "above_horizon", 90.0, 50.0)
+    body = client.get("/evaluation", headers=HEADERS).json()
+    assert body["statut"] == "en_cours"
+    assert (body["s1"]["servis"], body["s1"]["notees"], body["s1"]["part"]) == (1, 1, 1.0)
+    assert body["s3"]["mois"][0]["valeur"] == 1
+    assert body["s2"]["atteint"] is True

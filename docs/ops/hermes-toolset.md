@@ -37,10 +37,10 @@ mcp_servers:
     enabled: true
 ```
 
-Les 11 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
+Les 12 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
 `get_alerts` (M2a), puis `get_pending_alerts` et `get_recap` (M2b, jobs — voir § 5), puis
 `get_species_gaps`, `write_species_fiche` et `refuse_species_fiche` (#65, fiches — voir § 8),
-puis `rate` (#22, notation — voir § 9).
+puis `rate` et `get_evaluation` (#22, notation et stats — voir § 9).
 Leurs descriptions portent les **noms canoniques des plantes** (l'Inventaire les
 injecte au démarrage) — c'est ce qui guide Hermes vers « Grand Pothos » plutôt que « le pothos ».
 
@@ -85,7 +85,7 @@ Sur **Telegram** (canal acté) :
 
 ADR 0004 : Hermes possède l'horloge. Les deux jobs se créent dans l'IHM Hermes
 (**geste d'Arnaud**), sur le modèle du brief matinal. Prérequis : `/health` répond
-`"calendar":"loaded"` et les 11 tools apparaissent dans le toolset (un redéploiement
+`"calendar":"loaded"` et les 12 tools apparaissent dans le toolset (un redéploiement
 suffit : Hermes redécouvre les tools au list).
 
 Job 1 — polling des alertes :
@@ -120,7 +120,7 @@ Job 2 — récap hebdomadaire :
 
 | Symptôme | Première vérification | Suite |
 |---|---|---|
-| Job silencieux | le container Hermes tourne ? | les 11 tools apparaissent dans le toolset ? `/health` d'abord |
+| Job silencieux | le container Hermes tourne ? | les 12 tools apparaissent dans le toolset ? `/health` d'abord |
 | Récap sans « Conseil de la semaine » | logs du container (cascade LLM) | quotas free tier — le récap reste actionnable sans Conseil (S3 ne compte pas cette semaine-là) |
 | Sollicitations répétées | `sollicitations_log` (clé + dernier envoi) | la fenêtre de silence doit tenir — sinon redéployer et ouvrir une issue |
 | Récap > 6 min sans réponse | timeout du job < 400 s dans l'IHM | remonter le timeout, relancer le job |
@@ -252,8 +252,8 @@ demandé). Hermes la relaie telle quelle et la relit pour appeler `rate`.
 
 ### 9.1 Prérequis
 
-- [ ] App déployée avec #22 (migrations 0008 et 0009 jouées au démarrage) et les 11 tools
-  visibles, `rate` compris.
+- [ ] App déployée avec #22 (migrations 0008 et 0009 jouées au démarrage) et les 12 tools
+  visibles, `rate` et `get_evaluation` compris.
 - [ ] Les messages relayés par les jobs se terminent par `réf. S…`.
 
 ### 9.2 Bloc AGENTS.md Hermes (ajout)
@@ -282,7 +282,21 @@ Ajouter au bloc Jardinier du § 3 :
    chaque fois), repli : taper la référence dans la réponse (« S412 pas pertinent »). À
    tracer sur #22.
 
-### 9.4 Troubleshooting
+### 9.4 Démarrer la Période d'évaluation
+
+Geste d'Arnaud, au déploiement M5 (après le 06/12, fin de l'observation #20) : ajouter au
+`.env` du host la date du jour, puis `docker compose up -d`.
+
+```bash
+EVALUATION_START=2026-12-07
+```
+
+Vérification : `GET /evaluation` (ou « où en est le PoC ? » dans Telegram, tool
+`get_evaluation`) répond `"statut": "en_cours"`, jour 1. Le bandeau du Journal affiche S1-S4.
+Le récap du dimanche ajoute une ligne « À noter » tant que la couverture reste sous 80 %.
+Ne plus changer cette date ensuite : les interruptions prolongent la période d'elles-mêmes.
+
+### 9.5 Troubleshooting
 
 | Symptôme | Première vérification | Suite |
 |---|---|---|
@@ -290,3 +304,5 @@ Ajouter au bloc Jardinier du § 3 :
 | « référence illisible » | Hermes a-t-il recopié la ligne `réf.` ? | rappeler la règle du bloc AGENTS.md ; repli : référence tapée à la main |
 | « ce Conseil vient du récap » | la référence vise le Conseil embarqué du récap | noter le récap lui-même (sa référence `S…`) |
 | Note « dangereux » refusée | motif vide | redemander le motif à Arnaud |
+| `get_evaluation` répond « non_demarree » | `EVALUATION_START` dans le `.env` du host ? | l'ajouter (§ 9.4), `docker compose up -d` |
+| Période prolongée sans raison apparente | `continuite.interruptions` de `GET /evaluation` | polling arrêté (Relevés lumière absents) ou jobs Hermes silencieux plus de 24 h |

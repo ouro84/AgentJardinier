@@ -147,3 +147,12 @@ def test_listen_port_defaults_to_8000_and_follows_the_env(clean_env):
     # Host network on the KNAS (#65): the container listens on 8125 itself.
     assert _load(clean_env, {}).listen_port == 8000
     assert _load(clean_env, {"LISTEN_PORT": "8125"}).listen_port == 8125
+
+
+def test_evaluation_start_is_an_optional_date(clean_env):
+    from datetime import date
+
+    assert _load(clean_env, {}).evaluation_start is None
+    assert _load(clean_env, {"EVALUATION_START": "2026-12-07"}).evaluation_start == date(2026, 12, 7)
+    with pytest.raises(SystemExit):
+        _load(clean_env, {"EVALUATION_START": "lundi"})

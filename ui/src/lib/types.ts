@@ -219,6 +219,55 @@ export interface Journal {
   };
 }
 
+// GET /evaluation (ADR 0010): S1-S4 over the Période d'évaluation.
+export interface EvaluationNonDemarree {
+  statut: "non_demarree";
+  note: string;
+}
+
+export interface EvaluationEnCours {
+  statut: "en_cours" | "terminee";
+  debut: string;
+  fin: string;
+  jour: number;
+  continuite: {
+    interruptions: { debut: string; fin: string; heures: number; causes: string[] }[];
+    extension_heures: number;
+  };
+  s1: {
+    servis: number;
+    notees: number;
+    pertinents: number;
+    a_noter: number;
+    part: number | null;
+    couverture: number | null;
+    seuil: number;
+    couverture_min: number;
+    valide: boolean;
+    atteint: boolean;
+  };
+  s2: {
+    valeur: number;
+    seuil: number;
+    atteint: boolean;
+    dossiers: { ref: string; cible: string; plante: string | null; texte: string; motif: string | null; notee_le: string }[];
+  };
+  s3: {
+    mois: { debut: string; fin: string; valeur: number; termine: boolean }[];
+    seuil: number;
+    atteint: boolean;
+  };
+  s4: {
+    candidats: number;
+    valeur: number;
+    seuil: number;
+    atteint: boolean;
+    cas: { ref: string; raison: string; confirme_le: string }[];
+  };
+}
+
+export type Evaluation = EvaluationNonDemarree | EvaluationEnCours;
+
 // POST /inventory/photo-analysis (issue #21 PR B): vision candidates, each
 // matched to its Fiche espèce (null = not documented yet).
 export interface FichePhoto {

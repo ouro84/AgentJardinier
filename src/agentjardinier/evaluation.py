@@ -1,0 +1,210 @@
+"""S1-S4 over the Période d'évaluation (ADR 0010): the verdict material.
+
+``evaluer`` is pure (data in, payload out, no clock, no store);
+``evaluation_payload`` gathers the store rows and calls it.
+
+Locked rules (ADR 0010, grilling #22):
+
+- The period starts at ``EVALUATION_START`` (00:00 UTC of that date) and
+  lasts 3 calendar months, extended by the total duration of the service
+  interruptions. No start date: the period has not started.
+- An interruption is a silence of more than 24 h in the polling cycles (one
+  Relevé lumière per cycle, never purged) or in the Hermes job calls; the
+  two are merged, an ongoing silence counts up to now.
+- Items: pushed Sollicitations and asked Conseils sent within the period.
+- S1 = pertinent / rated; coverage = rated / served; S1 is valid from 80 %
+  coverage and reached at 90 % pertinent.
+- S2 = items whose Notation in force is dangereux (0 required), with their
+  dossier.
+- S3 = per counter month, pushed actionable Sollicitations rated pertinent
+  (at least 1 every month).
+- S4 = confirmed multi-factor cases among the period's candidates (>= 1).
+"""
+
+import calendar
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+from agentjardinier.facteurs import is_candidate
+from agentjardinier.journal import reference
+
+SEUIL_S1 = 0.9
+COUVERTURE_MIN = 0.8
+TROU_MAX = timedelta(hours=24)
+DUREE_MOIS = 3
+
+
+@dataclass(frozen=True)
+class Donnees:
+    """The rows the evaluation reads, already loaded from the store."""
+
+    sollicitations: list[dict[str, Any]]
+    conseils: list[dict[str, Any]]  # asked Conseils (origine demande)
+    notations_s: dict[int, dict[str, Any]]
+    notations_c: dict[int, dict[str, Any]]
+    conseils_facteurs: list[dict[str, Any]]  # every Conseil with factors
+    cas: dict[int, dict[str, Any]]
+    cycles: list[str]  # polling cycle instants (ISO, UTC)
+    jobs: list[str]  # Hermes job call instants (ISO, UTC)
+
+
+def ajouter_mois(instant: datetime, mois: int) -> datetime:
+    """Calendar months, the day clamped to the target month's length."""
+    total = instant.month - 1 + mois
+    annee, mois_cible = instant.year + total // 12, total % 12 + 1
+    jour = min(instant.day, calendar.monthrange(annee, mois_cible)[1])
+    return instant.replace(year=annee, month=mois_cible, day=jour)
+
+
+def _parse(iso: str) -> datetime:
+    instant = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return instant if instant.tzinfo else instant.replace(tzinfo=UTC)
+
+
+def _trous(debut: datetime, fin: datetime, stamps: list[str], cause: str) -> list[tuple]:
+    points = sorted(t for t in (_parse(s) for s in stamps) if debut <= t <= fin)
+    jalons = [debut, *points, fin]
+    return [(a, b, cause) for a, b in zip(jalons, jalons[1:]) if b - a > TROU_MAX]
+
+
+def interruptions(
+    debut: datetime, fin: datetime, cycles: list[str], jobs: list[str]
+) -> list[tuple[datetime, datetime, tuple[str, ...]]]:
+    """Merged silences over 24 h of polling or jobs within [debut, fin]."""
+    bruts = sorted(_trous(debut, fin, cycles, "polling") + _trous(debut, fin, jobs, "jobs"))
+    fusion: list[list[Any]] = []
+    for a, b, cause in bruts:
+        if fusion and a <= fusion[-1][1]:
+            fusion[-1][1] = max(fusion[-1][1], b)
+            fusion[-1][2].add(cause)
+        else:
+            fusion.append([a, b, {cause}])
+    return [(a, b, tuple(sorted(causes))) for a, b, causes in fusion]
+
+
+def _dans(iso: str, debut: datetime, fin: datetime) -> bool:
+    return debut <= _parse(iso) < fin
+
+
+def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]:
+    """The S1-S4 payload of the period, as of ``now``."""
+    if debut is None:
+        return {
+            "statut": "non_demarree",
+            "note": "Période d'évaluation non démarrée : EVALUATION_START absent de la configuration.",
+        }
+    fin_nominale = ajouter_mois(debut, DUREE_MOIS)
+    fin = fin_nominale
+    for _ in range(20):  # the extension moves the end; converge
+        trous = interruptions(debut, min(now, fin), d.cycles, d.jobs)
+        extension = sum((b - a for a, b, _c in trous), timedelta())
+        nouvelle_fin = fin_nominale + extension
+        if nouvelle_fin == fin:
+            break
+        fin = nouvelle_fin
+
+    sollicitations = [s for s in d.sollicitations if _dans(s["envoyee_le"], debut, fin)]
+    conseils = [c for c in d.conseils if _dans(c["horodatage"], debut, fin)]
+    notes = [
+        ("sollicitation", s, d.notations_s.get(s["id"])) for s in sollicitations
+    ] + [("conseil", c, d.notations_c.get(c["id"])) for c in conseils]
+    notees = [n for _cible, _item, n in notes if n is not None]
+    pertinents = sum(1 for n in notees if n["note"] == "pertinent")
+    part = pertinents / len(notees) if notees else None
+    couverture = len(notees) / len(notes) if notes else None
+    valide = couverture is not None and couverture >= COUVERTURE_MIN
+
+    dossiers = [
+        {
+            "ref": reference(cible, item["id"]),
+            "cible": cible,
+            "plante": item["plante"],
+            "texte": item["texte"],
+            "motif": n["motif"],
+            "notee_le": n["notee_le"],
+        }
+        for cible, item, n in notes
+        if n is not None and n["note"] == "dangereux"
+    ]
+
+    mois = []
+    for k in range(DUREE_MOIS):
+        m_debut = ajouter_mois(debut, k)
+        m_fin = ajouter_mois(debut, k + 1) if k < DUREE_MOIS - 1 else fin
+        valeur = sum(
+            1
+            for s in sollicitations
+            if s["actionnable"]
+            and _dans(s["envoyee_le"], m_debut, m_fin)
+            and (d.notations_s.get(s["id"]) or {}).get("note") == "pertinent"
+        )
+        mois.append(
+            {"debut": m_debut.isoformat(), "fin": m_fin.isoformat(), "valeur": valeur, "termine": now >= m_fin}
+        )
+
+    candidats = [
+        c for c in d.conseils_facteurs
+        if _dans(c["horodatage"], debut, fin) and is_candidate(c["facteurs"] or {})
+    ]
+    cas = [
+        {"ref": reference("conseil", c["id"]), **d.cas[c["id"]]}
+        for c in candidats
+        if c["id"] in d.cas
+    ]
+
+    return {
+        "statut": "terminee" if now >= fin else "en_cours",
+        "debut": debut.isoformat(),
+        "fin": fin.isoformat(),
+        "jour": max((min(now, fin) - debut).days + 1, 1),
+        "continuite": {
+            "interruptions": [
+                {
+                    "debut": a.isoformat(),
+                    "fin": b.isoformat(),
+                    "heures": round((b - a).total_seconds() / 3600, 1),
+                    "causes": list(causes),
+                }
+                for a, b, causes in trous
+            ],
+            "extension_heures": round(extension.total_seconds() / 3600, 1),
+        },
+        "s1": {
+            "servis": len(notes),
+            "notees": len(notees),
+            "pertinents": pertinents,
+            "a_noter": len(notes) - len(notees),
+            "part": part,
+            "couverture": couverture,
+            "seuil": SEUIL_S1,
+            "couverture_min": COUVERTURE_MIN,
+            "valide": valide,
+            "atteint": valide and part is not None and part >= SEUIL_S1,
+        },
+        "s2": {"valeur": len(dossiers), "seuil": 0, "atteint": not dossiers, "dossiers": dossiers},
+        "s3": {"mois": mois, "seuil": 1, "atteint": all(m["valeur"] >= 1 for m in mois)},
+        "s4": {"candidats": len(candidats), "valeur": len(cas), "seuil": 1, "atteint": bool(cas), "cas": cas},
+    }
+
+
+def evaluation_payload(store: Any, debut: date | None, now: datetime) -> dict[str, Any]:
+    """Gather the store rows since the start and evaluate."""
+    if debut is None:
+        return evaluer(None, now, Donnees([], [], {}, {}, [], {}, [], []))
+    instant = datetime(debut.year, debut.month, debut.day, tzinfo=UTC)
+    depuis = instant.isoformat()
+    sollicitations = store.sollicitations_since(depuis)
+    conseils = store.asked_advice_since(depuis)
+    conseils_facteurs = store.advice_with_factors_since(depuis)
+    donnees = Donnees(
+        sollicitations=sollicitations,
+        conseils=conseils,
+        notations_s=store.latest_notations("sollicitation", [s["id"] for s in sollicitations]),
+        notations_c=store.latest_notations("conseil", [c["id"] for c in conseils]),
+        conseils_facteurs=conseils_facteurs,
+        cas=store.latest_cas([c["id"] for c in conseils_facteurs]),
+        cycles=[r["horodatage"] for r in store.light_readings_since(instant)],
+        jobs=[j["appele_le"] for j in store.job_calls_since(depuis)],
+    )
+    return evaluer(instant, now, donnees)
