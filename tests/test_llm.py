@@ -193,3 +193,57 @@ def test_model_overrides_reorder_the_cascade():
 
 def test_default_timeout_is_the_arbitrated_starting_point():
     assert DEFAULT_TIMEOUT_SECONDS == 60.0
+
+
+# --- Trace of every call (ADR 0011, issue #23) ------------------------------
+
+
+def test_success_trace_carries_tokens_and_no_failure():
+    router = _Router()
+    router.script("openrouter.ai", _fixture_bytes("llm_openrouter_success.json"))
+    trace = generate(SYSTEM, PROMPT, _settings(), transport=router.transport()).trace
+    assert trace.maillon == "openrouter:google/gemma-4-31b-it:free"
+    assert trace.echecs == ()
+    assert (trace.tokens_entree, trace.tokens_sortie) == (120, 40)
+    assert trace.duree_ms >= 0
+
+
+def test_fallback_trace_lists_the_fallen_links_and_gemini_tokens():
+    router = _Router()
+    router.script("openrouter.ai", 429, 429)
+    router.script("api.z.ai", 500, httpx.ConnectTimeout("down"))
+    router.script(
+        "generativelanguage.googleapis.com", _fixture_bytes("llm_gemini_success.json")
+    )
+    trace = generate(SYSTEM, PROMPT, _settings(), transport=router.transport()).trace
+    assert trace.maillon == "google:gemini-flash-latest"
+    assert trace.echecs == (
+        "openrouter:google/gemma-4-31b-it:free: HTTP 429",
+        "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free: HTTP 429",
+        "zai:glm-4.7-flash: HTTP 500",
+        "zai:glm-4.5-flash: ConnectTimeout",
+    )
+    assert (trace.tokens_entree, trace.tokens_sortie) == (121, 38)
+
+
+def test_missing_usage_leaves_tokens_unknown():
+    router = _Router()
+    payload = json.loads(_fixture_bytes("llm_openrouter_success.json"))
+    del payload["usage"]
+    router.script("openrouter.ai", json.dumps(payload).encode())
+    trace = generate(SYSTEM, PROMPT, _settings(), transport=router.transport()).trace
+    assert (trace.tokens_entree, trace.tokens_sortie) == (None, None)
+
+
+def test_exhausted_chain_error_carries_its_trace():
+    router = _Router()
+    router.script("openrouter.ai", 429, 429)
+    router.script("api.z.ai", 429, 429)
+    router.script("generativelanguage.googleapis.com", 503)
+    with pytest.raises(LlmError) as excinfo:
+        generate(SYSTEM, PROMPT, _settings(), transport=router.transport())
+    trace = excinfo.value.trace
+    assert trace.maillon is None
+    assert len(trace.echecs) == 5
+    assert trace.echecs[-1] == "google:gemini-flash-latest: HTTP 503"
+    assert all("test-" not in echec for echec in trace.echecs)

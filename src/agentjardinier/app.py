@@ -32,7 +32,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, SecretStr, field_validator
 
-from agentjardinier import __version__, hermes_wake, incidents
+from agentjardinier import __version__, appels_llm, hermes_wake, incidents
 from agentjardinier.advice import (
     AdviceNoSnapshots,
     AdviceUnknownPlant,
@@ -651,14 +651,16 @@ def create_app(
             raise HTTPException(status_code=422, detail="image must be base64") from exc
         if len(image) > PHOTO_MAX_BYTES:
             raise HTTPException(status_code=413, detail="photo too large (4 MB max)")
+        store = app.state.snapshot_store
         try:
             result = analyze_photo(image, payload.mime, app.state.settings)
         except LlmError as exc:
+            appels_llm.enregistrer(store, appels_llm.VISION, exc)  # ADR 0011
             raise HTTPException(
                 status_code=503,
                 detail="Photo analysis unavailable: every vision link failed.",
             ) from exc
-        store = app.state.snapshot_store
+        appels_llm.enregistrer(store, appels_llm.VISION, result)  # ADR 0011
         fiches = (
             store.species_fiches()
             if store is not None and hasattr(store, "species_fiches")

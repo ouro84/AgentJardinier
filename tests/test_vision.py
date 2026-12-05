@@ -162,3 +162,26 @@ def test_garbled_names_from_the_model_are_repaired(brut, propre):
         IMAGE, "image/jpeg", _settings(), transport=_transport(lambda r: httpx.Response(200, json=_gemini(text)))
     )
     assert result.candidats[0].nom_courant == propre
+
+
+def test_vision_trace_carries_tokens_and_fallen_links():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "generativelanguage.googleapis.com":
+            return httpx.Response(503)
+        payload = _openai(_candidats_json("Epipremnum aureum"))
+        payload["usage"] = {"prompt_tokens": 900, "completion_tokens": 30}
+        return httpx.Response(200, json=payload)
+
+    trace = analyze_photo(IMAGE, "image/jpeg", _settings(), transport=_transport(handler)).trace
+    assert trace.maillon.startswith("openrouter:")
+    assert trace.echecs == ("google:gemini-flash-lite-latest: HTTP 503",)
+    assert (trace.tokens_entree, trace.tokens_sortie) == (900, 30)
+
+
+def test_exhausted_vision_error_carries_its_trace():
+    with pytest.raises(LlmError) as excinfo:
+        analyze_photo(
+            IMAGE, "image/jpeg", _settings(), transport=_transport(lambda r: httpx.Response(429))
+        )
+    assert excinfo.value.trace.maillon is None
+    assert excinfo.value.trace.echecs
