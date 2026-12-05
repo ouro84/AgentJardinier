@@ -125,7 +125,7 @@ def _rappel_notation(store: Any, settings: Any, now: datetime) -> str | None:
     Computed before the recap journals itself: this recap is not counted.
     """
     evaluation = evaluation_payload(store, getattr(settings, "evaluation_start", None), now)
-    if evaluation["statut"] != "en_cours":
+    if evaluation["statut"] not in ("en_cours", "rattrapage"):
         return None
     s1 = evaluation["s1"]
     if s1["couverture"] is None or s1["valide"]:

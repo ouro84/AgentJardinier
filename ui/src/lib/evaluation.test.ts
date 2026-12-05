@@ -9,6 +9,7 @@ function evaluation(surcharge: Partial<EvaluationEnCours> = {}): EvaluationEnCou
     statut: "en_cours",
     debut: "2026-12-07T00:00:00+00:00",
     fin: "2027-03-07T00:00:00+00:00",
+    fin_rattrapage: "2027-03-14T00:00:00+00:00",
     jour: 40,
     continuite: { interruptions: [], extension_heures: 0 },
     s1: { servis: 20, notees: 18, pertinents: 17, a_noter: 2, part: 17 / 18, couverture: 0.9, seuil: 0.9, couverture_min: 0.8, valide: true, atteint: true },
@@ -23,6 +24,8 @@ function evaluation(surcharge: Partial<EvaluationEnCours> = {}): EvaluationEnCou
       atteint: false,
     },
     s4: { candidats: 3, valeur: 0, seuil: 1, atteint: false, cas: [] },
+    incidents: { total: 0, par_type: {}, declares: 0 },
+    couts: { appels: 0, par_usage: {}, servis: 0, servis_par_repli: 0, epuises: 0, part_repli: null, tokens_par_maillon: {} },
     ...surcharge,
   };
 }

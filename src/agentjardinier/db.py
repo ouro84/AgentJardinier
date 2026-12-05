@@ -724,17 +724,22 @@ class SqliteSnapshotStore:
             )
 
     def latest_notations(
-        self, cible: str, cible_ids: list[int]
+        self, cible: str, cible_ids: list[int], jusqu_au: str | None = None
     ) -> dict[int, dict[str, Any]]:
-        """Latest Notation per item of one target family, newest row wins."""
+        """Latest Notation per item of one target family, newest row wins.
+
+        ``jusqu_au`` (ISO, UTC): the Notation in force at that instant - the
+        end of the catch-up (ADR 0011); later rows are ignored.
+        """
         if not cible_ids:
             return {}
+        query = sa.select(Notation).where(
+            Notation.cible == cible, Notation.cible_id.in_(cible_ids)
+        )
+        if jusqu_au is not None:
+            query = query.where(Notation.notee_le <= jusqu_au)
         with self._session_factory() as session:
-            rows = session.execute(
-                sa.select(Notation)
-                .where(Notation.cible == cible, Notation.cible_id.in_(cible_ids))
-                .order_by(Notation.id)
-            ).scalars()
+            rows = session.execute(query.order_by(Notation.id)).scalars()
             latest: dict[int, Notation] = {}
             for row in rows:
                 latest[row.cible_id] = row
@@ -762,6 +767,7 @@ class SqliteSnapshotStore:
                 "horodatage": row.horodatage,
                 "origine": row.origine,
                 "facteurs": json.loads(row.facteurs) if row.facteurs else None,
+                "prompt": row.prompt,
             }
 
     def recent_asked_advice(self, limit: int = 50) -> list[dict[str, Any]]:
@@ -843,16 +849,17 @@ class SqliteSnapshotStore:
             session.flush()
             return int(row.id)
 
-    def latest_cas(self, conseil_ids: list[int]) -> dict[int, dict[str, str]]:
-        """Latest confirmation per Conseil id."""
+    def latest_cas(
+        self, conseil_ids: list[int], jusqu_au: str | None = None
+    ) -> dict[int, dict[str, str]]:
+        """Latest confirmation per Conseil id (as of ``jusqu_au`` when given)."""
         if not conseil_ids:
             return {}
+        query = sa.select(CasMultifacteur).where(CasMultifacteur.conseil_id.in_(conseil_ids))
+        if jusqu_au is not None:
+            query = query.where(CasMultifacteur.confirme_le <= jusqu_au)
         with self._session_factory() as session:
-            rows = session.execute(
-                sa.select(CasMultifacteur)
-                .where(CasMultifacteur.conseil_id.in_(conseil_ids))
-                .order_by(CasMultifacteur.id)
-            ).scalars()
+            rows = session.execute(query.order_by(CasMultifacteur.id)).scalars()
             return {
                 row.conseil_id: {"raison": row.raison, "confirme_le": row.confirme_le}
                 for row in rows

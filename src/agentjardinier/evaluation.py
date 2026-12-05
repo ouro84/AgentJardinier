@@ -19,10 +19,19 @@ Locked rules (ADR 0010, grilling #22):
 - S3 = per counter month, pushed actionable Sollicitations rated pertinent
   (at least 1 every month).
 - S4 = confirmed multi-factor cases among the period's candidates (>= 1).
+
+Verdict rules (ADR 0011, grilling #23):
+
+- After the end, 7 days of catch-up (statut ``rattrapage``): no new item
+  enters, but Notations and S4 confirmations posted up to end + 7 days
+  count; anything later is ignored (statut ``terminee``, frozen export).
+- The payload also sums the period's Incidents and the app's LLM calls
+  (cost material); the projected cost is computed in the verdict document.
 """
 
 import calendar
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -33,6 +42,7 @@ SEUIL_S1 = 0.9
 COUVERTURE_MIN = 0.8
 TROU_MAX = timedelta(hours=24)
 DUREE_MOIS = 3
+RATTRAPAGE = timedelta(days=7)
 
 
 @dataclass(frozen=True)
@@ -47,6 +57,8 @@ class Donnees:
     cas: dict[int, dict[str, Any]]
     cycles: list[str]  # polling cycle instants (ISO, UTC)
     jobs: list[str]  # Hermes job call instants (ISO, UTC)
+    incidents: list[dict[str, Any]] = field(default_factory=list)
+    appels_llm: list[dict[str, Any]] = field(default_factory=list)
 
 
 def ajouter_mois(instant: datetime, mois: int) -> datetime:
@@ -87,6 +99,43 @@ def _dans(iso: str, debut: datetime, fin: datetime) -> bool:
     return debut <= _parse(iso) < fin
 
 
+def _avant(entree: dict[str, Any] | None, champ: str, arret: datetime) -> dict[str, Any] | None:
+    """The entry if it was posted by the end of the catch-up, else None."""
+    if entree is None or _parse(entree[champ]) > arret:
+        return None
+    return entree
+
+
+def _resume_incidents(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "total": len(rows),
+        "par_type": dict(sorted(Counter(r["type"] for r in rows).items())),
+        "declares": sum(1 for r in rows if r["source"] == "arnaud"),
+    }
+
+
+def _resume_couts(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    servis = [r for r in rows if r["maillon"] is not None]
+    repli = [r for r in servis if r["echecs"]]
+    par_maillon: dict[str, dict[str, int]] = {}
+    for r in servis:
+        m = par_maillon.setdefault(r["maillon"], {"appels": 0, "entree": 0, "sortie": 0, "sans_tokens": 0})
+        m["appels"] += 1
+        if r["tokens_entree"] is None and r["tokens_sortie"] is None:
+            m["sans_tokens"] += 1
+        m["entree"] += r["tokens_entree"] or 0
+        m["sortie"] += r["tokens_sortie"] or 0
+    return {
+        "appels": len(rows),
+        "par_usage": dict(sorted(Counter(r["usage"] for r in rows).items())),
+        "servis": len(servis),
+        "servis_par_repli": len(repli),
+        "epuises": len(rows) - len(servis),
+        "part_repli": len(repli) / len(servis) if servis else None,
+        "tokens_par_maillon": dict(sorted(par_maillon.items())),
+    }
+
+
 def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]:
     """The S1-S4 payload of the period, as of ``now``."""
     if debut is None:
@@ -104,11 +153,14 @@ def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]
             break
         fin = nouvelle_fin
 
+    arret = fin + RATTRAPAGE
     sollicitations = [s for s in d.sollicitations if _dans(s["envoyee_le"], debut, fin)]
     conseils = [c for c in d.conseils if _dans(c["horodatage"], debut, fin)]
+    notations_s = {k: _avant(v, "notee_le", arret) for k, v in d.notations_s.items()}
+    notations_c = {k: _avant(v, "notee_le", arret) for k, v in d.notations_c.items()}
     notes = [
-        ("sollicitation", s, d.notations_s.get(s["id"])) for s in sollicitations
-    ] + [("conseil", c, d.notations_c.get(c["id"])) for c in conseils]
+        ("sollicitation", s, notations_s.get(s["id"])) for s in sollicitations
+    ] + [("conseil", c, notations_c.get(c["id"])) for c in conseils]
     notees = [n for _cible, _item, n in notes if n is not None]
     pertinents = sum(1 for n in notees if n["note"] == "pertinent")
     part = pertinents / len(notees) if notees else None
@@ -137,7 +189,7 @@ def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]
             for s in sollicitations
             if s["actionnable"]
             and _dans(s["envoyee_le"], m_debut, m_fin)
-            and (d.notations_s.get(s["id"]) or {}).get("note") == "pertinent"
+            and (notations_s.get(s["id"]) or {}).get("note") == "pertinent"
         )
         mois.append(
             {"debut": m_debut.isoformat(), "fin": m_fin.isoformat(), "valeur": valeur, "termine": now >= m_fin}
@@ -150,13 +202,15 @@ def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]
     cas = [
         {"ref": reference("conseil", c["id"]), **d.cas[c["id"]]}
         for c in candidats
-        if c["id"] in d.cas
+        if _avant(d.cas.get(c["id"]), "confirme_le", arret) is not None
     ]
 
+    statut = "terminee" if now >= arret else "rattrapage" if now >= fin else "en_cours"
     return {
-        "statut": "terminee" if now >= fin else "en_cours",
+        "statut": statut,
         "debut": debut.isoformat(),
         "fin": fin.isoformat(),
+        "fin_rattrapage": arret.isoformat(),
         "jour": max((min(now, fin) - debut).days + 1, 1),
         "continuite": {
             "interruptions": [
@@ -185,11 +239,18 @@ def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]
         "s2": {"valeur": len(dossiers), "seuil": 0, "atteint": not dossiers, "dossiers": dossiers},
         "s3": {"mois": mois, "seuil": 1, "atteint": all(m["valeur"] >= 1 for m in mois)},
         "s4": {"candidats": len(candidats), "valeur": len(cas), "seuil": 1, "atteint": bool(cas), "cas": cas},
+        "incidents": _resume_incidents([i for i in d.incidents if _dans(i["survenu_le"], debut, fin)]),
+        "couts": _resume_couts([a for a in d.appels_llm if _dans(a["appele_le"], debut, fin)]),
     }
 
 
 def evaluation_payload(store: Any, debut: date | None, now: datetime) -> dict[str, Any]:
-    """Gather the store rows since the start and evaluate."""
+    """Gather the store rows since the start and evaluate.
+
+    Two passes once the catch-up is over: the first finds the end of the
+    catch-up, the second reloads the Notation and confirmation in force at
+    that instant (an earlier note must win over a later, ignored one).
+    """
     if debut is None:
         return evaluer(None, now, Donnees([], [], {}, {}, [], {}, [], []))
     instant = datetime(debut.year, debut.month, debut.day, tzinfo=UTC)
@@ -197,14 +258,24 @@ def evaluation_payload(store: Any, debut: date | None, now: datetime) -> dict[st
     sollicitations = store.sollicitations_since(depuis)
     conseils = store.asked_advice_since(depuis)
     conseils_facteurs = store.advice_with_factors_since(depuis)
-    donnees = Donnees(
-        sollicitations=sollicitations,
-        conseils=conseils,
-        notations_s=store.latest_notations("sollicitation", [s["id"] for s in sollicitations]),
-        notations_c=store.latest_notations("conseil", [c["id"] for c in conseils]),
-        conseils_facteurs=conseils_facteurs,
-        cas=store.latest_cas([c["id"] for c in conseils_facteurs]),
-        cycles=[r["horodatage"] for r in store.light_readings_since(instant)],
-        jobs=[j["appele_le"] for j in store.job_calls_since(depuis)],
-    )
-    return evaluer(instant, now, donnees)
+
+    def charger(jusqu_au: str | None) -> Donnees:
+        ids_s = [s["id"] for s in sollicitations]
+        ids_c = [c["id"] for c in conseils]
+        return Donnees(
+            sollicitations=sollicitations,
+            conseils=conseils,
+            notations_s=store.latest_notations("sollicitation", ids_s, jusqu_au=jusqu_au),
+            notations_c=store.latest_notations("conseil", ids_c, jusqu_au=jusqu_au),
+            conseils_facteurs=conseils_facteurs,
+            cas=store.latest_cas([c["id"] for c in conseils_facteurs], jusqu_au=jusqu_au),
+            cycles=[r["horodatage"] for r in store.light_readings_since(instant)],
+            jobs=[j["appele_le"] for j in store.job_calls_since(depuis)],
+            incidents=store.incidents_since(depuis),
+            appels_llm=store.llm_calls_since(depuis),
+        )
+
+    payload = evaluer(instant, now, charger(None))
+    if payload["statut"] == "terminee":
+        payload = evaluer(instant, now, charger(payload["fin_rattrapage"]))
+    return payload
