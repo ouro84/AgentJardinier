@@ -22,12 +22,17 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
   anti-drift tool for a fallback link).
 - The winning link is returned with the result (traced by callers and
   stored with the Conseil in #11 - M5 evaluation surface).
+- Every call carries a ``Trace`` (ADR 0011, #23): winning link, fallen
+  links with their reason, tokens when the API reports them, duration -
+  on the result, or on the ``LlmError`` when the chain is exhausted. The
+  callers journal it (cost material of the verdict). Never a key.
 """
 
 import base64
 import json
 import logging
 import re
+import time
 import unicodedata
 from dataclasses import dataclass
 from typing import Callable
@@ -47,15 +52,60 @@ _SYSTEM_HEADERS = {"Content-Type": "application/json"}
 
 
 @dataclass(frozen=True)
+class Trace:
+    """What one cascade call cost: the verdict's cost material (ADR 0011)."""
+
+    maillon: str | None  # winning link; None when the chain is exhausted
+    echecs: tuple[str, ...]  # "<link>: <reason>", in cascade order
+    tokens_entree: int | None
+    tokens_sortie: int | None
+    duree_ms: int | None
+
+
+@dataclass(frozen=True)
 class LlmResult:
     """One Conseil text and the cascade link that produced it."""
 
     text: str
     link: str
+    trace: Trace | None = None
 
 
 class LlmError(Exception):
     """Every cascade link failed; no text was produced (never invented)."""
+
+    def __init__(self, message: str, trace: Trace | None = None) -> None:
+        super().__init__(message)
+        self.trace = trace
+
+
+@dataclass(frozen=True)
+class _Answer:
+    text: str
+    tokens_entree: int | None = None
+    tokens_sortie: int | None = None
+
+
+def _count(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _openai_tokens(payload: dict) -> tuple[int | None, int | None]:
+    usage = payload.get("usage")
+    if not isinstance(usage, dict):
+        return None, None
+    return _count(usage.get("prompt_tokens")), _count(usage.get("completion_tokens"))
+
+
+def _gemini_tokens(payload: dict) -> tuple[int | None, int | None]:
+    usage = payload.get("usageMetadata")
+    if not isinstance(usage, dict):
+        return None, None
+    return _count(usage.get("promptTokenCount")), _count(usage.get("candidatesTokenCount"))
+
+
+def _elapsed_ms(start: float) -> int:
+    return int((time.monotonic() - start) * 1000)
 
 
 @dataclass(frozen=True)
@@ -63,13 +113,13 @@ class _Link:
     """One cascade link: where to call, how, and how to read the answer."""
 
     name: str
-    call: Callable[[httpx.Client, str, str], str]
+    call: Callable[[httpx.Client, str, str], _Answer]
 
 
 def _openai_compatible_call(
     url: str, headers: dict[str, str], model: str
-) -> Callable[[httpx.Client, str, str], str]:
-    def call(client: httpx.Client, system: str, prompt: str) -> str:
+) -> Callable[[httpx.Client, str, str], _Answer]:
+    def call(client: httpx.Client, system: str, prompt: str) -> _Answer:
         response = client.post(
             url,
             headers=headers,
@@ -82,18 +132,19 @@ def _openai_compatible_call(
             },
         )
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
+        payload = response.json()
+        content = payload["choices"][0]["message"]["content"]
         if not isinstance(content, str) or not content.strip():
             raise ValueError("empty completion")
-        return content
+        return _Answer(content, *_openai_tokens(payload))
 
     return call
 
 
 def _gemini_call(
     url: str, headers: dict[str, str], model: str
-) -> Callable[[httpx.Client, str, str], str]:
-    def call(client: httpx.Client, system: str, prompt: str) -> str:
+) -> Callable[[httpx.Client, str, str], _Answer]:
+    def call(client: httpx.Client, system: str, prompt: str) -> _Answer:
         response = client.post(
             url,
             headers=headers,
@@ -103,11 +154,12 @@ def _gemini_call(
             },
         )
         response.raise_for_status()
-        parts = response.json()["candidates"][0]["content"]["parts"]
+        payload = response.json()
+        parts = payload["candidates"][0]["content"]["parts"]
         text = "".join(part.get("text", "") for part in parts)
         if not text.strip():
             raise ValueError("empty completion")
-        return text
+        return _Answer(text, *_gemini_tokens(payload))
 
     return call
 
@@ -195,10 +247,11 @@ def generate(
     production passes nothing.
     """
     failures: list[str] = []
+    start = time.monotonic()
     with httpx.Client(timeout=timeout, transport=transport) as client:
         for link in _links(settings):
             try:
-                text = link.call(client, system, prompt)
+                answer = link.call(client, system, prompt)
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
                 kind = (
@@ -218,9 +271,17 @@ def generate(
                 failures.append(f"{link.name}: unusable payload")
             else:
                 logger.info("LLM link %s served the request", link.name)
-                return LlmResult(text=text, link=link.name)
+                trace = Trace(
+                    maillon=link.name,
+                    echecs=tuple(failures),
+                    tokens_entree=answer.tokens_entree,
+                    tokens_sortie=answer.tokens_sortie,
+                    duree_ms=_elapsed_ms(start),
+                )
+                return LlmResult(text=answer.text, link=link.name, trace=trace)
     raise LlmError(
-        "All LLM links failed; no text was produced - " + "; ".join(failures)
+        "All LLM links failed; no text was produced - " + "; ".join(failures),
+        Trace(None, tuple(failures), None, None, _elapsed_ms(start)),
     )
 
 
@@ -254,6 +315,7 @@ class Candidat:
 class VisionResult:
     candidats: list[Candidat]
     link: str
+    trace: Trace | None = None
 
 
 _ECHAPPE = re.compile(r"\\u([0-9a-fA-F]{4})")
@@ -311,8 +373,8 @@ def _parse_candidats(text: str) -> list[Candidat]:
     return out
 
 
-def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[httpx.Client, bytes, str], str]:
-    def call(client: httpx.Client, image: bytes, mime: str) -> str:
+def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[httpx.Client, bytes, str], _Answer]:
+    def call(client: httpx.Client, image: bytes, mime: str) -> _Answer:
         data = base64.b64encode(image).decode("ascii")
         if provider == "google":
             response = client.post(
@@ -324,8 +386,9 @@ def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[htt
                 ]}]},
             )
             response.raise_for_status()
-            parts = response.json()["candidates"][0]["content"]["parts"]
-            return "".join(part.get("text", "") for part in parts)
+            payload = response.json()
+            parts = payload["candidates"][0]["content"]["parts"]
+            return _Answer("".join(part.get("text", "") for part in parts), *_gemini_tokens(payload))
         url, key = (
             (f"{OPENROUTER_BASE_URL}/chat/completions", settings.openrouter_api_key)
             if provider == "openrouter"
@@ -340,10 +403,11 @@ def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[htt
             ]}]},
         )
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
+        payload = response.json()
+        content = payload["choices"][0]["message"]["content"]
         if not isinstance(content, str):
             raise ValueError("empty completion")
-        return content
+        return _Answer(content, *_openai_tokens(payload))
 
     return call
 
@@ -363,12 +427,13 @@ def analyze_photo(
     invented answer. An empty list (not a plant) is a valid answer.
     """
     failures: list[str] = []
+    start = time.monotonic()
     with httpx.Client(timeout=timeout, transport=transport) as client:
         for link in settings.vision_models.split(","):
             provider, _, model = link.partition(":")
             try:
-                text = _vision_call(provider, model, settings)(client, image, mime)
-                candidats = _parse_candidats(text)
+                answer = _vision_call(provider, model, settings)(client, image, mime)
+                candidats = _parse_candidats(answer.text)
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
                 _log_failure(link, "quota" if status == 429 else "transitoire", f"HTTP {status}")
@@ -381,5 +446,15 @@ def analyze_photo(
                 failures.append(f"{link}: unusable payload")
             else:
                 logger.info("Vision link %s served the photo analysis", link)
-                return VisionResult(candidats=candidats, link=link)
-    raise LlmError("All vision links failed; no candidate was produced - " + "; ".join(failures))
+                trace = Trace(
+                    maillon=link,
+                    echecs=tuple(failures),
+                    tokens_entree=answer.tokens_entree,
+                    tokens_sortie=answer.tokens_sortie,
+                    duree_ms=_elapsed_ms(start),
+                )
+                return VisionResult(candidats=candidats, link=link, trace=trace)
+    raise LlmError(
+        "All vision links failed; no candidate was produced - " + "; ".join(failures),
+        Trace(None, tuple(failures), None, None, _elapsed_ms(start)),
+    )

@@ -30,7 +30,7 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from agentjardinier import incidents, llm
+from agentjardinier import appels_llm, incidents, llm
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import due_care
 from agentjardinier.db import SqliteSnapshotStore
@@ -376,13 +376,16 @@ def generate_advice(
         header.append(f"Météo hors plage : {meteo} (température {borne}).")
     prompt = build_prompt(header, entries)
 
+    usage = appels_llm.usage_conseil(origine)
     try:
         result = llm.generate(SYSTEM_INSTRUCTION, prompt, settings, transport=transport)
     except llm.LlmError as exc:
-        # ADR 0011: an exhausted cascade is an Incident; the caller still
-        # gets the explicit error (never invented text).
+        # ADR 0011: an exhausted cascade is an Incident and a journalled call;
+        # the caller still gets the explicit error (never invented text).
+        appels_llm.enregistrer(store, usage, exc, now=now)
         incidents.enregistrer(store, incidents.CASCADE_LLM, f"Conseil ({origine}) : {exc}", now=now)
         raise
+    appels_llm.enregistrer(store, usage, result, now=now)
     horodatage = now.isoformat()
     advice_id = store.create_advice(
         plante=plant_id,

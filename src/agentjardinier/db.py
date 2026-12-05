@@ -170,6 +170,21 @@ class Incident(Base):
     enregistre_le: Mapped[str] = mapped_column(sa.Text)
 
 
+class LlmCall(Base):
+    """One cascade call of the app (ADR 0011): cost material, append-only."""
+
+    __tablename__ = "appels_llm"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    usage: Mapped[str] = mapped_column(sa.Text)
+    maillon: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    echecs: Mapped[str] = mapped_column(sa.Text)  # JSON list
+    tokens_entree: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    tokens_sortie: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    duree_ms: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    appele_le: Mapped[str] = mapped_column(sa.Text, index=True)
+
+
 class LightReading(Base):
     """One Relevé lumière per polling cycle (M4, issue #20).
 
@@ -899,6 +914,52 @@ class SqliteSnapshotStore:
                     "detail": row.detail,
                     "survenu_le": row.survenu_le,
                     "enregistre_le": row.enregistre_le,
+                }
+                for row in rows
+            ]
+
+    def create_llm_call(
+        self,
+        *,
+        usage: str,
+        maillon: str | None,
+        echecs: list[str],
+        tokens_entree: int | None,
+        tokens_sortie: int | None,
+        duree_ms: int | None,
+        appele_le: str,
+    ) -> None:
+        """Journal one cascade call (ADR 0011)."""
+        with self._session_factory() as session, session.begin():
+            session.add(
+                LlmCall(
+                    usage=usage,
+                    maillon=maillon,
+                    echecs=json.dumps(echecs, ensure_ascii=False),
+                    tokens_entree=tokens_entree,
+                    tokens_sortie=tokens_sortie,
+                    duree_ms=duree_ms,
+                    appele_le=appele_le,
+                )
+            )
+
+    def llm_calls_since(self, cutoff: str) -> list[dict[str, Any]]:
+        """Cascade calls on/after the cutoff ISO instant, oldest first."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(LlmCall)
+                .where(LlmCall.appele_le >= cutoff)
+                .order_by(LlmCall.appele_le, LlmCall.id)
+            ).scalars()
+            return [
+                {
+                    "usage": row.usage,
+                    "maillon": row.maillon,
+                    "echecs": json.loads(row.echecs),
+                    "tokens_entree": row.tokens_entree,
+                    "tokens_sortie": row.tokens_sortie,
+                    "duree_ms": row.duree_ms,
+                    "appele_le": row.appele_le,
                 }
                 for row in rows
             ]

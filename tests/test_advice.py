@@ -255,6 +255,17 @@ def test_cascade_exhaustion_is_a_503(harness, monkeypatch):
     rows = store.incidents_since("2000-01-01")
     assert [r["type"] for r in rows] == ["cascade_llm"]
     assert rows[0]["detail"].startswith("Conseil (demande) : All LLM links failed")
+    # ...and an LLM call without a winner (cost journal).
+    calls = store.llm_calls_since("2000-01-01")
+    assert [(c["usage"], c["maillon"]) for c in calls] == [("conseil_demande", None)]
+
+
+def test_a_served_advice_journals_its_llm_call(harness):
+    store, spy, client = harness
+    _with_snapshots(store)
+    assert client.get("/advice", headers=HEADERS).status_code == 200
+    calls = store.llm_calls_since("2000-01-01")
+    assert [(c["usage"], c["maillon"]) for c in calls] == [("conseil_demande", spy.link)]
 
 
 def test_last_declaration_per_type_picks_the_latest(harness):

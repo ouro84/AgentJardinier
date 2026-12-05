@@ -728,6 +728,11 @@ def test_photo_analysis_matches_candidates_to_fiches(harness, monkeypatch):
     assert premier["fiche"]["groupe"] == "A"
     assert premier["fiche"]["sources"]
     assert second["fiche"] is None  # undocumented: the add is blocked or an Ébauche
+    # ADR 0011: the vision call is journalled (cost), never the photo.
+    calls = _store.llm_calls_since("2000-01-01")
+    assert [(c["usage"], c["maillon"]) for c in calls] == [
+        ("vision", "google:gemini-flash-lite-latest")
+    ]
 
 
 def test_photo_analysis_rejects_bad_input(harness):
