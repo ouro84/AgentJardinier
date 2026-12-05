@@ -170,5 +170,101 @@ def test_s4_candidates_and_confirmed_cases():
 
 
 def test_finished_period():
+    # ADR 0011: the counts close at the end + 7 days of catch-up.
+    now = datetime(2027, 3, 14, tzinfo=UTC)
+    payload = evaluer(DEBUT, now, _donnees(now))
+    assert payload["statut"] == "terminee"
+    assert payload["fin_rattrapage"] == "2027-03-14T00:00:00+00:00"
+
+
+def test_catch_up_window_after_the_end():
     now = datetime(2027, 3, 8, tzinfo=UTC)
-    assert evaluer(DEBUT, now, _donnees(now))["statut"] == "terminee"
+    payload = evaluer(DEBUT, now, _donnees(now))
+    assert payload["statut"] == "rattrapage"
+    assert payload["fin"] == "2027-03-07T00:00:00+00:00"
+    assert payload["fin_rattrapage"] == "2027-03-14T00:00:00+00:00"
+
+
+def test_no_item_enters_after_the_end_but_late_notes_count_until_the_catch_up():
+    now = datetime(2027, 3, 20, tzinfo=UTC)
+    dans = _s(1, 80)  # inside the period
+    apres = _s(2, 91)  # sent after the end (2027-03-07): out
+    tardive = {**_note("pertinent"), "notee_le": _iso(datetime(2027, 3, 10, tzinfo=UTC))}
+    trop_tard = {**_note("pertinent"), "notee_le": _iso(datetime(2027, 3, 15, tzinfo=UTC))}
+    s1 = evaluer(
+        DEBUT, now, _donnees(now, sollicitations=[dans, apres], notations_s={1: tardive, 2: trop_tard})
+    )["s1"]
+    assert (s1["servis"], s1["notees"], s1["pertinents"]) == (1, 1, 1)
+    s1 = evaluer(DEBUT, now, _donnees(now, sollicitations=[dans], notations_s={1: trop_tard}))["s1"]
+    assert (s1["notees"], s1["a_noter"]) == (0, 1)
+
+
+def test_a_case_confirmed_after_the_catch_up_does_not_count():
+    now = datetime(2027, 3, 20, tzinfo=UTC)
+    multi = {
+        "id": 9,
+        "plante": None,
+        "origine": "demande",
+        "horodatage": _iso(DEBUT + timedelta(days=60)),
+        "facteurs": {"Grand Pothos": {"familles": ["climat", "meteo"]}},
+    }
+    cas = {9: {"raison": "gel et air sec", "confirme_le": _iso(datetime(2027, 3, 15, tzinfo=UTC))}}
+    s4 = evaluer(DEBUT, now, _donnees(now, conseils_facteurs=[multi], cas=cas))["s4"]
+    assert (s4["candidats"], s4["valeur"]) == (1, 0)
+
+
+def _incident(type_: str, jour: int, source: str = "app") -> dict:
+    return {
+        "type": type_,
+        "source": source,
+        "canal": "app" if source == "app" else "hermes",
+        "detail": "x",
+        "survenu_le": _iso(DEBUT + timedelta(days=jour)),
+    }
+
+
+def test_incidents_summary_over_the_period():
+    now = DEBUT + timedelta(days=10)
+    rows = [
+        _incident("demarrage", -1),  # before the start: out
+        _incident("cycle_ha", 1),
+        _incident("cycle_ha", 2),
+        _incident("declare", 3, source="arnaud"),
+    ]
+    incidents = evaluer(DEBUT, now, _donnees(now, incidents=rows))["incidents"]
+    assert incidents == {
+        "total": 3,
+        "par_type": {"cycle_ha": 2, "declare": 1},
+        "declares": 1,
+    }
+
+
+def _appel(usage: str, maillon: str | None, echecs: int, entree: int | None, sortie: int | None) -> dict:
+    return {
+        "usage": usage,
+        "maillon": maillon,
+        "echecs": [f"lien{k}: HTTP 429" for k in range(echecs)],
+        "tokens_entree": entree,
+        "tokens_sortie": sortie,
+        "duree_ms": 1000,
+        "appele_le": _iso(DEBUT + timedelta(days=1)),
+    }
+
+
+def test_costs_summary_over_the_period():
+    now = DEBUT + timedelta(days=10)
+    rows = [
+        _appel("conseil_demande", "openrouter:a", 0, 100, 40),
+        _appel("conseil_recap", "zai:b", 2, 120, 30),
+        _appel("conseil_recap", None, 5, None, None),
+        _appel("vision", "openrouter:a", 0, None, None),
+    ]
+    couts = evaluer(DEBUT, now, _donnees(now, appels_llm=rows))["couts"]
+    assert couts["appels"] == 4
+    assert couts["par_usage"] == {"conseil_demande": 1, "conseil_recap": 2, "vision": 1}
+    assert (couts["servis"], couts["servis_par_repli"], couts["epuises"]) == (3, 1, 1)
+    assert couts["part_repli"] == 1 / 3
+    assert couts["tokens_par_maillon"] == {
+        "openrouter:a": {"appels": 2, "entree": 100, "sortie": 40, "sans_tokens": 1},
+        "zai:b": {"appels": 1, "entree": 120, "sortie": 30, "sans_tokens": 0},
+    }

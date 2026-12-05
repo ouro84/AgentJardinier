@@ -1,5 +1,6 @@
 // The Période d'évaluation at a glance (ADR 0010): day count, end date and
 // the four success criteria of the PoC, read from GET /evaluation. Read only.
+// After the end, 7 days of catch-up to rate the last items (ADR 0011).
 
 import { dateCourte, nombreFr } from "@/lib/format";
 import { criteres } from "@/lib/evaluation";
@@ -18,7 +19,11 @@ export function BandeauEvaluation({ evaluation }: { evaluation: Evaluation }) {
     <section className="bandeau-evaluation" aria-label="Période d'évaluation">
       <p className="bandeau-evaluation-tete">
         <strong>
-          {evaluation.statut === "terminee" ? "Période terminée" : `Jour ${evaluation.jour}`}
+          {evaluation.statut === "terminee"
+            ? "Période terminée"
+            : evaluation.statut === "rattrapage"
+              ? `Rattrapage jusqu'au ${dateCourte(evaluation.fin_rattrapage)}`
+              : `Jour ${evaluation.jour}`}
         </strong>{" "}
         · du {dateCourte(evaluation.debut)} au {dateCourte(evaluation.fin)}
         {extension > 0 && ` (prolongée de ${nombreFr(extension)} h d'interruption)`}

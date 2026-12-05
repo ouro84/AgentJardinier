@@ -231,16 +231,18 @@ export interface Journal {
   };
 }
 
-// GET /evaluation (ADR 0010): S1-S4 over the Période d'évaluation.
+// GET /evaluation (ADR 0010, 0011): S1-S4 over the Période d'évaluation, then
+// 7 days of catch-up ("rattrapage") before the counts close ("terminee").
 export interface EvaluationNonDemarree {
   statut: "non_demarree";
   note: string;
 }
 
 export interface EvaluationEnCours {
-  statut: "en_cours" | "terminee";
+  statut: "en_cours" | "rattrapage" | "terminee";
   debut: string;
   fin: string;
+  fin_rattrapage: string;
   jour: number;
   continuite: {
     interruptions: { debut: string; fin: string; heures: number; causes: string[] }[];
@@ -275,6 +277,16 @@ export interface EvaluationEnCours {
     seuil: number;
     atteint: boolean;
     cas: { ref: string; raison: string; confirme_le: string }[];
+  };
+  incidents: { total: number; par_type: Record<string, number>; declares: number };
+  couts: {
+    appels: number;
+    par_usage: Record<string, number>;
+    servis: number;
+    servis_par_repli: number;
+    epuises: number;
+    part_repli: number | null;
+    tokens_par_maillon: Record<string, { appels: number; entree: number; sortie: number; sans_tokens: number }>;
   };
 }
 
