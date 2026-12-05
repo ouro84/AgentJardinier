@@ -237,7 +237,9 @@ def test_targeted_advice_covers_one_plant_only(harness):
         row = connection.execute(
             text("SELECT plante FROM advice_log ORDER BY id DESC")
         ).first()
-    assert row[0] == "grand_pothos"
+    # Stored under the canonical nom (what every reader filters on), not the
+    # id that was asked for.
+    assert row[0] == "Grand Pothos"
 
 
 def test_cascade_exhaustion_is_a_503(harness, monkeypatch):

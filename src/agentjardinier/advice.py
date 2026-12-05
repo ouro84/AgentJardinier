@@ -388,7 +388,8 @@ def generate_advice(
     appels_llm.enregistrer(store, usage, result, now=now)
     horodatage = now.isoformat()
     advice_id = store.create_advice(
-        plante=plant_id,
+        # Canonical key: every reader filters on the nom, never the id.
+        plante=plants[0].nom if plant_id is not None else None,
         maillon=result.link,
         texte=result.text,
         horodatage=horodatage,
