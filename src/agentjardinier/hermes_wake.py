@@ -11,7 +11,8 @@ Signature: Hermes' generic V2 scheme, hex HMAC-SHA256 of
 seconds in ``X-Webhook-Timestamp`` (replay-protected).
 
 No URL or secret configured: the wake-up is off (logged), the app runs.
-Never raises: a sleeping Hermes must not fail a UI write.
+Never raises: a sleeping Hermes must not fail a UI write. A refused or
+unreachable wake-up is an Incident (ADR 0011); a wake-up that is off is not.
 """
 
 import hashlib
@@ -21,9 +22,11 @@ import logging
 import threading
 import time
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 
+from agentjardinier import incidents
 from agentjardinier.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -31,7 +34,7 @@ logger = logging.getLogger(__name__)
 TIMEOUT_SECONDS = 5.0
 
 
-def reveiller(settings: Settings, evenement: str, espece: str) -> bool:
+def reveiller(settings: Settings, evenement: str, espece: str, store: Any = None) -> bool:
     """POST one signed wake-up; True when Hermes accepted it."""
     url = settings.hermes_webhook_url
     secret = settings.hermes_webhook_secret
@@ -59,15 +62,24 @@ def reveiller(settings: Settings, evenement: str, espece: str) -> bool:
         )
     except httpx.HTTPError as exc:
         logger.warning("Hermes wake-up failed (%s): %s", type(exc).__name__, evenement)
+        incidents.enregistrer(
+            store, incidents.REVEIL_HERMES, f"{evenement} {espece} : {type(exc).__name__}"
+        )
         return False
     if not response.is_success:
         logger.warning("Hermes wake-up refused (HTTP %s): %s", response.status_code, evenement)
+        incidents.enregistrer(
+            store, incidents.REVEIL_HERMES, f"{evenement} {espece} : HTTP {response.status_code}"
+        )
         return False
     return True
 
 
-def planifier(settings: Settings, evenement: str, espece: str) -> None:
+def planifier(settings: Settings, evenement: str, espece: str, store: Any = None) -> None:
     """Fire-and-forget: the caller (a UI write, an MCP call) never waits."""
     threading.Thread(
-        target=reveiller, args=(settings, evenement, espece), daemon=True, name="hermes-wake"
+        target=reveiller,
+        args=(settings, evenement, espece, store),
+        daemon=True,
+        name="hermes-wake",
     ).start()

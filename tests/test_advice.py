@@ -251,6 +251,10 @@ def test_cascade_exhaustion_is_a_503(harness, monkeypatch):
     response = client.get("/advice", headers=HEADERS)
     assert response.status_code == 503
     assert "no text was produced" in response.json()["detail"]
+    # ADR 0011: an exhausted cascade is an Incident.
+    rows = store.incidents_since("2000-01-01")
+    assert [r["type"] for r in rows] == ["cascade_llm"]
+    assert rows[0]["detail"].startswith("Conseil (demande) : All LLM links failed")
 
 
 def test_last_declaration_per_type_picks_the_latest(harness):

@@ -32,7 +32,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, SecretStr, field_validator
 
-from agentjardinier import __version__, hermes_wake
+from agentjardinier import __version__, hermes_wake, incidents
 from agentjardinier.advice import (
     AdviceNoSnapshots,
     AdviceUnknownPlant,
@@ -324,6 +324,10 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # ADR 0011: every start is an Incident - it explains polling holes.
+        incidents.enregistrer(
+            app.state.snapshot_store, incidents.DEMARRAGE, f"version {__version__}"
+        )
         task = None
         if app.state.polling_loop is not None:
             task = asyncio.create_task(
@@ -528,7 +532,9 @@ def create_app(
         """ADR 0009: an Ébauche (new, or its species corrected) wakes Hermes."""
         plant = app.state.inventory.get(plant_id)
         if plant is not None and plant.a_documenter:
-            hermes_wake.planifier(app.state.settings, "ebauche", plant.espece)
+            hermes_wake.planifier(
+                app.state.settings, "ebauche", plant.espece, app.state.snapshot_store
+            )
 
     def _writable_inventory() -> Inventory:
         """The live inventory + a writable path, or a 503 (M3 write path)."""
@@ -719,7 +725,7 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         if app.state.inventory is not None:
             app.state.inventory = inventaire_recharge(app.state.inventory, store.species_fiches())
-        hermes_wake.planifier(app.state.settings, "refus", payload.espece)
+        hermes_wake.planifier(app.state.settings, "refus", payload.espece, store)
         return {
             "espece": payload.espece,
             "ebauche": courante is None,

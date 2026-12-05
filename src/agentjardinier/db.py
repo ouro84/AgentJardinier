@@ -156,6 +156,20 @@ class JobCall(Base):
     appele_le: Mapped[str] = mapped_column(sa.Text, index=True)
 
 
+class Incident(Base):
+    """One failure of the Boucle or its channel (ADR 0011): append-only."""
+
+    __tablename__ = "incidents"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    type: Mapped[str] = mapped_column(sa.Text)
+    source: Mapped[str] = mapped_column(sa.Text)
+    canal: Mapped[str] = mapped_column(sa.Text)
+    detail: Mapped[str] = mapped_column(sa.Text)
+    survenu_le: Mapped[str] = mapped_column(sa.Text, index=True)
+    enregistre_le: Mapped[str] = mapped_column(sa.Text)
+
+
 class LightReading(Base):
     """One Relevé lumière per polling cycle (M4, issue #20).
 
@@ -843,3 +857,48 @@ class SqliteSnapshotStore:
                 .order_by(JobCall.appele_le)
             ).scalars()
             return [{"tool": row.tool, "appele_le": row.appele_le} for row in rows]
+
+    def create_incident(
+        self,
+        *,
+        type_: str,
+        source: str,
+        canal: str,
+        detail: str,
+        survenu_le: str,
+        enregistre_le: str,
+    ) -> int:
+        """Append one Incident (ADR 0011)."""
+        with self._session_factory() as session, session.begin():
+            row = Incident(
+                type=type_,
+                source=source,
+                canal=canal,
+                detail=detail,
+                survenu_le=survenu_le,
+                enregistre_le=enregistre_le,
+            )
+            session.add(row)
+            session.flush()
+            return int(row.id)
+
+    def incidents_since(self, cutoff: str) -> list[dict[str, Any]]:
+        """Incidents that happened on/after the cutoff ISO instant, oldest first."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(Incident)
+                .where(Incident.survenu_le >= cutoff)
+                .order_by(Incident.survenu_le, Incident.id)
+            ).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "type": row.type,
+                    "source": row.source,
+                    "canal": row.canal,
+                    "detail": row.detail,
+                    "survenu_le": row.survenu_le,
+                    "enregistre_le": row.enregistre_le,
+                }
+                for row in rows
+            ]

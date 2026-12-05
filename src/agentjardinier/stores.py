@@ -31,6 +31,19 @@ class SnapshotStore(Protocol):
         """Persist one Relevé lumière (M4, #20); never purged."""
         ...
 
+    def create_incident(
+        self,
+        *,
+        type_: str,
+        source: str,
+        canal: str,
+        detail: str,
+        survenu_le: str,
+        enregistre_le: str,
+    ) -> int:
+        """Append one Incident (ADR 0011): a failed cycle, for the loop."""
+        ...
+
 
 class InMemorySnapshotStore:
     """In-memory implementation, used until #7 ships the SQLite store."""
@@ -39,6 +52,7 @@ class InMemorySnapshotStore:
         self.cycles: list[tuple[datetime, list[HaState]]] = []
         self.purge_calls: list[datetime] = []
         self.light_readings: list[dict[str, Any]] = []
+        self.incidents: list[dict[str, Any]] = []
 
     def save_cycle(self, cycle_at: datetime, states: Sequence[HaState]) -> None:
         self.cycles.append((cycle_at, list(states)))
@@ -67,3 +81,25 @@ class InMemorySnapshotStore:
                 "saturation": saturation,
             }
         )
+
+    def create_incident(
+        self,
+        *,
+        type_: str,
+        source: str,
+        canal: str,
+        detail: str,
+        survenu_le: str,
+        enregistre_le: str,
+    ) -> int:
+        self.incidents.append(
+            {
+                "type": type_,
+                "source": source,
+                "canal": canal,
+                "detail": detail,
+                "survenu_le": survenu_le,
+                "enregistre_le": enregistre_le,
+            }
+        )
+        return len(self.incidents)

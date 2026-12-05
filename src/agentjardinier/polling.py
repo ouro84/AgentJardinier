@@ -15,6 +15,8 @@ Locked verdicts (issue #5, arbitrage 6; verdict M1: continuity):
   frame is analysed in memory and dropped; ``sun.sun`` and the camera state
   come from the same listing. Any failure yields an ``indisponible`` reading
   and never fails the cycle (Mode dégradé).
+- Incidents (ADR 0011, #23): a failed cycle (token rejected, HA unavailable
+  after the attempts, unexpected error) is journalled; never the camera.
 """
 
 import asyncio
@@ -22,6 +24,7 @@ import logging
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
+from agentjardinier import incidents
 from agentjardinier.ha_client import HaClient, HaClientError, HaConfigError, HaState
 from agentjardinier.light import FrameAnalysis, FrameError, analyze_frame, classify
 from agentjardinier.runtime import CycleState, RuntimeStatus
@@ -65,7 +68,7 @@ class PollingLoop:
     async def run_cycle(self) -> None:
         """One polling cycle: fetch, filter, store, maybe purge."""
         cycle_at = self._clock()
-        states = await self._fetch_states()
+        states = await self._fetch_states(cycle_at)
         if states is None:
             self._runtime.record_cycle(CycleState.ERROR, cycle_at)
             return
@@ -128,11 +131,17 @@ class PollingLoop:
     async def _run_cycle_guarded(self) -> None:
         try:
             await self.run_cycle()
-        except Exception:  # noqa: BLE001 - continuity over perfection
+        except Exception as exc:  # noqa: BLE001 - continuity over perfection
             logger.exception("Unexpected error in polling cycle; continuing.")
             self._runtime.record_cycle(CycleState.ERROR)
+            incidents.enregistrer(
+                self._store,
+                incidents.CYCLE_HA,
+                f"Erreur inattendue du cycle : {type(exc).__name__}",
+                now=self._clock(),
+            )
 
-    async def _fetch_states(self) -> list[HaState] | None:
+    async def _fetch_states(self, cycle_at: datetime) -> list[HaState] | None:
         attempts = 1 + len(self._backoff_seconds)
         for attempt in range(1, attempts + 1):
             try:
@@ -142,6 +151,12 @@ class PollingLoop:
                     "HA rejected our token (401/403): configuration error, "
                     "not retrying this cycle."
                 )
+                incidents.enregistrer(
+                    self._store,
+                    incidents.CYCLE_HA,
+                    "HA a refusé le token (401/403) : erreur de configuration.",
+                    now=cycle_at,
+                )
                 return None
             except HaClientError as exc:
                 logger.warning(
@@ -150,6 +165,12 @@ class PollingLoop:
                 if attempt < attempts:
                     await self._sleep(self._backoff_seconds[attempt - 1])
         logger.error("HA still unavailable after %d attempts; cycle failed.", attempts)
+        incidents.enregistrer(
+            self._store,
+            incidents.CYCLE_HA,
+            f"HA indisponible après {attempts} tentatives : cycle échoué.",
+            now=cycle_at,
+        )
         return None
 
     def _maybe_purge(self, cycle_at: datetime) -> None:
