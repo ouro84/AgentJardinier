@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Règles du verdict : décision go/no-go, incidents, coûts et bilans intermédiaires
 
-> Proposée le 2026-12-05 (grilling de l'issue #23). À accepter par Arnaud avant tout code de #23.
+> Acceptée par Arnaud le 2026-12-05 (grilling de l'issue #23, PR #96).
 > Précise l'ADR 0010 (export figé, fin des comptes), l'ADR 0004 (un tool d'écriture de plus) et
 > l'ADR 0006 (traçage des appels LLM), sans les modifier.
 
