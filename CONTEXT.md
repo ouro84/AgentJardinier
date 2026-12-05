@@ -91,3 +91,15 @@ _Avoid_ : cas complexe, corrélation
 Les 3 mois de service continu sur lesquels se calculent S1-S4. Démarre au déploiement du journal
 M5 ; un trou de service la prolonge de sa durée, sans la remettre à zéro.
 _Avoid_ : phase de test, période d'essai
+
+**Incident** :
+Un échec de la Boucle ou de son canal, enregistré en ajout seul : écrit par l'app (cycle HA
+échoué, cascade LLM épuisée, réveil Hermes en échec, démarrage de l'app) ou déclaré par Arnaud
+pour ce que l'app ne voit pas. Matière du volet incidents du verdict (ADR 0011). Une interruption
+de plus de 24 h n'est pas un Incident : elle prolonge la Période d'évaluation.
+_Avoid_ : erreur, panne, bug
+
+**Bilan intermédiaire** :
+Le point d'étape aux bornes de mois de la Période d'évaluation (M+1, M+2), posté sur l'issue du
+verdict : S1-S4, couverture, Incidents, coûts, candidats S4. Il signale, il ne décide pas.
+_Avoid_ : rapport, revue mensuelle
