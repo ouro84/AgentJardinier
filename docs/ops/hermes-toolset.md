@@ -338,6 +338,10 @@ Ajouter au bloc Jardinier du § 3 :
   ligne. Ne déclare jamais les pannes de l'app elle-même : elle les journalise déjà.
 ```
 
+Posé le 05/12/2026 dans `/opt/data/AGENTS.md`, sous la ligne `get_evaluation` (sauvegarde
+`AGENTS.md.bak-avant-23`). `hermes mcp test AgentJardinier` découvre les 13 tools, dont
+`report_incident` ; Hermes n'a pas été relancé.
+
 ### 10.3 Job de rappel du verdict
 
 Un job Hermes (geste d'Arnaud dans l'IHM) rappelle les échéances de la Période
