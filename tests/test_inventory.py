@@ -354,3 +354,9 @@ def test_health_reports_the_loaded_inventory(api_client):
 def test_health_reports_unknown_inventory_when_absent(api_client_without_inventory):
     body = api_client_without_inventory.get("/health").json()
     assert body["inventory"] == "unknown"
+
+
+def test_resolve_nom_accepts_the_plant_id():
+    inventory = _inventory(id="plante_bastien", nom="plante Bastien")
+    assert inventory.resolve_nom("plante_bastien") == "plante Bastien"
+    assert inventory.resolve_nom("  PLANTE_BASTIEN ") == "plante Bastien"

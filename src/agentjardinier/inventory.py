@@ -185,8 +185,12 @@ class Inventory:
 
         Tolerant by design (verdict #9): the stored label stays a free-form
         truth of what was declared; only an unambiguous match canonicalizes.
+        The match is on the ``nom`` first, then on the ``id``: the UI posts
+        the plant id, and an id that differs from the nom (``plante_bastien``
+        vs ``plante Bastien``) must still land on the canonical key.
         """
-        plant = self.by_nom.get(label.strip().casefold())
+        key = label.strip().casefold()
+        plant = self.by_nom.get(key) or self.by_id.get(key)
         return plant.nom if plant is not None else label
 
 

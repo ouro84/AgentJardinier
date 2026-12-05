@@ -230,3 +230,17 @@ def test_partial_or_article_match_does_not_canonicalize(inventory_harness):
         )
         assert response.status_code == 201
         assert response.json()["plante"] == label
+
+
+def test_declaring_by_plant_id_canonicalizes_to_nom(inventory_harness):
+    """The UI posts the plant id (slug); it must resolve to the nom so the
+    declaration is found again by the readers (fiche, Boucle, calendar)."""
+    store, client = inventory_harness
+    response = client.post(
+        "/declarations",
+        json={"plante": "plante_bastien", "type": "arrosage"},
+        headers=HEADERS,
+    )
+    assert response.status_code == 201
+    assert response.json()["plante"] == "plante Bastien"
+    assert "arrosage" in store.last_declaration_per_type("plante Bastien")
