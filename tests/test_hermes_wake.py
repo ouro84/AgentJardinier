@@ -86,7 +86,7 @@ def harness(clean_env, tmp_path, monkeypatch):
     _env(clean_env)
     calls: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        hermes_wake, "planifier", lambda settings, evenement, espece: calls.append((evenement, espece))
+        hermes_wake, "planifier", lambda settings, evenement, espece, store=None: calls.append((evenement, espece))
     )
     inventory_path = tmp_path / "inventory.yaml"
     inventory_path.write_text(
