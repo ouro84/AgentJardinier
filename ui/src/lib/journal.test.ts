@@ -1,7 +1,7 @@
 // The E7 list order and words (ADR 0010).
 
 import { describe, expect, it } from "vitest";
-import { itemsJournal, motFamille, motNote, rubrique } from "./journal";
+import { itemsJournal, motFamille, motIncident, motNote, rubrique } from "./journal";
 import type { Journal, NotationVue } from "./types";
 
 function note(valeur: string): NotationVue {
@@ -19,6 +19,7 @@ const JOURNAL: Journal = {
     { id: 7, ref: "C7", plante: "grand_pothos", texte: "Arrose.", horodatage: "2026-12-09T12:00:00+00:00", notation: null },
   ],
   candidats: [],
+  incidents: [],
   stats: { notees: 2, pertinents: 1, dangereux: 1, part_pertinents: 0.5, a_noter: 2, proactives_ce_mois: 3 },
 };
 
@@ -48,5 +49,13 @@ describe("mots", () => {
     expect(motNote("non_pertinent")).toBe("Noté non pertinent");
     expect(motFamille("lumiere")).toBe("Lumière");
     expect(motFamille("meteo")).toBe("Météo");
+  });
+});
+
+describe("motIncident", () => {
+  it("says each Incident type in French, unknown ones as is", () => {
+    expect(motIncident("cascade_llm")).toEqual({ mot: "Cascade LLM épuisée", teinte: "ambre" });
+    expect(motIncident("declare").mot).toBe("Déclaré par toi");
+    expect(motIncident("autre")).toEqual({ mot: "autre", teinte: "neutre" });
   });
 });

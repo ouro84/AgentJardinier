@@ -185,6 +185,7 @@ def test_seven_tools_with_inventory_driven_descriptions(harness):
         "refuse_species_fiche",
         "rate",
         "get_evaluation",
+        "report_incident",
     }
     by_name = {tool["name"]: tool for tool in tools}
     # Descriptions guide the Hermes LLM toward canonical plant names.
@@ -364,3 +365,17 @@ def test_get_evaluation_before_the_period(harness):
     _store, _spy, client = harness
     payload = _call(client, "get_evaluation")
     assert payload["statut"] == "non_demarree"
+
+
+# --- report_incident (ADR 0011): Arnaud declares what the app cannot see ---
+
+
+def test_report_incident_records_a_hermes_declaration(harness):
+    store, _spy, client = harness
+    done = _call(client, "report_incident", {"detail": "Pas de récap dimanche"})
+    assert done["canal"] == "hermes" and done["type"] == "declare"
+    dated = _call(client, "report_incident", {"detail": "Telegram muet", "survenu_le": "2026-12-01"})
+    assert dated["survenu_le"] == "2026-12-01T00:00:00+00:00"
+    assert "description" in _call(client, "report_incident", {"detail": " "})["erreur"]
+    declared = [r for r in store.incidents_since("2000-01-01") if r["type"] == "declare"]
+    assert len(declared) == 2

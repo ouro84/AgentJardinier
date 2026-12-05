@@ -204,11 +204,23 @@ export interface CandidatJournal {
   cas: { raison: string; confirme_le: string } | null;
 }
 
+// An Incident (ADR 0011): written by the app itself or declared by Arnaud.
+export interface IncidentJournal {
+  id: number;
+  type: string; // cycle_ha | cascade_llm | reveil_hermes | demarrage | declare
+  source: "app" | "arnaud";
+  canal: string;
+  detail: string;
+  survenu_le: string;
+  enregistre_le: string;
+}
+
 export interface Journal {
   generated_at: string;
   sollicitations: SollicitationJournal[];
   conseils: ConseilJournal[];
   candidats: CandidatJournal[];
+  incidents: IncidentJournal[];
   stats: {
     notees: number;
     pertinents: number;

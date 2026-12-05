@@ -37,10 +37,11 @@ mcp_servers:
     enabled: true
 ```
 
-Les 12 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
+Les 13 tools attendus : `get_states`, `get_advice`, `declare_care`, `get_history`,
 `get_alerts` (M2a), puis `get_pending_alerts` et `get_recap` (M2b, jobs — voir § 5), puis
 `get_species_gaps`, `write_species_fiche` et `refuse_species_fiche` (#65, fiches — voir § 8),
-puis `rate` et `get_evaluation` (#22, notation et stats — voir § 9).
+puis `rate` et `get_evaluation` (#22, notation et stats — voir § 9), puis `report_incident`
+(#23, incidents — voir § 10).
 Leurs descriptions portent les **noms canoniques des plantes** (l'Inventaire les
 injecte au démarrage) — c'est ce qui guide Hermes vers « Grand Pothos » plutôt que « le pothos ».
 
@@ -85,7 +86,7 @@ Sur **Telegram** (canal acté) :
 
 ADR 0004 : Hermes possède l'horloge. Les deux jobs se créent dans l'IHM Hermes
 (**geste d'Arnaud**), sur le modèle du brief matinal. Prérequis : `/health` répond
-`"calendar":"loaded"` et les 12 tools apparaissent dans le toolset (un redéploiement
+`"calendar":"loaded"` et les 13 tools apparaissent dans le toolset (un redéploiement
 suffit : Hermes redécouvre les tools au list).
 
 Job 1 — polling des alertes :
@@ -120,7 +121,7 @@ Job 2 — récap hebdomadaire :
 
 | Symptôme | Première vérification | Suite |
 |---|---|---|
-| Job silencieux | le container Hermes tourne ? | les 12 tools apparaissent dans le toolset ? `/health` d'abord |
+| Job silencieux | le container Hermes tourne ? | les 13 tools apparaissent dans le toolset ? `/health` d'abord |
 | Récap sans « Conseil de la semaine » | logs du container (cascade LLM) | quotas free tier — le récap reste actionnable sans Conseil (S3 ne compte pas cette semaine-là) |
 | Sollicitations répétées | `sollicitations_log` (clé + dernier envoi) | la fenêtre de silence doit tenir — sinon redéployer et ouvrir une issue |
 | Récap > 6 min sans réponse | timeout du job < 400 s dans l'IHM | remonter le timeout, relancer le job |
@@ -312,3 +313,61 @@ Ne plus changer cette date ensuite : les interruptions prolongent la période d'
 | Note « dangereux » refusée | motif vide | redemander le motif à Arnaud |
 | `get_evaluation` répond « non_demarree » | `EVALUATION_START` dans le `.env` du host ? | l'ajouter (§ 9.4), `docker compose up -d` |
 | Période prolongée sans raison apparente | `continuite.interruptions` de `GET /evaluation` | polling arrêté (Relevés lumière absents) ou jobs Hermes silencieux plus de 24 h |
+
+## 10. Incidents et rappels du verdict (#23, ADR 0011)
+
+L'app journalise d'elle-même ses Incidents : cycle HA échoué, cascade LLM épuisée, réveil
+Hermes en échec, démarrage de l'app. Arnaud déclare ce qu'elle ne voit pas (récap jamais
+reçu, Telegram muet, réponse inventée) par Telegram (tool `report_incident`) ou par la
+section Incidents de l'écran Journal. Chaque appel LLM de l'app est aussi journalisé
+(table `appels_llm`) pour le volet coûts du verdict.
+
+### 10.1 Prérequis
+
+- [ ] App déployée avec #23 (migrations 0010 et 0011 jouées au démarrage) et les 13 tools
+  visibles, `report_incident` compris (`hermes mcp test AgentJardinier`).
+
+### 10.2 Bloc AGENTS.md Hermes (ajout)
+
+Ajouter au bloc Jardinier du § 3 :
+
+```markdown
+- Incident : quand Arnaud signale une panne que l'app ne peut pas voir (« pas reçu le
+  récap », « Telegram muet hier », « tu as inventé »), appelle report_incident avec ses
+  mots, sans reformuler, et survenu_le (AAAA-MM-JJ) s'il donne une date. Confirme en une
+  ligne. Ne déclare jamais les pannes de l'app elle-même : elle les journalise déjà.
+```
+
+### 10.3 Job de rappel du verdict
+
+Un job Hermes (geste d'Arnaud dans l'IHM) rappelle les échéances de la Période
+d'évaluation. Il ne rédige ni bilan ni verdict.
+
+- **Planification** : le 2 de chaque mois à 9h, plus deux exécutions ponctuelles à fin + 1
+  jour et fin + 7 jours (la fin effective se lit dans `get_evaluation`, champ `fin`).
+- **Instructions** : « Appelle get_evaluation. Envoie à Arnaud un résumé en quatre lignes
+  au plus : jour de la période, S1 et couverture, S2, S3 du mois écoulé, S4 et nombre de
+  candidats, items à noter. Termine par le rappel du jour : le 2 du mois, “Bilan
+  intermédiaire à faire sur #23” ; à fin + 1 jour, “Période terminée : 7 jours pour noter
+  les items restants” ; à fin + 7 jours, “Rattrapage clos : lancer l'export et le
+  verdict”. »
+
+### 10.4 Export figé
+
+Livré avec la PR « évaluation » de #23 : `docker exec agentjardinier python -m
+agentjardinier export-evaluation` écrit un JSON et son sha256 dans `data/exports/` (sur le
+volume du KNAS, jamais dans le repo).
+
+### 10.5 Protocole de vérification
+
+1. Dans Telegram : « note un incident : pas de récap dimanche dernier ». Hermes confirme.
+2. Écran Journal, section Incidents : la ligne « Déclaré par toi » apparaît, avec la date.
+3. Après un redémarrage du container : une ligne « Démarrage de l'app » apparaît.
+
+### 10.6 Troubleshooting
+
+| Symptôme | Première vérification | Suite |
+|---|---|---|
+| `report_incident` absent du toolset | l'app est-elle à jour ? (`/health`, version) | redéployer, Hermes redécouvre les tools au list |
+| « un Incident ne peut pas survenir dans le futur » | la date passée par Hermes | redemander la date à Arnaud |
+| Aucun « Démarrage de l'app » après un redémarrage | logs du container (`Incident demarrage could not be recorded`) | base inaccessible : vérifier le volume `data/` |

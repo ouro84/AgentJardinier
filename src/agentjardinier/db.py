@@ -963,3 +963,24 @@ class SqliteSnapshotStore:
                 }
                 for row in rows
             ]
+
+    def recent_incidents(self, limit: int = 30) -> list[dict[str, Any]]:
+        """The latest Incidents by occurrence, newest first (Journal)."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(Incident)
+                .order_by(Incident.survenu_le.desc(), Incident.id.desc())
+                .limit(limit)
+            ).scalars()
+            return [
+                {
+                    "id": row.id,
+                    "type": row.type,
+                    "source": row.source,
+                    "canal": row.canal,
+                    "detail": row.detail,
+                    "survenu_le": row.survenu_le,
+                    "enregistre_le": row.enregistre_le,
+                }
+                for row in rows
+            ]

@@ -86,3 +86,16 @@ const MOTS_FAMILLES: Record<string, string> = {
 export function motFamille(famille: string): string {
   return MOTS_FAMILLES[famille] ?? famille;
 }
+
+// Incidents (ADR 0011): the app's own failures and what Arnaud declares.
+const MOTS_INCIDENTS: Record<string, { mot: string; teinte: string }> = {
+  cycle_ha: { mot: "Cycle HA échoué", teinte: "ambre" },
+  cascade_llm: { mot: "Cascade LLM épuisée", teinte: "ambre" },
+  reveil_hermes: { mot: "Réveil Hermes en échec", teinte: "ambre" },
+  demarrage: { mot: "Démarrage de l'app", teinte: "neutre" },
+  declare: { mot: "Déclaré par toi", teinte: "terre" },
+};
+
+export function motIncident(type: string): { mot: string; teinte: string } {
+  return MOTS_INCIDENTS[type] ?? { mot: type, teinte: "neutre" };
+}
