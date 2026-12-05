@@ -1,7 +1,8 @@
 // E7 - Journal de pertinence (ADR 0010): pushed Sollicitations and asked
 // Conseils, each with the reference Hermes shows (S… / C…), rated in three
 // levels. Dangerous items come first, then the ones still to rate. The
-// multi-factor candidates (S4) wait below for Arnaud's confirmation. Every
+// multi-factor candidates (S4) wait below for Arnaud's confirmation, then the
+// Incidents (ADR 0011): the app's own failures and what Arnaud declares. Every
 // write is append-only; the refetch brings the truth back from the server.
 
 "use client";
@@ -14,8 +15,8 @@ import { Notation } from "@/components/Notation";
 import { apiPost } from "@/lib/api";
 import { useEcran } from "@/lib/hooks";
 import { dateCourte, heureCourte, nombreFr } from "@/lib/format";
-import { itemsJournal, motFamille, rubrique, type ItemJournal, type Rubrique } from "@/lib/journal";
-import type { CandidatJournal, Evaluation, Journal } from "@/lib/types";
+import { itemsJournal, motFamille, motIncident, rubrique, type ItemJournal, type Rubrique } from "@/lib/journal";
+import type { CandidatJournal, Evaluation, IncidentJournal, Journal } from "@/lib/types";
 
 const TITRES: Record<Rubrique, string> = {
   dangereux: "Notés dangereux",
@@ -98,6 +99,7 @@ export default function JournalPage() {
             )}
           </>
         ))}
+      {donnees !== null && <SectionIncidents incidents={donnees.incidents} onDeclare={recharger} />}
     </Cadre>
   );
 }
@@ -181,5 +183,76 @@ function CarteCandidat({ candidat, onConfirme }: { candidat: CandidatJournal; on
         </form>
       )}
     </article>
+  );
+}
+
+function SectionIncidents({ incidents, onDeclare }: { incidents: IncidentJournal[]; onDeclare: () => void }) {
+  const [detail, setDetail] = useState("");
+  const [jour, setJour] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [echec, setEchec] = useState(false);
+
+  async function declarer() {
+    setEnvoi(true);
+    setEchec(false);
+    try {
+      await apiPost("/incidents", { detail: detail.trim(), survenu_le: jour === "" ? null : jour });
+      setDetail("");
+      setJour("");
+      onDeclare();
+    } catch {
+      setEchec(true);
+    }
+    setEnvoi(false);
+  }
+
+  return (
+    <section className="rubrique-journal" aria-labelledby="rubrique-incidents">
+      <h2 id="rubrique-incidents">
+        Incidents <span className="douce">({incidents.length})</span>
+      </h2>
+      <p className="douce aide-candidats">
+        Les pannes de l&apos;app se notent seules (cycle HA, cascade LLM, réveil Hermes, démarrage). Déclare ici ce
+        qu&apos;elle ne voit pas : récap jamais reçu, Telegram muet, réponse inventée.
+      </p>
+      <div className="grille-sollicitations">
+        <article className="sollicitation">
+          <form
+            className="confirmation-cas"
+            onSubmit={(evenement) => {
+              evenement.preventDefault();
+              void declarer();
+            }}
+          >
+            <label className="champ">
+              <span className="etiquette">Ce qui s&apos;est passé</span>
+              <textarea maxLength={500} value={detail} onChange={(evenement) => setDetail(evenement.target.value)} />
+            </label>
+            <label className="champ">
+              <span className="etiquette">Survenu le (vide : maintenant)</span>
+              <input type="date" value={jour} onChange={(evenement) => setJour(evenement.target.value)} />
+            </label>
+            {echec && <span className="douce">La déclaration n&apos;est pas partie. Réessaie.</span>}
+            <button type="submit" className="bouton bouton--second" disabled={envoi || detail.trim() === ""}>
+              Déclarer l&apos;incident
+            </button>
+          </form>
+        </article>
+        {incidents.map((incident) => {
+          const { mot, teinte } = motIncident(incident.type);
+          return (
+            <article className="sollicitation" key={incident.id}>
+              <div className="sollicitation-tete">
+                <span className={`pastille pastille--nu pastille--${teinte}`}>{mot}</span>
+                <span>
+                  {dateCourte(incident.survenu_le)} · {heureCourte(incident.survenu_le)}
+                </span>
+              </div>
+              <p>{incident.detail}</p>
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }

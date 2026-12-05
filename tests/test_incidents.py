@@ -214,3 +214,75 @@ def test_app_start_is_an_incident(clean_env, tmp_path):
     rows = store.incidents_since("2000-01-01")
     assert [r["type"] for r in rows] == ["demarrage"]
     assert rows[0]["detail"].startswith("version ")
+
+
+# --- Declared by Arnaud (UI or Hermes) -------------------------------------
+
+import pytest  # noqa: E402
+
+NOW = datetime(2026, 12, 7, 20, 0, tzinfo=UTC)
+HEADERS = {"Authorization": "Bearer api-token-value"}
+
+
+def test_declared_incident_defaults_to_now(tmp_path):
+    store = _store(tmp_path)
+    done = incidents.declarer(store, "  Pas de récap dimanche  ", "hermes", None, now=NOW)
+    assert done["type"] == "declare" and done["source"] == "arnaud"
+    assert done["canal"] == "hermes" and done["detail"] == "Pas de récap dimanche"
+    assert done["survenu_le"] == NOW.isoformat()
+    row = store.incidents_since("2000-01-01")[0]
+    assert (row["type"], row["source"], row["canal"]) == ("declare", "arnaud", "hermes")
+
+
+def test_declared_incident_accepts_a_past_date_or_instant(tmp_path):
+    store = _store(tmp_path)
+    jour = incidents.declarer(store, "Telegram muet", "ui", "2026-12-06", now=NOW)
+    assert jour["survenu_le"] == "2026-12-06T00:00:00+00:00"
+    instant = incidents.declarer(store, "Job parti sans message", "ui", "2026-12-07T09:30:00+01:00", now=NOW)
+    assert instant["survenu_le"] == "2026-12-07T08:30:00+00:00"
+    assert instant["enregistre_le"] == NOW.isoformat()
+
+
+@pytest.mark.parametrize(
+    ("detail", "canal", "survenu_le", "attendu"),
+    [
+        ("   ", "ui", None, "description"),
+        ("Hermes invente", "telegram", None, "canal"),
+        ("Hermes invente", "ui", "hier", "date"),
+        ("Hermes invente", "ui", "2026-12-09", "futur"),
+        ("x" * 501, "ui", None, "500"),
+    ],
+)
+def test_declared_incident_is_validated(tmp_path, detail, canal, survenu_le, attendu):
+    store = _store(tmp_path)
+    with pytest.raises(incidents.IncidentError, match=attendu):
+        incidents.declarer(store, detail, canal, survenu_le, now=NOW)
+    assert store.incidents_since("2000-01-01") == []
+
+
+def _client(clean_env, store) -> TestClient:
+    _env(clean_env)
+    return TestClient(create_app(load_settings(env_file=None), RuntimeStatus(), None, store))
+
+
+def test_post_incident_from_the_ui(clean_env, tmp_path):
+    store = _store(tmp_path)
+    client = _client(clean_env, store)
+    assert client.post("/incidents", json={"detail": "Telegram muet"}).status_code == 401
+    response = client.post(
+        "/incidents", headers=HEADERS, json={"detail": "Telegram muet", "survenu_le": "2026-11-30"}
+    )
+    assert response.status_code == 201
+    assert response.json()["canal"] == "ui"
+    assert client.post("/incidents", headers=HEADERS, json={"detail": " "}).status_code == 422
+    rows = store.incidents_since("2000-01-01")
+    assert [(r["type"], r["canal"]) for r in rows] == [("declare", "ui")]
+
+
+def test_journal_lists_recent_incidents_newest_first(clean_env, tmp_path):
+    store = _store(tmp_path)
+    incidents.declarer(store, "Telegram muet", "ui", "2026-12-06", now=NOW)
+    incidents.enregistrer(store, "cycle_ha", "HA indisponible", now=NOW)
+    body = _client(clean_env, store).get("/solicitations", headers=HEADERS).json()
+    assert [i["type"] for i in body["incidents"]] == ["cycle_ha", "declare"]
+    assert body["incidents"][1]["detail"] == "Telegram muet"

@@ -199,6 +199,13 @@ class NotationInput(BaseModel):
     motif: str | None = None
 
 
+class IncidentInput(BaseModel):
+    """An Incident declared by Arnaud from the Journal (ADR 0011)."""
+
+    detail: str
+    survenu_le: str | None = None
+
+
 class CasInput(BaseModel):
     """A multi-factor candidate confirmed with its reason (S4, ADR 0010)."""
 
@@ -277,6 +284,7 @@ def _journal_payload(store: Any, now: datetime) -> dict[str, object]:
         "sollicitations": items_s,
         "conseils": items_c,
         "candidats": candidats,
+        "incidents": store.recent_incidents(limit=30),
         "stats": {
             "notees": len(notations),
             "pertinents": pertinents,
@@ -906,6 +914,26 @@ def create_app(
         except JournalNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except JournalError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post(
+        "/incidents",
+        status_code=201,
+        dependencies=[Depends(guard)],
+        description=(
+            "Déclare un Incident que l'app ne voit pas (ADR 0011) : Telegram"
+            " muet, job parti sans message, Hermes qui invente. detail :"
+            " ce qui s'est passé ; survenu_le : date ou instant ISO, maintenant"
+            " par défaut. Ajout seul."
+        ),
+    )
+    def incident_create(payload: IncidentInput) -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(status_code=503, detail="No persistence available yet.")
+        try:
+            return incidents.declarer(store, payload.detail, "ui", payload.survenu_le)
+        except incidents.IncidentError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     # The UI static export (M3, #15): a GET catch-all declared BEFORE the

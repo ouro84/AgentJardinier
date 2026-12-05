@@ -307,6 +307,28 @@ def mount_mcp(app: FastAPI) -> None:
 
     @mcp.tool(
         description=(
+            "Déclare un Incident qu'Arnaud signale et que l'app ne voit pas"
+            " (ADR 0011) : pas de récap reçu, Telegram muet, job parti sans"
+            " message, réponse inventée. detail : ses mots, sans reformuler."
+            " survenu_le : la date (AAAA-MM-JJ) s'il en donne une, sinon"
+            " rien (maintenant). Confirme en une ligne. Les pannes de l'app"
+            " elle-même (HA, cascade LLM, réveil) sont déjà journalisées :"
+            " ne les déclare pas."
+        )
+    )
+    def report_incident(detail: str, survenu_le: str | None = None) -> dict:
+        store = app.state.snapshot_store
+        if store is None:
+            return {"erreur": "surfaces non chargées"}
+        from agentjardinier import incidents
+
+        try:
+            return incidents.declarer(store, detail, "hermes", survenu_le)
+        except incidents.IncidentError as exc:
+            return {"erreur": str(exc)}
+
+    @mcp.tool(
+        description=(
             "Où en est le PoC : les critères S1-S4 sur la Période"
             " d'évaluation (ADR 0010). S1 pertinence (>= 90 %, valide à partir"
             " de 80 % de couverture), S2 Conseils dangereux (0), S3 Conseils"
