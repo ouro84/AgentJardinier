@@ -1,9 +1,12 @@
 // E4 - Ajouter une plante par photo (issue #21 PR C, shape brief validated
-// 2026-11-29, ADR 0008). One page that unfolds: photo -> up to three species
-// -> room -> suggested name -> the sourced Fiche espèce (read-only, with an
-// "Ajuster" disclosure for the plant's own thresholds) -> save. No fiche:
-// the plant is saved as an Ébauche. The photo is resized in the browser and
-// never kept. If no candidate fits or the vision is down: retake a photo.
+// 2026-11-29, ADR 0008; issue #103). One page that unfolds: photo -> up to
+// three species; the room and the name show as soon as the photo is analysed
+// (the name is suggested until typed over), with a "Plus de détails" block of
+// optional fields -> the sourced Fiche espèce (read-only, with an "Ajuster"
+// disclosure for the plant's own thresholds) -> save. No fiche: the plant is
+// saved as an Ébauche. The photo is resized in the browser and never kept.
+// If no candidate fits, the vision is down, or the plant is already known by
+// name: the manual path ("Je connais son nom") types the species instead.
 
 "use client";
 
@@ -12,8 +15,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icone } from "./Icone";
 import { ApiError, apiPost } from "@/lib/api";
-import { dimensionsReduites, motConfiance, nomSuggere, pieceParDefaut } from "@/lib/ajout";
+import {
+  DETAILS_VIDES,
+  detailsEnvoyes,
+  dimensionsReduites,
+  motConfiance,
+  nomSuggere,
+  pieceParDefaut,
+  type DetailsPlante,
+} from "@/lib/ajout";
 import { hoteUrl, nombreFr } from "@/lib/format";
+import { MATIERES_POT_CHOICES } from "@/lib/mots";
 import type { AnalysePhoto, CandidatPhoto, Inventaire, PlantInput } from "@/lib/types";
 import { erreurApi, lireNombre, validerPlante, type ErreursPlante } from "@/lib/validation";
 
@@ -64,18 +76,36 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   const [resultat, setResultat] = useState<AnalysePhoto | null>(null);
   const [choix, setChoix] = useState<number | null>(null);
   const [piece, setPiece] = useState(() => pieceParDefaut(inventaire.pieces, inventaire.plants));
-  const [nom, setNom] = useState("");
+  // The typed name, or null while the suggestion (from the chosen candidate) stands.
+  const [nomSaisi, setNomSaisi] = useState<string | null>(null);
+  const [manuel, setManuel] = useState(false);
+  const [espece, setEspece] = useState("");
+  const [details, setDetails] = useState<DetailsPlante>(DETAILS_VIDES);
   const [seuils, setSeuils] = useState<Record<CleSeuil, string>>({ air_sec: "", air_humide: "", froid: "", chaud: "" });
   const [erreurs, setErreurs] = useState<ErreursPlante>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const titreCandidats = useRef<HTMLHeadingElement>(null);
   const titrePlante = useRef<HTMLHeadingElement>(null);
+  const champEspece = useRef<HTMLInputElement>(null);
 
   const nomsPris = useMemo(() => inventaire.plants.map((p) => p.nom), [inventaire]);
+  const especesConnues = useMemo(
+    () => Array.from(new Set(inventaire.plants.map((p) => p.espece))).sort((a, b) => a.localeCompare(b)),
+    [inventaire],
+  );
   const libellePiece = (id: string) => inventaire.pieces.find((p) => p.entity_id === id)?.label ?? id;
-  const candidat: CandidatPhoto | null = resultat !== null && choix !== null ? (resultat.candidats[choix] ?? null) : null;
+  const candidat: CandidatPhoto | null =
+    !manuel && resultat !== null && choix !== null ? (resultat.candidats[choix] ?? null) : null;
   const fiche = candidat?.fiche ?? null;
+  const especeFinale = manuel ? espece.trim() : (fiche?.espece ?? candidat?.espece ?? "");
+  const suggestion =
+    candidat === null
+      ? ""
+      : nomSuggere(fiche?.nom_courant ?? candidat.nom_courant ?? candidat.espece, nomsPris, libellePiece(piece));
+  const nom = nomSaisi ?? suggestion;
+  // The room and the name come as soon as the photo is analysed, or on the manual path.
+  const detailsVisibles = manuel || analyse === "faite";
 
   // Focus follows the block that just unfolded (shape brief).
   useEffect(() => {
@@ -84,9 +114,13 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   useEffect(() => {
     if (choix !== null) titrePlante.current?.focus();
   }, [choix]);
+  useEffect(() => {
+    if (manuel) champEspece.current?.focus();
+  }, [manuel]);
 
   async function photoChoisie(fichier: File | undefined) {
     if (fichier === undefined) return;
+    setManuel(false);
     setResultat(null);
     setChoix(null);
     setErreur(null);
@@ -109,32 +143,40 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
 
   function choisir(index: number) {
     if (resultat === null) return;
-    const retenu = resultat.candidats[index];
     setChoix(index);
     setErreurs({});
-    setNom(nomSuggere(retenu.fiche?.nom_courant ?? retenu.nom_courant ?? retenu.espece, nomsPris, libellePiece(piece)));
+  }
+
+  function saisirLeNom() {
+    setManuel(true);
+    setErreur(null);
+    setErreurs({});
   }
 
   async function enregistrer() {
-    if (candidat === null || envoi) return;
+    if (especeFinale === "" || envoi) return;
     setErreur(null);
     const verifiees = validerPlante({ nom, seuils, humiditeCible: "" }, nomsPris);
     if (Object.keys(verifiees).length > 0) {
       setErreurs(verifiees);
       return;
     }
+    // The thresholds are only editable next to a fiche: nothing typed there counts without one.
     const exigences: PlantInput["exigences"] = {};
-    for (const [cle] of SEUILS) {
-      const valeur = lireNombre(seuils[cle]).valeur;
-      if (valeur !== undefined) exigences[cle] = valeur;
+    if (fiche !== null) {
+      for (const [cle] of SEUILS) {
+        const valeur = lireNombre(seuils[cle]).valeur;
+        if (valeur !== undefined) exigences[cle] = valeur;
+      }
     }
     setEnvoi(true);
     try {
       const cree = await apiPost<{ id: string }>("/inventory/plants", {
         nom: nom.trim(),
-        espece: fiche?.espece ?? candidat.espece,
+        espece: especeFinale,
         piece,
         exigences,
+        ...detailsEnvoyes(details),
       } satisfies PlantInput);
       router.push(`/plante?id=${encodeURIComponent(cree.id)}&enregistre=ajoutee`);
     } catch (e) {
@@ -155,6 +197,12 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
         <Icone nom="add" taille={20} />
         Choisir une photo
       </label>
+      {!manuel && (
+        <button type="button" className="lien-action" onClick={saisirLeNom}>
+          <Icone nom="edit" taille={18} />
+          Sans photo : je connais son nom
+        </button>
+      )}
     </div>
   );
 
@@ -216,9 +264,48 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
             {messageAnalyse}
           </p>
         )}
+        {analyse === "erreur" && !manuel && (
+          <button type="button" className="lien-action" onClick={saisirLeNom}>
+            <Icone nom="edit" taille={18} />
+            Ou saisis son nom, si tu le connais
+          </button>
+        )}
       </section>
 
-      {analyse === "faite" && resultat !== null && (
+      {manuel && (
+        <section className="carte apparait" aria-labelledby="titre-espece">
+          <div className="carte-tete">
+            <Icone nom="eco" taille={24} />
+            <h2 id="titre-espece">Quelle plante ?</h2>
+          </div>
+          <div className="champ">
+            <label className="etiquette" htmlFor="espece">
+              Son espèce
+            </label>
+            <input
+              id="espece"
+              ref={champEspece}
+              className="italique"
+              value={espece}
+              onChange={(e) => setEspece(e.target.value)}
+              list="especes-suivies"
+              placeholder="Ex. : Epipremnum aureum"
+              aria-describedby="espece-aide"
+            />
+            <datalist id="especes-suivies">
+              {especesConnues.map((esp) => (
+                <option value={esp} key={esp} />
+              ))}
+            </datalist>
+            <p className="aide" id="espece-aide">
+              Le nom latin est le plus sûr. Si l&apos;agent connaît l&apos;espèce, il rattache sa fiche ; sinon la
+              plante est ajoutée comme ébauche.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {!manuel && analyse === "faite" && resultat !== null && (
         <section className="carte apparait" aria-labelledby="titre-candidats">
           <div className="carte-tete">
             <Icone nom="eco" taille={24} />
@@ -254,10 +341,14 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
           <p className="aide" style={{ marginTop: 12 }}>
             Aucune ne correspond ? Reprends une photo, sous un autre angle.
           </p>
+          <button type="button" className="lien-action" onClick={saisirLeNom}>
+            <Icone nom="edit" taille={18} />
+            Je connais son nom
+          </button>
         </section>
       )}
 
-      {candidat !== null && (
+      {detailsVisibles && (
         <section className="carte apparait" aria-labelledby="titre-plante">
           <div className="carte-tete">
             <Icone nom="potted_plant" taille={24} />
@@ -291,8 +382,9 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
               <input
                 id="nom"
                 value={nom}
+                placeholder="Ex. : Pothos du salon"
                 onChange={(e) => {
-                  setNom(e.target.value);
+                  setNomSaisi(e.target.value);
                   setErreurs({});
                 }}
                 aria-invalid={erreurs.nom !== undefined || undefined}
@@ -309,6 +401,84 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
               )}
             </div>
           </div>
+          <details className="ajuster">
+            <summary>Plus de détails</summary>
+            <p className="aide">Tout est facultatif : tu pourras compléter plus tard depuis la fiche de la plante.</p>
+            <div className="champs">
+              <div className="champ">
+                <label className="etiquette" htmlFor="emplacement">
+                  Emplacement
+                </label>
+                <input
+                  id="emplacement"
+                  value={details.emplacement}
+                  onChange={(e) => setDetails({ ...details, emplacement: e.target.value })}
+                  placeholder="Ex. : près de la fenêtre est"
+                />
+              </div>
+              <div className="champ">
+                <label className="etiquette" htmlFor="pot-matiere">
+                  Matière du pot
+                </label>
+                <select
+                  id="pot-matiere"
+                  value={details.potMatiere}
+                  onChange={(e) => setDetails({ ...details, potMatiere: e.target.value })}
+                >
+                  <option value="">Non renseignée</option>
+                  {MATIERES_POT_CHOICES.map((m) => (
+                    <option value={m.valeur} key={m.valeur}>
+                      {m.libelle}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="champ">
+                <label className="etiquette" htmlFor="pot">
+                  Pot
+                </label>
+                <input
+                  id="pot"
+                  value={details.pot}
+                  onChange={(e) => setDetails({ ...details, pot: e.target.value })}
+                  placeholder="Ex. : 24 cm"
+                />
+              </div>
+              <div className="champ">
+                <label className="etiquette" htmlFor="substrat">
+                  Substrat
+                </label>
+                <input
+                  id="substrat"
+                  value={details.substrat}
+                  onChange={(e) => setDetails({ ...details, substrat: e.target.value })}
+                  placeholder="Ex. : terreau + billes d'argile"
+                />
+              </div>
+              <div className="champ">
+                <label className="etiquette" htmlFor="date-acquisition">
+                  Acquise le
+                </label>
+                <input
+                  id="date-acquisition"
+                  type="date"
+                  value={details.dateAcquisition}
+                  onChange={(e) => setDetails({ ...details, dateAcquisition: e.target.value })}
+                />
+              </div>
+              <div className="champ">
+                <label className="etiquette" htmlFor="note">
+                  Note
+                </label>
+                <input
+                  id="note"
+                  value={details.note}
+                  onChange={(e) => setDetails({ ...details, note: e.target.value })}
+                  placeholder="Toxicité, sève, etc."
+                />
+              </div>
+            </div>
+          </details>
         </section>
       )}
 
@@ -391,6 +561,19 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
         </section>
       )}
 
+      {manuel && especeFinale !== "" && (
+        <div className="bandeau apparait" role="status">
+          <span className="rond">
+            <Icone nom="info" taille={22} />
+          </span>
+          <p>
+            <b>Fiche de l&apos;espèce.</b> Si l&apos;agent la connaît déjà, elle est rattachée à la plante. Sinon la
+            plante est ajoutée comme ébauche : elle suit les seuils de sa pièce, sans conseil propre à l&apos;espèce,
+            le temps que l&apos;agent rédige la fiche.
+          </p>
+        </div>
+      )}
+
       {candidat !== null && fiche === null && (
         <div className="bandeau apparait" role="status">
           <span className="rond">
@@ -411,14 +594,19 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
         </p>
       )}
 
-      {candidat !== null && (
+      {detailsVisibles && (
         <div className="pied-form">
+          {especeFinale === "" && (
+            <p className="aide" style={{ marginRight: "auto" }}>
+              {manuel ? "Indique l'espèce pour ajouter la plante." : "Choisis une espèce pour ajouter la plante."}
+            </p>
+          )}
           <Link href="/inventaire" className="bouton bouton--second">
             Annuler
           </Link>
-          <button type="submit" className="bouton" disabled={nom.trim() === "" || envoi}>
+          <button type="submit" className="bouton" disabled={nom.trim() === "" || especeFinale === "" || envoi}>
             <Icone nom="check" taille={20} />
-            {envoi ? "Enregistrement…" : fiche === null ? "Ajouter l'ébauche" : "Ajouter à l'Inventaire"}
+            {envoi ? "Enregistrement…" : candidat !== null && fiche === null ? "Ajouter l'ébauche" : "Ajouter à l'Inventaire"}
           </button>
         </div>
       )}
