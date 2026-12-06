@@ -1,6 +1,8 @@
 // Add-by-photo flow (issue #21 PR C, shape brief validated 2026-11-29):
 // the pure parts, tested with vitest.
 
+import type { PlantInput } from "./types";
+
 const COTE_MAX = 1024;
 
 /** The photo's size once its long side is brought down to 1024 px (never up). */
@@ -38,4 +40,35 @@ export function pieceParDefaut(pieces: { entity_id: string }[], plantes: { piece
   const derniere = plantes.length > 0 ? plantes[plantes.length - 1].piece : null;
   if (derniere !== null && pieces.some((p) => p.entity_id === derniere)) return derniere;
   return pieces[0]?.entity_id ?? "";
+}
+
+export interface DetailsPlante {
+  emplacement: string;
+  pot: string;
+  potMatiere: string;
+  substrat: string;
+  dateAcquisition: string;
+  note: string;
+}
+
+export const DETAILS_VIDES: DetailsPlante = {
+  emplacement: "",
+  pot: "",
+  potMatiere: "",
+  substrat: "",
+  dateAcquisition: "",
+  note: "",
+};
+
+/** The optional details of the "Plus de détails" block: an empty field is left out of the payload. */
+export function detailsEnvoyes(d: DetailsPlante): Partial<PlantInput> {
+  const texte = (valeur: string) => valeur.trim();
+  return {
+    ...(texte(d.emplacement) === "" ? {} : { emplacement: texte(d.emplacement) }),
+    ...(texte(d.pot) === "" ? {} : { pot: texte(d.pot) }),
+    ...(d.potMatiere === "" ? {} : { pot_matiere: d.potMatiere as PlantInput["pot_matiere"] }),
+    ...(texte(d.substrat) === "" ? {} : { substrat: texte(d.substrat) }),
+    ...(d.dateAcquisition === "" ? {} : { date_acquisition: d.dateAcquisition }),
+    ...(texte(d.note) === "" ? {} : { note: texte(d.note) }),
+  };
 }
