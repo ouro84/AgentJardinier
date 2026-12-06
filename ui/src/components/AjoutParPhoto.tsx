@@ -8,7 +8,9 @@
 // If no candidate fits, the vision is down, or the plant is already known by
 // name: the manual path ("Je connais son nom") types the species instead.
 // Each candidate carries a reference photo of its species (#103) so two close
-// Latin names can be told apart.
+// Latin names can be told apart. The manual path searches species by common or
+// Latin name (iNaturalist autocomplete, via the backend) and shows the same
+// cards; if nothing fits or the search is down, the typed text is kept as is.
 
 "use client";
 
@@ -17,7 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icone } from "./Icone";
 import { VignetteEspece } from "./VignetteEspece";
-import { ApiError, apiPost } from "@/lib/api";
+import { ApiError, apiFetch, apiPost } from "@/lib/api";
 import {
   DETAILS_VIDES,
   detailsEnvoyes,
@@ -62,6 +64,33 @@ async function photoReduite(fichier: File): Promise<string> {
   return toile.toDataURL("image/jpeg", 0.85);
 }
 
+const DELAI_RECHERCHE_MS = 400;
+
+function BoutonCandidat({
+  candidat: c,
+  choisi,
+  onChoisir,
+}: {
+  candidat: CandidatPhoto;
+  choisi: boolean;
+  onChoisir: () => void;
+}) {
+  return (
+    <button type="button" className="candidat" aria-pressed={choisi} onClick={onChoisir}>
+      <VignetteEspece espece={c.fiche?.espece ?? c.espece} image={c.image ?? null} />
+      <span className="candidat-texte">
+        <span className="candidat-nom">{c.fiche?.nom_courant ?? c.nom_courant ?? c.espece}</span>
+        <span className="espece">{c.fiche?.espece ?? c.espece}</span>
+        <span className="candidat-meta">
+          {[motConfiance(c.confiance), c.fiche !== null ? "fiche sourcée" : "pas encore documentée"]
+            .filter((x) => x !== null)
+            .join(" · ")}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function messagePhoto(e: unknown): string {
   if (e instanceof ApiError && e.status === 413) return "La photo est trop lourde. Prends-en une autre.";
   if (e instanceof ApiError && e.status === 503) {
@@ -82,7 +111,13 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   // The typed name, or null while the suggestion (from the chosen candidate) stands.
   const [nomSaisi, setNomSaisi] = useState<string | null>(null);
   const [manuel, setManuel] = useState(false);
-  const [espece, setEspece] = useState("");
+  // Manual path: the typed text, what the search found, and which one was picked.
+  const [recherche, setRecherche] = useState("");
+  const [propositions, setPropositions] = useState<CandidatPhoto[]>([]);
+  const [choixManuel, setChoixManuel] = useState<number | null>(null);
+  const [etatRecherche, setEtatRecherche] = useState<"repos" | "en_cours" | "vide" | "erreur">("repos");
+  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const derniereRecherche = useRef(0);
   const [details, setDetails] = useState<DetailsPlante>(DETAILS_VIDES);
   const [seuils, setSeuils] = useState<Record<CleSeuil, string>>({ air_sec: "", air_humide: "", froid: "", chaud: "" });
   const [erreurs, setErreurs] = useState<ErreursPlante>({});
@@ -98,10 +133,16 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
     [inventaire],
   );
   const libellePiece = (id: string) => inventaire.pieces.find((p) => p.entity_id === id)?.label ?? id;
-  const candidat: CandidatPhoto | null =
-    !manuel && resultat !== null && choix !== null ? (resultat.candidats[choix] ?? null) : null;
+  const candidat: CandidatPhoto | null = manuel
+    ? choixManuel !== null
+      ? (propositions[choixManuel] ?? null)
+      : null
+    : resultat !== null && choix !== null
+      ? (resultat.candidats[choix] ?? null)
+      : null;
   const fiche = candidat?.fiche ?? null;
-  const especeFinale = manuel ? espece.trim() : (fiche?.espece ?? candidat?.espece ?? "");
+  // On the manual path, no card picked = the typed text as is.
+  const especeFinale = candidat !== null ? (fiche?.espece ?? candidat.espece) : manuel ? recherche.trim() : "";
   const suggestion =
     candidat === null
       ? ""
@@ -120,6 +161,12 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   useEffect(() => {
     if (manuel) champEspece.current?.focus();
   }, [manuel]);
+  useEffect(
+    () => () => {
+      if (minuterie.current !== null) clearTimeout(minuterie.current);
+    },
+    [],
+  );
 
   async function photoChoisie(fichier: File | undefined) {
     if (fichier === undefined) return;
@@ -148,6 +195,42 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
     if (resultat === null) return;
     setChoix(index);
     setErreurs({});
+  }
+
+  function arreterRecherche() {
+    if (minuterie.current !== null) clearTimeout(minuterie.current);
+    minuterie.current = null;
+    derniereRecherche.current += 1; // an answer still on its way is now stale
+  }
+
+  async function chercher(texte: string, numero: number) {
+    try {
+      const reponse = await apiFetch<{ candidats: CandidatPhoto[] }>(
+        `/inventory/species-search?q=${encodeURIComponent(texte)}`,
+      );
+      if (numero !== derniereRecherche.current) return;
+      setPropositions(reponse.candidats);
+      setEtatRecherche(reponse.candidats.length === 0 ? "vide" : "repos");
+    } catch {
+      if (numero !== derniereRecherche.current) return;
+      setPropositions([]);
+      setEtatRecherche("erreur");
+    }
+  }
+
+  function saisirRecherche(texte: string) {
+    setRecherche(texte);
+    setChoixManuel(null);
+    setErreurs({});
+    arreterRecherche();
+    if (texte.trim().length < 2) {
+      setPropositions([]);
+      setEtatRecherche("repos");
+      return;
+    }
+    setEtatRecherche("en_cours");
+    const numero = derniereRecherche.current;
+    minuterie.current = setTimeout(() => void chercher(texte.trim(), numero), DELAI_RECHERCHE_MS);
   }
 
   function saisirLeNom() {
@@ -283,16 +366,16 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
           </div>
           <div className="champ">
             <label className="etiquette" htmlFor="espece">
-              Son espèce
+              Son nom, courant ou latin
             </label>
             <input
               id="espece"
               ref={champEspece}
-              className="italique"
-              value={espece}
-              onChange={(e) => setEspece(e.target.value)}
+              value={recherche}
+              onChange={(e) => saisirRecherche(e.target.value)}
               list="especes-suivies"
-              placeholder="Ex. : Epipremnum aureum"
+              autoComplete="off"
+              placeholder="Ex. : arum, pothos, Epipremnum aureum"
               aria-describedby="espece-aide"
             />
             <datalist id="especes-suivies">
@@ -301,10 +384,42 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
               ))}
             </datalist>
             <p className="aide" id="espece-aide">
-              Le nom latin est le plus sûr. Si l&apos;agent connaît l&apos;espèce, il rattache sa fiche ; sinon la
-              plante est ajoutée comme ébauche.
+              Tape un nom : l&apos;agent propose des plantes avec leur photo. Si l&apos;agent connaît l&apos;espèce, il
+              rattache sa fiche ; sinon la plante est ajoutée comme ébauche.
             </p>
           </div>
+          {etatRecherche === "en_cours" && (
+            <p className="analyse-en-cours" role="status">
+              <Icone nom="schedule" taille={18} />
+              Recherche…
+            </p>
+          )}
+          {propositions.length > 0 && (
+            <div className="candidats" role="group" aria-label="Plantes trouvées" style={{ marginTop: 14 }}>
+              {propositions.map((c, index) => (
+                <BoutonCandidat
+                  candidat={c}
+                  choisi={choixManuel === index}
+                  key={`${c.espece}-${index}`}
+                  onChoisir={() => {
+                    setChoixManuel(index);
+                    setErreurs({});
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {etatRecherche === "vide" && (
+            <p className="aide" style={{ marginTop: 12 }}>
+              Rien de trouvé. Le texte saisi sera gardé tel quel.
+            </p>
+          )}
+          {etatRecherche === "erreur" && (
+            <p className="aide" style={{ marginTop: 12 }}>
+              La recherche ne répond pas pour l&apos;instant. Le texte saisi sera gardé tel quel : un nom latin est le
+              plus sûr.
+            </p>
+          )}
         </section>
       )}
 
@@ -323,24 +438,12 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
           ) : (
             <div className="candidats" role="group" aria-labelledby="titre-candidats">
               {resultat.candidats.map((c, index) => (
-                <button
-                  type="button"
-                  className="candidat"
-                  aria-pressed={choix === index}
+                <BoutonCandidat
+                  candidat={c}
+                  choisi={choix === index}
                   key={`${c.espece}-${index}`}
-                  onClick={() => choisir(index)}
-                >
-                  <VignetteEspece espece={c.fiche?.espece ?? c.espece} image={c.image ?? null} />
-                  <span className="candidat-texte">
-                    <span className="candidat-nom">{c.fiche?.nom_courant ?? c.nom_courant ?? c.espece}</span>
-                    <span className="espece">{c.fiche?.espece ?? c.espece}</span>
-                    <span className="candidat-meta">
-                      {[motConfiance(c.confiance), c.fiche !== null ? "fiche sourcée" : "pas encore documentée"]
-                        .filter((x) => x !== null)
-                        .join(" · ")}
-                    </span>
-                  </span>
-                </button>
+                  onChoisir={() => choisir(index)}
+                />
               ))}
             </div>
           )}
@@ -567,7 +670,7 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
         </section>
       )}
 
-      {manuel && especeFinale !== "" && (
+      {manuel && candidat === null && especeFinale !== "" && (
         <div className="bandeau apparait" role="status">
           <span className="rond">
             <Icone nom="info" taille={22} />
