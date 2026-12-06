@@ -308,11 +308,19 @@ export interface FichePhoto {
   revise_le: string;
 }
 
+// A reference photo of the species, resolved by the backend and loaded from
+// its source (#103); null when no source had one. The credit is not shown.
+export interface ImageEspece {
+  url: string;
+  credit: string | null;
+}
+
 export interface CandidatPhoto {
   espece: string;
   nom_courant: string | null;
   confiance: number | null;
   fiche: FichePhoto | null;
+  image: ImageEspece | null;
 }
 
 export interface AnalysePhoto {
