@@ -16,6 +16,13 @@ without an image and nothing blocks.
 
 Hits are cached in memory by normalised binomial (a species' photo does not
 change; the PoC runs one container, ADR 0003). Misses are not cached.
+
+The manual path of the form ("Je connais son nom", #103 PR 3) searches
+species with iNaturalist's taxa autocomplete: a common name or a Latin name
+typed by hand comes back as clean Latin names, with a French common name and
+the photo that already comes with each taxon. Unlike the photo lookup, a
+search that cannot be answered is told (``RechercheIndisponible``): the form
+then falls back on the typed text.
 """
 
 from __future__ import annotations
@@ -35,6 +42,9 @@ from agentjardinier.species import normaliser
 logger = logging.getLogger(__name__)
 
 INATURALIST_TAXA_URL = "https://api.inaturalist.org/v1/taxa"
+INATURALIST_AUTOCOMPLETE_URL = "https://api.inaturalist.org/v1/taxa/autocomplete"
+INATURALIST_PLANTAE = "47126"  # taxon id of the plant kingdom
+SEARCH_LIMIT = 6
 WIKIPEDIA_SUMMARY_URL = "https://{lang}.wikipedia.org/api/rest_v1/page/summary/{title}"
 WIKIPEDIA_LANGS = ("fr", "en")
 REQUEST_TIMEOUT_S = 3.0
@@ -57,6 +67,15 @@ def _same_name(a: str, b: str) -> bool:
     return normaliser(a) == normaliser(b) != ""
 
 
+def _photo(taxon: dict) -> ImageRef | None:
+    photo = taxon.get("default_photo") or {}
+    url = photo.get("medium_url") or photo.get("url")
+    if isinstance(url, str) and url:
+        attribution = photo.get("attribution")
+        return ImageRef(url, attribution if isinstance(attribution, str) else None)
+    return None
+
+
 def _inaturalist(client: httpx.Client, binome: str) -> ImageRef | None:
     response = client.get(
         INATURALIST_TAXA_URL, params={"q": binome, "per_page": 5, "is_active": "true"}
@@ -66,11 +85,9 @@ def _inaturalist(client: httpx.Client, binome: str) -> ImageRef | None:
         noms = (taxon.get("name"), taxon.get("matched_term"))
         if not any(isinstance(n, str) and _same_name(n, binome) for n in noms):
             continue
-        photo = taxon.get("default_photo") or {}
-        url = photo.get("medium_url") or photo.get("url")
-        if isinstance(url, str) and url:
-            attribution = photo.get("attribution")
-            return ImageRef(url, attribution if isinstance(attribution, str) else None)
+        image = _photo(taxon)
+        if image is not None:
+            return image
     return None
 
 
@@ -146,3 +163,64 @@ def resolve_images(
         pool.shutdown(wait=False, cancel_futures=True)
         client.close()
     return resultats
+
+
+@dataclass(frozen=True)
+class EspeceTrouvee:
+    espece: str
+    nom_courant: str | None
+    image: ImageRef | None
+
+
+class RechercheIndisponible(Exception):
+    """iNaturalist could not answer the species search (down, slow, garbled)."""
+
+
+def rechercher_especes(
+    requete: str, *, transport: httpx.BaseTransport | None = None
+) -> list[EspeceTrouvee]:
+    """Plant species (and genera) matching a typed name, common or Latin.
+
+    Raises ``RechercheIndisponible`` when the source cannot answer; an
+    unknown name is simply an empty list.
+    """
+    texte = requete.strip()
+    if len(texte) < 2:
+        return []
+    try:
+        with httpx.Client(
+            timeout=REQUEST_TIMEOUT_S,
+            headers={"User-Agent": USER_AGENT},
+            follow_redirects=True,
+            transport=transport,
+        ) as client:
+            response = client.get(
+                INATURALIST_AUTOCOMPLETE_URL,
+                params={
+                    "q": texte,
+                    "taxon_id": INATURALIST_PLANTAE,
+                    "rank": "species,genus,hybrid",
+                    "locale": "fr",
+                    "per_page": SEARCH_LIMIT,
+                    "is_active": "true",
+                },
+            )
+            response.raise_for_status()
+            resultats = response.json().get("results", [])
+    except (httpx.HTTPError, ValueError, AttributeError) as exc:
+        logger.warning("Species search failed: %s", type(exc).__name__)
+        raise RechercheIndisponible(type(exc).__name__) from exc
+    trouvees: list[EspeceTrouvee] = []
+    for taxon in resultats:
+        nom = taxon.get("name")
+        if not isinstance(nom, str) or not nom.strip():
+            continue
+        courant = taxon.get("preferred_common_name")
+        trouvees.append(
+            EspeceTrouvee(
+                espece=nom.strip(),
+                nom_courant=courant.strip() if isinstance(courant, str) and courant.strip() else None,
+                image=_photo(taxon),
+            )
+        )
+    return trouvees

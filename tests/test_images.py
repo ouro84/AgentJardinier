@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from agentjardinier import images
-from agentjardinier.images import ImageRef, resolve_images
+from agentjardinier.images import ImageRef, RechercheIndisponible, rechercher_especes, resolve_images
 
 FIXTURES = Path(__file__).parent / "fixtures"
 INAT = json.loads((FIXTURES / "inaturalist_taxa_epipremnum_aureum.json").read_text(encoding="utf-8"))
@@ -134,3 +134,45 @@ def test_the_deadline_returns_what_is_ready_and_drops_the_rest(monkeypatch):
 
 def test_no_names_means_no_lookup():
     assert resolve_images([]) == {}
+
+
+# --- Species search (manual path, #103 PR 3) ------------------------------
+
+AUTOCOMPLETE = json.loads(
+    (FIXTURES / "inaturalist_autocomplete_arum.json").read_text(encoding="utf-8")
+)
+
+
+def test_search_turns_a_common_name_into_clean_latin_names_with_photos():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=AUTOCOMPLETE)
+
+    trouvees = rechercher_especes("arum", transport=httpx.MockTransport(handler))
+    assert [t.espece for t in trouvees][:2] == ["Arum", "Arum italicum"]
+    italicum = trouvees[1]
+    assert italicum.nom_courant == "Gouet d'Italie"
+    assert italicum.image is not None and italicum.image.url.lower().endswith("/medium.jpg")
+    assert trouvees[0].nom_courant is None  # the genus has no French name
+    params = seen[0].url.params
+    assert params["q"] == "arum" and params["taxon_id"] == "47126" and params["locale"] == "fr"
+
+
+def test_search_ignores_a_too_short_text_without_calling_out():
+    def boom(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("no call expected")
+
+    assert rechercher_especes(" a ", transport=httpx.MockTransport(boom)) == []
+
+
+def test_search_unknown_name_is_an_empty_list():
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json=INAT_EMPTY))
+    assert rechercher_especes("zzzzqx", transport=transport) == []
+
+
+@pytest.mark.parametrize("reponse", [httpx.Response(503), httpx.Response(200, text="<html>nope</html>")])
+def test_search_that_cannot_be_answered_is_told(reponse):
+    with pytest.raises(RechercheIndisponible):
+        rechercher_especes("arum", transport=httpx.MockTransport(lambda r: reponse))

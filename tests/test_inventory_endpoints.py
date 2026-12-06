@@ -771,6 +771,44 @@ def test_photo_analysis_carries_a_reference_photo_per_candidate(harness, monkeyp
     assert second["image"] is None  # no photo found: the candidate still shows, without one
 
 
+def test_species_search_gives_the_candidates_of_the_photo_flow(harness, monkeypatch):
+    from agentjardinier import app as app_module
+    from agentjardinier.images import EspeceTrouvee, ImageRef
+
+    monkeypatch.setattr(
+        app_module,
+        "rechercher_especes",
+        lambda q, **kw: [
+            EspeceTrouvee("Epipremnum aureum", "Pothos doré", ImageRef("https://cdn.example/p.jpg", None)),
+            EspeceTrouvee("Zantedeschia aethiopica", "Arum d'Éthiopie", None),
+        ],
+    )
+    _store, _path, client = harness
+    response = client.get("/inventory/species-search", headers=HEADERS, params={"q": "arum"})
+    assert response.status_code == 200
+    premier, second = response.json()["candidats"]
+    assert premier["espece"] == "Epipremnum aureum"
+    assert premier["fiche"]["groupe"] == "A"  # the same fiche matching as the photo flow
+    assert premier["image"] == {"url": "https://cdn.example/p.jpg", "credit": None}
+    assert premier["confiance"] is None
+    assert second["fiche"] is None and second["image"] is None
+
+
+def test_species_search_is_guarded_and_says_when_the_source_is_down(harness, monkeypatch):
+    from agentjardinier import app as app_module
+    from agentjardinier.images import RechercheIndisponible
+
+    _store, _path, client = harness
+    assert client.get("/inventory/species-search", params={"q": "arum"}).status_code == 401
+    assert client.get("/inventory/species-search", headers=HEADERS, params={"q": "a"}).status_code == 422
+
+    def down(q, **kw):
+        raise RechercheIndisponible("ConnectError")
+
+    monkeypatch.setattr(app_module, "rechercher_especes", down)
+    assert client.get("/inventory/species-search", headers=HEADERS, params={"q": "arum"}).status_code == 503
+
+
 def test_photo_analysis_rejects_bad_input(harness):
     _store, _path, client = harness
     assert client.post("/inventory/photo-analysis", json=_photo_payload()).status_code == 401

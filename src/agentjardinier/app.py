@@ -46,7 +46,7 @@ from agentjardinier.alerts import (
 )
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import care_schedule, due_care
-from agentjardinier.images import resolve_images
+from agentjardinier.images import RechercheIndisponible, rechercher_especes, resolve_images
 from agentjardinier.inventory import Inventory, Plant, overrides_only, plant_from_raw
 from agentjardinier.evaluation import evaluation_payload
 from agentjardinier.facteurs import is_candidate
@@ -165,6 +165,31 @@ class PhotoInput(BaseModel):
 
 
 PHOTO_MAX_BYTES = 4 * 1024 * 1024  # the UI sends a 1024 px JPEG, far below
+
+
+def _species_fiches(store: Any) -> list:
+    return (
+        store.species_fiches()
+        if store is not None and hasattr(store, "species_fiches")
+        else []
+    )
+
+
+def _candidat_payload(
+    espece: str,
+    nom_courant: str | None,
+    confiance: float | None,
+    fiche: Any,
+    image: Any,
+) -> dict[str, object]:
+    """One species candidate, as the add form shows it (photo or search, #103)."""
+    return {
+        "espece": espece,
+        "nom_courant": nom_courant,
+        "confiance": confiance,
+        "fiche": None if fiche is None else _fiche_payload(fiche),
+        "image": None if image is None else {"url": image.url, "credit": image.credit},
+    }
 
 
 def _fiche_payload(fiche: Any) -> dict[str, object]:
@@ -672,26 +697,43 @@ def create_app(
                 detail="Photo analysis unavailable: every vision link failed.",
             ) from exc
         appels_llm.enregistrer(store, appels_llm.VISION, result)  # ADR 0011
-        fiches = (
-            store.species_fiches()
-            if store is not None and hasattr(store, "species_fiches")
-            else []
-        )
+        fiches = _species_fiches(store)
         images = resolve_images([c.espece for c in result.candidats])
-        candidats = []
-        for candidat in result.candidats:
-            fiche = rattacher(candidat.espece, fiches)
-            image = images.get(candidat.espece)
-            candidats.append(
-                {
-                    "espece": candidat.espece,
-                    "nom_courant": candidat.nom_courant,
-                    "confiance": candidat.confiance,
-                    "fiche": None if fiche is None else _fiche_payload(fiche),
-                    "image": None if image is None else {"url": image.url, "credit": image.credit},
-                }
+        candidats = [
+            _candidat_payload(
+                c.espece, c.nom_courant, c.confiance, rattacher(c.espece, fiches), images.get(c.espece)
             )
+            for c in result.candidats
+        ]
         return {"maillon": result.link, "candidats": candidats}
+
+    @app.get(
+        "/inventory/species-search",
+        dependencies=[Depends(guard)],
+        description=(
+            "Voie manuelle de l'ajout (#103) : cherche une plante par nom"
+            " courant ou latin (autocomplétion iNaturalist) et renvoie les"
+            " mêmes candidats que l'analyse de photo - espèce latine propre,"
+            " Fiche espèce rattachée (ou null), photo de référence. 503 si"
+            " la source ne répond pas : l'UI garde alors le texte saisi."
+        ),
+    )
+    def species_search(
+        q: Annotated[str, Query(min_length=2, max_length=80)],
+    ) -> dict[str, object]:
+        try:
+            trouvees = rechercher_especes(q)
+        except RechercheIndisponible as exc:
+            raise HTTPException(
+                status_code=503, detail="Species search unavailable."
+            ) from exc
+        fiches = _species_fiches(app.state.snapshot_store)
+        return {
+            "candidats": [
+                _candidat_payload(t.espece, t.nom_courant, None, rattacher(t.espece, fiches), t.image)
+                for t in trouvees
+            ]
+        }
 
     @app.delete(
         "/inventory/plants/{plant_id}",
