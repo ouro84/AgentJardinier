@@ -7,6 +7,8 @@
 // saved as an Ébauche. The photo is resized in the browser and never kept.
 // If no candidate fits, the vision is down, or the plant is already known by
 // name: the manual path ("Je connais son nom") types the species instead.
+// Each candidate carries a reference photo of its species (#103) so two close
+// Latin names can be told apart.
 
 "use client";
 
@@ -14,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icone } from "./Icone";
+import { VignetteEspece } from "./VignetteEspece";
 import { ApiError, apiPost } from "@/lib/api";
 import {
   DETAILS_VIDES,
@@ -327,12 +330,15 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
                   key={`${c.espece}-${index}`}
                   onClick={() => choisir(index)}
                 >
-                  <span className="candidat-nom">{c.fiche?.nom_courant ?? c.nom_courant ?? c.espece}</span>
-                  <span className="espece">{c.fiche?.espece ?? c.espece}</span>
-                  <span className="candidat-meta">
-                    {[motConfiance(c.confiance), c.fiche !== null ? "fiche sourcée" : "pas encore documentée"]
-                      .filter((x) => x !== null)
-                      .join(" · ")}
+                  <VignetteEspece espece={c.fiche?.espece ?? c.espece} image={c.image ?? null} />
+                  <span className="candidat-texte">
+                    <span className="candidat-nom">{c.fiche?.nom_courant ?? c.nom_courant ?? c.espece}</span>
+                    <span className="espece">{c.fiche?.espece ?? c.espece}</span>
+                    <span className="candidat-meta">
+                      {[motConfiance(c.confiance), c.fiche !== null ? "fiche sourcée" : "pas encore documentée"]
+                        .filter((x) => x !== null)
+                        .join(" · ")}
+                    </span>
                   </span>
                 </button>
               ))}

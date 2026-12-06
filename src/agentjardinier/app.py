@@ -46,6 +46,7 @@ from agentjardinier.alerts import (
 )
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import care_schedule, due_care
+from agentjardinier.images import resolve_images
 from agentjardinier.inventory import Inventory, Plant, overrides_only, plant_from_raw
 from agentjardinier.evaluation import evaluation_payload
 from agentjardinier.facteurs import is_candidate
@@ -648,8 +649,10 @@ def create_app(
         description=(
             "Préremplissage par photo (#21, ADR 0008) : la cascade vision"
             " propose jusqu'à trois espèces, chacune rattachée à sa Fiche"
-            " espèce sourcée (ou null : espèce non documentée). La photo"
-            " n'est ni stockée ni journalisée."
+            " espèce sourcée (ou null : espèce non documentée) et à une"
+            " photo de référence de l'espèce (image {url, credit}, ou null :"
+            " le navigateur la charge depuis sa source, rien n'est copié"
+            " ici, #103). La photo envoyée n'est ni stockée ni journalisée."
         ),
     )
     def photo_analysis(payload: PhotoInput) -> dict[str, object]:
@@ -674,15 +677,18 @@ def create_app(
             if store is not None and hasattr(store, "species_fiches")
             else []
         )
+        images = resolve_images([c.espece for c in result.candidats])
         candidats = []
         for candidat in result.candidats:
             fiche = rattacher(candidat.espece, fiches)
+            image = images.get(candidat.espece)
             candidats.append(
                 {
                     "espece": candidat.espece,
                     "nom_courant": candidat.nom_courant,
                     "confiance": candidat.confiance,
                     "fiche": None if fiche is None else _fiche_payload(fiche),
+                    "image": None if image is None else {"url": image.url, "credit": image.credit},
                 }
             )
         return {"maillon": result.link, "candidats": candidats}

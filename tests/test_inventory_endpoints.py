@@ -699,6 +699,14 @@ def _photo_payload(data: bytes = b"\xff\xd8\xff\xe0synthetic", mime: str = "imag
     return {"image": base64.b64encode(data).decode("ascii"), "mime": mime}
 
 
+@pytest.fixture(autouse=True)
+def _no_reference_photo_lookup(monkeypatch):
+    """Zero network: the reference photos (#103) are stubbed for every test here."""
+    from agentjardinier import app as app_module
+
+    monkeypatch.setattr(app_module, "resolve_images", lambda especes, **kw: {})
+
+
 def test_photo_analysis_matches_candidates_to_fiches(harness, monkeypatch):
     from agentjardinier import app as app_module
     from agentjardinier.llm import Candidat, VisionResult
@@ -733,6 +741,34 @@ def test_photo_analysis_matches_candidates_to_fiches(harness, monkeypatch):
     assert [(c["usage"], c["maillon"]) for c in calls] == [
         ("vision", "google:gemini-flash-lite-latest")
     ]
+
+
+def test_photo_analysis_carries_a_reference_photo_per_candidate(harness, monkeypatch):
+    from agentjardinier import app as app_module
+    from agentjardinier.images import ImageRef
+    from agentjardinier.llm import Candidat, VisionResult
+
+    monkeypatch.setattr(
+        app_module,
+        "analyze_photo",
+        lambda image, mime, settings, **kw: VisionResult(
+            candidats=[
+                Candidat("Epipremnum aureum", "Pothos", 0.9),
+                Candidat("Scindapsus pictus", "Scindapsus", 0.4),
+            ],
+            link="google:gemini-flash-lite-latest",
+        ),
+    )
+    monkeypatch.setattr(
+        app_module,
+        "resolve_images",
+        lambda especes, **kw: {"Epipremnum aureum": ImageRef("https://cdn.example/pothos.jpg", "(c) Jane Doe")},
+    )
+    _store, _path, client = harness
+    body = client.post("/inventory/photo-analysis", headers=HEADERS, json=_photo_payload()).json()
+    premier, second = body["candidats"]
+    assert premier["image"] == {"url": "https://cdn.example/pothos.jpg", "credit": "(c) Jane Doe"}
+    assert second["image"] is None  # no photo found: the candidate still shows, without one
 
 
 def test_photo_analysis_rejects_bad_input(harness):
