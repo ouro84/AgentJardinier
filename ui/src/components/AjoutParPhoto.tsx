@@ -23,13 +23,13 @@ import { ApiError, apiFetch, apiPost } from "@/lib/api";
 import {
   DETAILS_VIDES,
   detailsEnvoyes,
-  dimensionsReduites,
   motConfiance,
   nomSuggere,
   pieceParDefaut,
   type DetailsPlante,
 } from "@/lib/ajout";
 import { hoteUrl, nombreFr } from "@/lib/format";
+import { photoReduite } from "@/lib/photo";
 import { MATIERES_POT_CHOICES } from "@/lib/mots";
 import type { AnalysePhoto, CandidatPhoto, Inventaire, PlantInput } from "@/lib/types";
 import { erreurApi, lireNombre, validerPlante, type ErreursPlante } from "@/lib/validation";
@@ -50,19 +50,6 @@ const GROUPES: Record<string, string> = {
   D: "épiphyte",
   E: "sous-bois frais",
 };
-
-async function photoReduite(fichier: File): Promise<string> {
-  const image = await createImageBitmap(fichier, { imageOrientation: "from-image" });
-  const { largeur, hauteur } = dimensionsReduites(image.width, image.height);
-  const toile = document.createElement("canvas");
-  toile.width = largeur;
-  toile.height = hauteur;
-  const contexte = toile.getContext("2d");
-  if (contexte === null) throw new Error("canvas");
-  contexte.drawImage(image, 0, 0, largeur, hauteur);
-  image.close();
-  return toile.toDataURL("image/jpeg", 0.85);
-}
 
 const DELAI_RECHERCHE_MS = 400;
 

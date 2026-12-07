@@ -76,6 +76,14 @@ function FicheInterne() {
               <Icone nom="edit" taille={20} />
               <span className="libelle-long">Modifier</span>
             </Link>
+            <Link
+              href={`/expert?id=${encodeURIComponent(plante.id)}`}
+              className="bouton bouton--second"
+              aria-label={`Demander à l'expert au sujet de ${plante.nom}`}
+            >
+              <Icone nom="psychology" taille={20} />
+              <span className="libelle-long">Demander à l&apos;expert</span>
+            </Link>
             <button
               type="button"
               className="bouton seulement-desktop"
