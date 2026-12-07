@@ -185,6 +185,30 @@ class LlmCall(Base):
     appele_le: Mapped[str] = mapped_column(sa.Text, index=True)
 
 
+class AvisExpert(Base):
+    """One exchange of an Avis de l'expert thread (issue #110): append-only text.
+
+    No image column by design: the photo is never kept, only the text read on
+    it (``observations``, JSON) and the link that read it.
+    """
+
+    __tablename__ = "avis_expert"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True, autoincrement=True)
+    fil: Mapped[str] = mapped_column(sa.Text, index=True)
+    plante: Mapped[str] = mapped_column(sa.Text, index=True)
+    question: Mapped[str] = mapped_column(sa.Text)
+    statut: Mapped[str] = mapped_column(sa.Text)  # "avis" | "oriente"
+    texte: Mapped[str] = mapped_column(sa.Text)
+    observations: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    certitude: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    photo_lue: Mapped[bool] = mapped_column(sa.Boolean)
+    maillon_vision: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    maillon_texte: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    canal: Mapped[str] = mapped_column(sa.Text)
+    cree_le: Mapped[str] = mapped_column(sa.Text, index=True)
+
+
 class LightReading(Base):
     """One Relevé lumière per polling cycle (M4, issue #20).
 
@@ -970,6 +994,80 @@ class SqliteSnapshotStore:
                 }
                 for row in rows
             ]
+
+    def create_avis(
+        self,
+        *,
+        fil: str,
+        plante: str,
+        question: str,
+        statut: str,
+        texte: str,
+        observations: list[dict[str, Any]] | None,
+        certitude: str | None,
+        photo_lue: bool,
+        maillon_vision: str | None,
+        maillon_texte: str | None,
+        canal: str,
+        cree_le: str,
+    ) -> int:
+        """Append one exchange of an Avis thread (issue #110)."""
+        with self._session_factory() as session, session.begin():
+            row = AvisExpert(
+                fil=fil,
+                plante=plante,
+                question=question,
+                statut=statut,
+                texte=texte,
+                observations=(
+                    json.dumps(observations, ensure_ascii=False)
+                    if observations is not None
+                    else None
+                ),
+                certitude=certitude,
+                photo_lue=photo_lue,
+                maillon_vision=maillon_vision,
+                maillon_texte=maillon_texte,
+                canal=canal,
+                cree_le=cree_le,
+            )
+            session.add(row)
+            session.flush()
+            return int(row.id)
+
+    @staticmethod
+    def _avis_dict(row: AvisExpert) -> dict[str, Any]:
+        return {
+            "id": row.id,
+            "fil": row.fil,
+            "plante": row.plante,
+            "question": row.question,
+            "statut": row.statut,
+            "texte": row.texte,
+            "observations": json.loads(row.observations) if row.observations else None,
+            "certitude": row.certitude,
+            "photo_lue": row.photo_lue,
+            "maillon_vision": row.maillon_vision,
+            "maillon_texte": row.maillon_texte,
+            "canal": row.canal,
+            "cree_le": row.cree_le,
+        }
+
+    def avis_du_fil(self, fil: str) -> list[dict[str, Any]]:
+        """The exchanges of one thread, oldest first."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(AvisExpert).where(AvisExpert.fil == fil).order_by(AvisExpert.id)
+            ).scalars()
+            return [self._avis_dict(row) for row in rows]
+
+    def count_avis_since(self, cutoff: str, statut: str | None = None) -> int:
+        """Exchanges created on/after the cutoff ISO instant, optionally by statut."""
+        with self._session_factory() as session:
+            query = sa.select(sa.func.count(AvisExpert.id)).where(AvisExpert.cree_le >= cutoff)
+            if statut is not None:
+                query = query.where(AvisExpert.statut == statut)
+            return int(session.execute(query).scalar_one())
 
     def recent_incidents(self, limit: int = 30) -> list[dict[str, Any]]:
         """The latest Incidents by occurrence, newest first (Journal)."""
