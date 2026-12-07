@@ -30,9 +30,9 @@ from typing import Annotated, Any, Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator
 
-from agentjardinier import __version__, appels_llm, hermes_wake, incidents
+from agentjardinier import __version__, appels_llm, avis, hermes_wake, incidents
 from agentjardinier.advice import (
     AdviceNoSnapshots,
     AdviceUnknownPlant,
@@ -162,6 +162,16 @@ class PhotoInput(BaseModel):
 
     image: str
     mime: Literal["image/jpeg", "image/png", "image/webp"]
+
+
+class AvisInput(BaseModel):
+    """A question about one plant, with an optional photo (issue #110, ADR 0012)."""
+
+    plante: str
+    question: str = Field(min_length=1, max_length=1000)
+    fil: str | None = Field(default=None, max_length=64)
+    image: str | None = None
+    mime: Literal["image/jpeg", "image/png", "image/webp"] | None = None
 
 
 PHOTO_MAX_BYTES = 4 * 1024 * 1024  # the UI sends a 1024 px JPEG, far below
@@ -706,6 +716,83 @@ def create_app(
             for c in result.candidats
         ]
         return {"maillon": result.link, "candidats": candidats}
+
+    @app.post(
+        "/avis",
+        dependencies=[Depends(guard)],
+        description=(
+            "L'Avis de l'expert (#110, ADR 0012) : une question sur une plante"
+            " de l'Inventaire, photo optionnelle (jamais stockée ni journalisée)."
+            " Garde-fou déterministe pour les cas graves (message fixe, sans"
+            " modèle), plafond de 10 Avis par 24 h, fil de 5 échanges au plus."
+            " La vision lit la photo, la cascade texte rédige l'Avis en trois"
+            " blocs ; l'échange est conservé en texte seul."
+        ),
+    )
+    def poser_avis(payload: AvisInput) -> dict[str, object]:
+        store = app.state.snapshot_store
+        inventory: Inventory | None = app.state.inventory
+        thresholds = app.state.thresholds
+        calendar = app.state.calendar
+        if store is None or thresholds is None or inventory is None or calendar is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Avis surface unavailable until inventory, thresholds, calendar and store are loaded.",
+            )
+        if (payload.image is None) != (payload.mime is None):
+            raise HTTPException(status_code=422, detail="image and mime go together")
+        image: bytes | None = None
+        if payload.image is not None:
+            try:
+                image = base64.b64decode(payload.image, validate=True)
+            except (binascii.Error, ValueError) as exc:
+                raise HTTPException(status_code=422, detail="image must be base64") from exc
+            if len(image) > PHOTO_MAX_BYTES:
+                raise HTTPException(status_code=413, detail="photo too large (4 MB max)")
+        try:
+            return avis.poser_question(
+                app.state.settings,
+                inventory,
+                store,
+                thresholds,
+                calendar,
+                plant_id=payload.plante,
+                question=payload.question,
+                fil=payload.fil,
+                image=image,
+                mime=payload.mime,
+            )
+        except avis.AvisPlanteInconnue as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except avis.AvisFilComplet as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except avis.AvisFilAutrePlante as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except avis.AvisPlafondAtteint as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except avis.AvisIndisponible as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get(
+        "/avis/{fil}",
+        dependencies=[Depends(guard)],
+        description=(
+            "Les échanges d'un fil d'Avis, du plus ancien au plus récent (texte"
+            " seul, #110). 404 pour un fil inconnu."
+        ),
+    )
+    def avis_du_fil(fil: str) -> dict[str, object]:
+        store = app.state.snapshot_store
+        if store is None:
+            raise HTTPException(status_code=503, detail="Avis surface unavailable until the store is loaded.")
+        echanges = store.avis_du_fil(fil)
+        if not echanges:
+            raise HTTPException(status_code=404, detail="fil inconnu")
+        return {
+            "fil": fil,
+            "echanges": echanges,
+            "echanges_restants": max(0, avis.MAX_ECHANGES_PAR_FIL - len(echanges)),
+        }
 
     @app.get(
         "/inventory/species-search",
