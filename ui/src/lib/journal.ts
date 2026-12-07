@@ -3,7 +3,7 @@
 // ones first, then the ones still to rate, then the rated ones.
 
 import { motSollicitation } from "./mots";
-import type { Journal, NotationVue } from "./types";
+import type { CandidatJournal, IncidentJournal, Journal, NotationVue } from "./types";
 
 export type Cible = "sollicitation" | "conseil";
 export type Rubrique = "dangereux" | "a_noter" | "notee";
@@ -99,3 +99,59 @@ const MOTS_INCIDENTS: Record<string, { mot: string; teinte: string }> = {
 export function motIncident(type: string): { mot: string; teinte: string } {
   return MOTS_INCIDENTS[type] ?? { mot: type, teinte: "neutre" };
 }
+
+// --- Views (issue #107): one tab per task, so the screen stays short ---------
+
+export type Vue = "a_noter" | "notes" | "candidats" | "incidents";
+
+export const VUES: readonly Vue[] = ["a_noter", "notes", "candidats", "incidents"];
+
+/** The tab named in the URL (?vue=), "À noter" when absent or unknown. */
+export function lireVue(parametre: string | null): Vue {
+  return VUES.find((v) => v === parametre) ?? "a_noter";
+}
+
+/** What is left to do per tab - Notés alone shows its total. */
+export function compteursJournal(journal: Journal): Record<Vue, number> {
+  const items = itemsJournal(journal);
+  return {
+    a_noter: items.filter((i) => rubrique(i) === "a_noter").length,
+    notes: items.filter((i) => i.notation !== null).length,
+    candidats: journal.candidats.filter((c) => c.cas === null).length,
+    incidents: journal.incidents.filter((i) => i.type !== "demarrage").length,
+  };
+}
+
+export type FiltreNote = "tous" | "pertinent" | "non_pertinent" | "dangereux";
+
+export const FILTRES_NOTE: readonly FiltreNote[] = ["tous", "pertinent", "non_pertinent", "dangereux"];
+
+/** Every rated item, newest first, optionally narrowed to one note. */
+export function itemsNotes(items: ItemJournal[], filtre: FiltreNote): ItemJournal[] {
+  return items
+    .filter((i) => i.notation !== null && (filtre === "tous" || i.notation.note === filtre))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function compteursNotes(items: ItemJournal[]): Record<FiltreNote, number> {
+  return Object.fromEntries(FILTRES_NOTE.map((f) => [f, itemsNotes(items, f).length])) as Record<FiltreNote, number>;
+}
+
+/** The app's start-ups hide by default: they would bury the failures and the declarations. */
+export function incidentsAffiches(incidents: IncidentJournal[], avecDemarrages: boolean): IncidentJournal[] {
+  return avecDemarrages ? incidents : incidents.filter((i) => i.type !== "demarrage");
+}
+
+export function nombreDemarrages(incidents: IncidentJournal[]): number {
+  return incidents.filter((i) => i.type === "demarrage").length;
+}
+
+/** Candidates to confirm first, the confirmed ones after. */
+export function candidatsClasses(candidats: CandidatJournal[]): { aConfirmer: CandidatJournal[]; confirmes: CandidatJournal[] } {
+  return {
+    aConfirmer: candidats.filter((c) => c.cas === null),
+    confirmes: candidats.filter((c) => c.cas !== null),
+  };
+}
+
+export const TRANCHE_NOTES = 20;
