@@ -309,6 +309,22 @@ h3 {
   display: none;
 }
 
+/* A status pill (Journal, Boucle) is too wide to sit beside the title on a phone:
+   it drops under it and the header stops sticking, so it never eats the screen. */
+.entete-page:has(.etat-cycle) {
+  position: static;
+  flex-wrap: wrap;
+}
+
+.entete-page:has(.etat-cycle) .titres {
+  flex-basis: 100%;
+}
+
+.entete-page:has(.etat-cycle) .actions-page {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .fil {
   display: none;
 }
@@ -390,6 +406,14 @@ h3 {
     backdrop-filter: none;
     align-items: flex-end;
     gap: 20px;
+  }
+
+  .entete-page:has(.etat-cycle) {
+    flex-wrap: nowrap;
+  }
+
+  .entete-page:has(.etat-cycle) .titres {
+    flex-basis: auto;
   }
 
   .entete-page h1 {
