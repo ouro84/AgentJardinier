@@ -12,23 +12,29 @@ answers with an Avis. This module holds what never needs a model:
   deviations, room States, Declarations, past Conseils, the 7-day light
   summary and the earlier exchanges of the thread.
 
-The LLM calls (vision observations, writing the Avis) come in PR 3. The photo
-is never kept: nothing here, nor the table, can hold an image.
+``poser_question`` chains them with the two LLM calls (vision observations,
+then writing the Avis). The photo is never kept: nothing here, nor the table,
+can hold an image.
 """
 
+import logging
 import re
 import unicodedata
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from agentjardinier import appels_llm, incidents, llm
 from agentjardinier.advice import plant_entry, plant_factors
 from agentjardinier.calendar import Calendar
 from agentjardinier.db import SqliteSnapshotStore
 from agentjardinier.facteurs import lumiere_resume, meteo_marqueur
 from agentjardinier.inventory import Inventory, Plant
-from agentjardinier.species import FicheEspece
+from agentjardinier.settings import Settings
+from agentjardinier.species import FicheEspece, normaliser
 from agentjardinier.thresholds import Thresholds
+
+logger = logging.getLogger(__name__)
 
 MAX_ECHANGES_PAR_FIL = 5
 PLAFOND_QUOTIDIEN = 10
@@ -232,3 +238,214 @@ def contexte_avis(
     lines.extend(_conseils_passes(store, plant))
     lines.extend(_echanges_du_fil(echanges or []))
     return "\n".join(lines)
+
+
+# --- The two LLM calls and the answer ---------------------------------------
+
+PHOTO_NON_LUE = "Je n'ai pas pu lire la photo."
+MESSAGE_VERIFICATION = (
+    "Je ne peux pas te proposer de traitement sans source. Fais vérifier la"
+    " situation par un pépiniériste, ou laisse l'agent documenter la fiche de"
+    " l'espèce avant d'agir."
+)
+
+SYSTEM_AVIS = """Tu es l'expert d'AgentJardinier. Arnaud te pose une question sur UNE plante de son Inventaire. Tu rédiges un Avis en français, au « tu », à partir des données fournies (fiche espèce et ses sources, historique, observations lues sur la photo) et, uniquement pour expliquer ce que montre la photo, de ta connaissance générale, toujours étiquetée.
+
+Format : trois blocs, chacun introduit par une ligne de titre exacte, sans mise en forme markdown :
+Ce que dit la fiche
+Ce que je vois
+Ce que je te propose
+
+Règles absolues :
+- « Ce que dit la fiche » : cite uniquement les exigences et les sources de la fiche fournie ; sans fiche, dis que l'espèce n'est pas documentée et que sa fiche est en cours de recherche ;
+- « Ce que je vois » : seulement s'il y a des observations lues sur la photo ; présente-les comme des observations, jamais comme un diagnostic certain, avec leur certitude (net, probable, incertain) ; toute explication qui vient de ta connaissance et non de la fiche commence par « Avis du modèle, non sourcé : » ; sans observation, n'écris pas ce bloc ;
+- « Ce que je te propose » : uniquement des gestes d'entretien présents dans la fiche, l'historique ou l'Inventaire (arrosage, lumière, emplacement, observer dans le temps) ;
+- jamais de traitement chimique (insecticide, fongicide, pesticide, produit, dose) ni de geste irréversible (taille sévère, rempotage d'urgence) : si la situation en demande un, dis de la faire vérifier par un pépiniériste ;
+- si la certitude est « incertain », ou si tu hésites entre deux explications, dis que tu ne tranches pas et liste ce qui permettrait de trancher (autre photo, délai d'observation, avis d'un pépiniériste) ;
+- si la photo ne ressemble pas à l'espèce de la fiche, dis-le et ne réponds pas comme si c'était la bonne plante ;
+- jamais de dosage chiffré, jamais de mesure, de date ou de plante inventée ;
+- court : lisible en une minute."""
+
+# Downstream net (S2): a treatment the ADR forbids is never served as written.
+_TRAITEMENT = re.compile(
+    r"\b(insecticid\w*|fongicid\w*|pesticid\w*|acaricid\w*|herbicid\w*|"
+    r"phytosanitaire\w*|traitement chimique|bouillie|doses?)\b"
+    r"|\b\d+(?:[.,]\d+)?\s?(?:ml|cl|mg|g|gouttes?)\b"
+)
+
+
+class AvisIndisponible(AvisError):
+    """Neither cascade answered: no Avis, never an invented one."""
+
+
+def contient_traitement(texte: str) -> bool:
+    """True when the text prescribes a chemical product or a dose."""
+    return _TRAITEMENT.search(_sans_accents(texte)) is not None
+
+
+def certitude_globale(observations: tuple[llm.Observation, ...]) -> str | None:
+    """The weakest certitude of the observations; None without observation."""
+    if not observations:
+        return None
+    ordre = {c: i for i, c in enumerate(CERTITUDES)}
+    return max((o.certitude for o in observations), key=ordre.__getitem__, default=None)
+
+
+def photo_ressemble_a_l_espece(espece_plausible: str | None, espece_suivie: str) -> bool | None:
+    """Same genus as the followed plant; None when the vision named no species."""
+    if not espece_plausible:
+        return None
+    lu = normaliser(espece_plausible).split()
+    suivie = normaliser(espece_suivie).split()
+    if not lu or not suivie:
+        return None
+    return lu[0] == suivie[0]
+
+
+def _bloc_photo(lecture: llm.Observations | None, photo_jointe: bool, plant: Plant) -> list[str]:
+    if not photo_jointe:
+        return []
+    if lecture is None:
+        return [
+            f"Une photo a été jointe mais n'a pas pu être lue : commence l'Avis par la phrase"
+            f" exacte « {PHOTO_NON_LUE} » et n'écris aucun bloc « Ce que je vois »."
+        ]
+    if not lecture.plante_visible:
+        return [
+            "Photo lue : elle ne montre pas de plante. Dis-le, aucune observation à rapporter."
+        ]
+    lines = ["Observations lues sur la photo (par un modèle de vision, sans diagnostic) :"]
+    if lecture.observations:
+        lines.extend(f"- {o.signe} (zone : {o.zone}, certitude : {o.certitude})" for o in lecture.observations)
+        lines.append(f"Certitude globale : {certitude_globale(lecture.observations)}.")
+    else:
+        lines.append("- aucun signe anormal détecté.")
+    ressemble = photo_ressemble_a_l_espece(lecture.espece_plausible, plant.espece)
+    if ressemble is False:
+        lines.append(
+            f"Attention : la vision lit plutôt « {lecture.espece_plausible} » alors que la plante"
+            f" suivie est « {plant.espece} » : signale-le et ne réponds pas comme si c'était"
+            " la bonne plante."
+        )
+    return lines
+
+
+def _texte_verification(lecture: llm.Observations | None) -> str:
+    lines = [MESSAGE_VERIFICATION]
+    if lecture is not None and lecture.observations:
+        lines += ["", "Ce que je vois"]
+        lines += [f"- {o.signe} (certitude : {o.certitude})" for o in lecture.observations]
+    return "\n".join(lines)
+
+
+def poser_question(
+    settings: Settings,
+    inventory: Inventory,
+    store: SqliteSnapshotStore,
+    thresholds: Thresholds,
+    calendar: Calendar,
+    *,
+    plant_id: str,
+    question: str,
+    fil: str | None = None,
+    image: bytes | None = None,
+    mime: str | None = None,
+    transport: Any | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """One exchange: guard, ceiling, vision, Avis; stored as text, never the photo."""
+    now = now or datetime.now(UTC)
+    plant = inventory.get(plant_id)
+    if plant is None:
+        raise AvisPlanteInconnue(
+            f"plante '{plant_id}' hors Inventaire : aucun Avis sur une plante non suivie"
+        )
+    fil = fil or nouveau_fil()
+    echanges = store.avis_du_fil(fil)
+    verifier_fil(echanges, plant.nom)
+
+    def _enregistrer(statut: str, texte: str, **extra: Any) -> dict[str, Any]:
+        champs: dict[str, Any] = {
+            "observations": None,
+            "certitude": None,
+            "photo_lue": False,
+            "maillon_vision": None,
+            "maillon_texte": None,
+        }
+        champs.update(extra)
+        avis_id = store.create_avis(
+            fil=fil,
+            plante=plant.nom,
+            question=question,
+            statut=statut,
+            texte=texte,
+            canal=CANAL_UI,
+            cree_le=now.astimezone(UTC).isoformat(),
+            **champs,
+        )
+        return {
+            "id": avis_id,
+            "fil": fil,
+            "plante": plant.nom,
+            "statut": statut,
+            "texte": texte,
+            "certitude": champs["certitude"],
+            "observations": champs["observations"],
+            "photo_lue": champs["photo_lue"],
+            "maillon_vision": champs["maillon_vision"],
+            "maillon_texte": champs["maillon_texte"],
+            "echanges_restants": MAX_ECHANGES_PAR_FIL - len(echanges) - 1,
+        }
+
+    # Grave case first and without a model: it answers even at the ceiling.
+    if est_cas_grave(question):
+        return _enregistrer(STATUT_ORIENTE, MESSAGE_ORIENTATION)
+    if plafond_atteint(store, now):
+        raise AvisPlafondAtteint(MESSAGE_PLAFOND)
+
+    lecture: llm.Observations | None = None
+    maillon_vision: str | None = None
+    if image is not None and mime is not None:
+        try:
+            vision = llm.observe_photo(image, mime, settings, transport=transport)
+        except llm.LlmError as exc:
+            appels_llm.enregistrer(store, appels_llm.AVIS_VISION, exc, now=now)
+            incidents.enregistrer(
+                store, incidents.CASCADE_LLM, f"Avis (vision) : {exc}", now=now
+            )
+        else:
+            appels_llm.enregistrer(store, appels_llm.AVIS_VISION, vision, now=now)
+            lecture, maillon_vision = vision.lecture, vision.link
+
+    prompt_lines = [
+        contexte_avis(plant, inventory, store, thresholds, calendar, now, echanges),
+        "",
+        f"Question d'Arnaud : {' '.join(question.split())}",
+    ]
+    prompt_lines += _bloc_photo(lecture, image is not None, plant)
+    prompt = "\n".join(prompt_lines)
+    try:
+        result = llm.generate(SYSTEM_AVIS, prompt, settings, transport=transport)
+    except llm.LlmError as exc:
+        appels_llm.enregistrer(store, appels_llm.AVIS_TEXTE, exc, now=now)
+        incidents.enregistrer(store, incidents.CASCADE_LLM, f"Avis (texte) : {exc}", now=now)
+        raise AvisIndisponible("expert indisponible : aucun Avis n'a pu être rédigé") from exc
+    appels_llm.enregistrer(store, appels_llm.AVIS_TEXTE, result, now=now)
+
+    texte = result.text
+    if contient_traitement(texte):
+        logger.warning("Avis rewritten: the model prescribed a treatment (ADR 0012).")
+        texte = _texte_verification(lecture)
+    return _enregistrer(
+        STATUT_AVIS,
+        texte,
+        observations=(
+            [{"signe": o.signe, "zone": o.zone, "certitude": o.certitude} for o in lecture.observations]
+            if lecture is not None
+            else None
+        ),
+        certitude=certitude_globale(lecture.observations) if lecture is not None else None,
+        photo_lue=lecture is not None,
+        maillon_vision=maillon_vision,
+        maillon_texte=result.link,
+    )

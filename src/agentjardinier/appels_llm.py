@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 CONSEIL_DEMANDE = "conseil_demande"
 CONSEIL_RECAP = "conseil_recap"
 VISION = "vision"
+AVIS_VISION = "avis_vision"  # ADR 0012: observations read on an Avis photo
+AVIS_TEXTE = "avis_texte"  # ADR 0012: the Avis text itself
 
 
 def usage_conseil(origine: str) -> str:

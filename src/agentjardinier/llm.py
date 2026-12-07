@@ -373,7 +373,9 @@ def _parse_candidats(text: str) -> list[Candidat]:
     return out
 
 
-def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[httpx.Client, bytes, str], _Answer]:
+def _vision_call(
+    provider: str, model: str, settings: Settings, prompt: str = VISION_PROMPT
+) -> Callable[[httpx.Client, bytes, str], _Answer]:
     def call(client: httpx.Client, image: bytes, mime: str) -> _Answer:
         data = base64.b64encode(image).decode("ascii")
         if provider == "google":
@@ -381,7 +383,7 @@ def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[htt
                 f"{GEMINI_BASE_URL}/models/{model}:generateContent",
                 headers={**_SYSTEM_HEADERS, "x-goog-api-key": settings.google_api_key.get_secret_value()},
                 json={"contents": [{"role": "user", "parts": [
-                    {"text": VISION_PROMPT},
+                    {"text": prompt},
                     {"inline_data": {"mime_type": mime, "data": data}},
                 ]}]},
             )
@@ -412,19 +414,21 @@ def _vision_call(provider: str, model: str, settings: Settings) -> Callable[[htt
     return call
 
 
-def analyze_photo(
+def _vision_cascade[T](
     image: bytes,
     mime: str,
     settings: Settings,
+    prompt: str,
+    parse: Callable[[str], T],
     *,
-    timeout: float = DEFAULT_TIMEOUT_SECONDS,
-    transport: httpx.BaseTransport | None = None,
-) -> VisionResult:
-    """Up to three species candidates for a plant photo, and the winning link.
+    timeout: float,
+    transport: httpx.BaseTransport | None,
+    exhausted: str,
+) -> tuple[T, str, Trace]:
+    """Run the vision cascade once per link: parsed answer, winning link, trace.
 
-    Same discipline as ``generate``: one attempt per link, failover on
-    429 / 5xx / timeout / unusable payload, LlmError when exhausted, never an
-    invented answer. An empty list (not a plant) is a valid answer.
+    One attempt per link, failover on 429 / 5xx / timeout / unusable payload,
+    LlmError when exhausted, never an invented answer.
     """
     failures: list[str] = []
     start = time.monotonic()
@@ -432,8 +436,8 @@ def analyze_photo(
         for link in settings.vision_models.split(","):
             provider, _, model = link.partition(":")
             try:
-                answer = _vision_call(provider, model, settings)(client, image, mime)
-                candidats = _parse_candidats(answer.text)
+                answer = _vision_call(provider, model, settings, prompt)(client, image, mime)
+                parsed = parse(answer.text)
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
                 _log_failure(link, "quota" if status == 429 else "transitoire", f"HTTP {status}")
@@ -453,8 +457,136 @@ def analyze_photo(
                     tokens_sortie=answer.tokens_sortie,
                     duree_ms=_elapsed_ms(start),
                 )
-                return VisionResult(candidats=candidats, link=link, trace=trace)
+                return parsed, link, trace
     raise LlmError(
-        "All vision links failed; no candidate was produced - " + "; ".join(failures),
+        f"All vision links failed; {exhausted} - " + "; ".join(failures),
         Trace(None, tuple(failures), None, None, _elapsed_ms(start)),
     )
+
+
+def analyze_photo(
+    image: bytes,
+    mime: str,
+    settings: Settings,
+    *,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    transport: httpx.BaseTransport | None = None,
+) -> VisionResult:
+    """Up to three species candidates for a plant photo, and the winning link.
+
+    Same discipline as ``generate``: one attempt per link, failover on
+    429 / 5xx / timeout / unusable payload, LlmError when exhausted, never an
+    invented answer. An empty list (not a plant) is a valid answer.
+    """
+    candidats, link, trace = _vision_cascade(
+        image,
+        mime,
+        settings,
+        VISION_PROMPT,
+        _parse_candidats,
+        timeout=timeout,
+        transport=transport,
+        exhausted="no candidate was produced",
+    )
+    return VisionResult(candidats=candidats, link=link, trace=trace)
+
+
+# --- Vision: observations for the Avis de l'expert (issue #110, ADR 0012) ----
+#
+# Measured by scripts/probe_vision_symptomes.py on 2026-12-07 (Commons photos
+# of mealybugs, powdery mildew, yellowing, leaf scorch, a healthy control):
+# google:gemini-flash-lite-latest 5/5 in 0.8-4.7 s, nemotron-3.5-super-vl:free
+# 4/5 in 9-20 s (flags the natural variegation of a healthy Pothos), gemma-4
+# 429 every call. Hence the prompt asks to leave out the species' normal traits.
+
+OBSERVATION_PROMPT = (
+    "Tu observes la photo d'une plante d'intérieur. Décris UNIQUEMENT ce qui est"
+    " visible et anormal, sans diagnostic ni traitement. Ne signale PAS les"
+    " caractères normaux de la plante (panachure, nervures, forme ou couleur"
+    " habituelle des feuilles, jeunes pousses). Réponds UNIQUEMENT en JSON :"
+    ' {"plante_visible": <true|false>, "espece_plausible": "<nom latin binomial'
+    ' ou null>", "observations": [{"signe": "<ce qui est visible>", "zone":'
+    ' "<feuilles|tige|racines|substrat|autre>", "certitude":'
+    ' "<net|probable|incertain>"}]} avec au plus 5 observations ; liste vide si'
+    " aucun signe anormal."
+)
+MAX_OBSERVATIONS = 5
+ZONES = ("feuilles", "tige", "racines", "substrat", "autre")
+CERTITUDES = ("net", "probable", "incertain")
+
+
+@dataclass(frozen=True)
+class Observation:
+    signe: str
+    zone: str
+    certitude: str
+
+
+@dataclass(frozen=True)
+class Observations:
+    plante_visible: bool
+    espece_plausible: str | None
+    observations: tuple[Observation, ...]
+
+
+@dataclass(frozen=True)
+class ObservationResult:
+    lecture: Observations
+    link: str
+    trace: Trace | None = None
+
+
+def _parse_observations(text: str) -> Observations:
+    """The model's JSON answer; ValueError when it breaks the schema."""
+    raw = text.strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`").removeprefix("json").strip()
+    payload = json.loads(raw)
+    visible = payload["plante_visible"]
+    entries = payload["observations"]
+    if not isinstance(visible, bool) or not isinstance(entries, list):
+        raise ValueError("schema")
+    out: list[Observation] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError("schema")
+        signe = entry["signe"]
+        if (
+            not isinstance(signe, str)
+            or not _texte_propre(signe)
+            or entry["zone"] not in ZONES
+            or entry["certitude"] not in CERTITUDES
+        ):
+            raise ValueError("schema")
+        out.append(Observation(_texte_propre(signe), entry["zone"], entry["certitude"]))
+        if len(out) == MAX_OBSERVATIONS:
+            break
+    espece = payload.get("espece_plausible")
+    espece = _texte_propre(espece) if isinstance(espece, str) else ""
+    return Observations(visible, espece or None, tuple(out))
+
+
+def observe_photo(
+    image: bytes,
+    mime: str,
+    settings: Settings,
+    *,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    transport: httpx.BaseTransport | None = None,
+) -> ObservationResult:
+    """What a plant photo visibly shows, as structured observations.
+
+    The vision cascade (VISION_MODELS), same discipline as ``analyze_photo``;
+    LlmError when exhausted. The photo is never logged nor stored.
+    """
+    lecture, link, trace = _vision_cascade(
+        image,
+        mime,
+        settings,
+        OBSERVATION_PROMPT,
+        _parse_observations,
+        timeout=timeout,
+        transport=transport,
+        exhausted="no observation was produced",
+    )
+    return ObservationResult(lecture=lecture, link=link, trace=trace)
