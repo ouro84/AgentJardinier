@@ -20,7 +20,7 @@ const ENTREES: { href: string; libelle: string; court: string; icone: NomIcone; 
     libelle: "Inventaire",
     court: "Inventaire",
     icone: "potted_plant",
-    racines: ["/inventaire", "/plante", "/nouvelle", "/modifier"],
+    racines: ["/inventaire", "/plante", "/nouvelle", "/modifier", "/expert"],
   },
   { href: "/boucle", libelle: "Boucle", court: "Boucle", icone: "sensors", racines: ["/boucle"] },
   { href: "/journal", libelle: "Journal", court: "Journal", icone: "history", racines: ["/journal"] },
