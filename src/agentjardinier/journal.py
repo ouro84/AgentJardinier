@@ -5,6 +5,9 @@ Locked verdict (grilling 2026-11-30, ADR 0010):
 - Two families of rated items: pushed Sollicitations (``sollicitations_log``)
   and Conseils asked by Arnaud (``advice_log``). One Notation per item,
   append-only, the latest wins.
+- A third family, the Avis de l'expert (ADR 0012), is rated the same way but
+  stays outside S1-S4 and the coverage for the current period; Hermes never
+  reads its reference (``parse_reference`` stays S / C).
 - Three levels: pertinent, non pertinent, dangereux. Dangereux needs a
   motif and counts as non pertinent for S1; it blocks nothing live.
 - Two channels: the UI (E7) and Hermes (tool ``rate``), recorded with the
@@ -16,7 +19,7 @@ Locked verdict (grilling 2026-11-30, ADR 0010):
 import re
 from typing import Any
 
-CIBLES = ("sollicitation", "conseil")
+CIBLES = ("sollicitation", "conseil", "avis")  # avis: ADR 0012, outside S1-S4
 NOTES = ("pertinent", "non_pertinent", "dangereux")
 CANAUX = ("ui", "hermes")
 
@@ -51,7 +54,7 @@ class JournalNotFound(LookupError):
     """The rated item (or the confirmed Conseil) does not exist."""
 
 
-_PREFIXES = {"sollicitation": "S", "conseil": "C"}
+_PREFIXES = {"sollicitation": "S", "conseil": "C", "avis": "A"}
 
 
 def reference(cible: str, cible_id: int) -> str:
@@ -108,7 +111,8 @@ def noter(
                 "ce Conseil vient du récap : il se note avec le récap, pas à part"
             )
     elif not store.item_exists(cible, cible_id):
-        raise JournalNotFound(f"Sollicitation S{cible_id} inconnue")
+        nom = "Avis" if cible == "avis" else "Sollicitation"
+        raise JournalNotFound(f"{nom} {reference(cible, cible_id)} inconnu(e)")
     notation_id = store.create_notation(cible, cible_id, note, motif, canal, notee_le)
     return {
         "id": notation_id,

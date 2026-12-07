@@ -3,9 +3,9 @@
 // ones first, then the ones still to rate, then the rated ones.
 
 import { motSollicitation } from "./mots";
-import type { CandidatJournal, IncidentJournal, Journal, NotationVue } from "./types";
+import type { AvisJournal, CandidatJournal, IncidentJournal, Journal, NotationVue } from "./types";
 
-export type Cible = "sollicitation" | "conseil";
+export type Cible = "sollicitation" | "conseil" | "avis";
 export type Rubrique = "dangereux" | "a_noter" | "notee";
 
 export interface ItemJournal {
@@ -102,9 +102,9 @@ export function motIncident(type: string): { mot: string; teinte: string } {
 
 // --- Views (issue #107): one tab per task, so the screen stays short ---------
 
-export type Vue = "a_noter" | "notes" | "candidats" | "incidents";
+export type Vue = "a_noter" | "notes" | "avis" | "candidats" | "incidents";
 
-export const VUES: readonly Vue[] = ["a_noter", "notes", "candidats", "incidents"];
+export const VUES: readonly Vue[] = ["a_noter", "notes", "avis", "candidats", "incidents"];
 
 /** The tab named in the URL (?vue=), "À noter" when absent or unknown. */
 export function lireVue(parametre: string | null): Vue {
@@ -117,6 +117,7 @@ export function compteursJournal(journal: Journal): Record<Vue, number> {
   return {
     a_noter: items.filter((i) => rubrique(i) === "a_noter").length,
     notes: items.filter((i) => i.notation !== null).length,
+    avis: journal.avis.filter((a) => a.notation === null).length,
     candidats: journal.candidats.filter((c) => c.cas === null).length,
     incidents: journal.incidents.filter((i) => i.type !== "demarrage").length,
   };
@@ -155,3 +156,10 @@ export function candidatsClasses(candidats: CandidatJournal[]): { aConfirmer: Ca
 }
 
 export const TRANCHE_NOTES = 20;
+
+/** The Avis exchanges: dangerous first, then the ones to rate, then the rated, newest first (ADR 0012). */
+export function avisClasses(avis: AvisJournal[]): AvisJournal[] {
+  return [...avis].sort(
+    (a, b) => ORDRE[rubrique(a)] - ORDRE[rubrique(b)] || b.cree_le.localeCompare(a.cree_le),
+  );
+}

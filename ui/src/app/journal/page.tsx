@@ -21,6 +21,7 @@ import { useEcran } from "@/lib/hooks";
 import { dateCourte, heureCourte, nombreFr } from "@/lib/format";
 import {
   FILTRES_NOTE,
+  avisClasses,
   TRANCHE_NOTES,
   candidatsClasses,
   compteursJournal,
@@ -37,11 +38,12 @@ import {
   type ItemJournal,
   type Vue,
 } from "@/lib/journal";
-import type { CandidatJournal, Evaluation, IncidentJournal, Journal } from "@/lib/types";
+import type { AvisJournal, CandidatJournal, Evaluation, IncidentJournal, Journal } from "@/lib/types";
 
 const LIBELLES_VUES: Record<Vue, string> = {
   a_noter: "À noter",
   notes: "Notés",
+  avis: "Avis",
   candidats: "Candidats",
   incidents: "Incidents",
 };
@@ -75,7 +77,7 @@ function JournalInterne() {
   const onglets: Onglet<Vue>[] =
     compteurs === null
       ? []
-      : (["a_noter", "notes", "candidats", "incidents"] as const).map((id) => ({
+      : (["a_noter", "notes", "avis", "candidats", "incidents"] as const).map((id) => ({
           id,
           libelle: LIBELLES_VUES[id],
           compte: compteurs[id],
@@ -109,6 +111,7 @@ function JournalInterne() {
           <div role="tabpanel" id={idPanneau(vue)} aria-labelledby={idOnglet(vue)} tabIndex={0} className="panneau-journal">
             {vue === "a_noter" && <VueANoter items={items} nbNotes={compteurs?.notes ?? 0} onNote={recharger} onVoirNotes={() => choisirVue("notes")} />}
             {vue === "notes" && <VueNotes items={items} onNote={recharger} />}
+            {vue === "avis" && <VueAvis avis={donnees.avis} stats={donnees.stats_avis} onNote={recharger} />}
             {vue === "candidats" && <VueCandidats candidats={donnees.candidats} onConfirme={recharger} />}
             {vue === "incidents" && <SectionIncidents incidents={donnees.incidents} onDeclare={recharger} />}
           </div>
@@ -224,6 +227,48 @@ function VueNotes({ items, onNote }: { items: ItemJournal[]; onNote: () => void 
           Voir plus ({notes.length - affiches} restantes)
         </button>
       )}
+    </section>
+  );
+}
+
+function VueAvis({
+  avis,
+  stats,
+  onNote,
+}: {
+  avis: AvisJournal[];
+  stats: Journal["stats_avis"];
+  onNote: () => void;
+}) {
+  if (avis.length === 0) return <FeuilleAttente vide="Aucun Avis pour l'instant : pose une question depuis la fiche d'une plante." />;
+  return (
+    <section className="rubrique-journal" aria-labelledby="rubrique-avis">
+      <h2 id="rubrique-avis">
+        Avis de l&apos;expert <span className="douce">({stats.a_noter} à noter)</span>
+      </h2>
+      <p className="douce aide-candidats">
+        Tes questions à l&apos;expert se notent comme le reste, mais elles restent hors de S1-S4 pendant cette période.
+        Un Avis noté dangereux est mis en tête et ouvre un défaut bloquant.
+      </p>
+      <div className="grille-sollicitations">
+        {avisClasses(avis).map((a) => (
+          <article className={`sollicitation${a.notation?.note === "dangereux" ? " sollicitation--danger" : ""}`} key={a.ref}>
+            <div className="sollicitation-tete">
+              <span className="pastille pastille--nu pastille--neutre">
+                {a.statut === "oriente" ? "Avis orienté" : "Avis"} · {a.plante}
+              </span>
+              <span>
+                <span className="ref">{a.ref}</span> · {dateCourte(a.cree_le)} · {heureCourte(a.cree_le)}
+              </span>
+            </div>
+            <p>
+              <strong>Ta question :</strong> {a.question}
+            </p>
+            <p className="texte-avis">{a.texte}</p>
+            <Notation cible="avis" item={a} onNote={onNote} libelle="Ta note :" />
+          </article>
+        ))}
+      </div>
     </section>
   );
 }

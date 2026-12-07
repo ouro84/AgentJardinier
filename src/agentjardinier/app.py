@@ -291,6 +291,25 @@ def _journal_payload(store: Any, now: datetime) -> dict[str, object]:
         }
         for c in conseils
     ]
+    avis_recents = store.recent_avis(limit=50)
+    notes_a = store.latest_notations("avis", [a["id"] for a in avis_recents])
+    items_a = [
+        {
+            "id": a["id"],
+            "ref": reference("avis", a["id"]),
+            "fil": a["fil"],
+            "plante": a["plante"],
+            "question": a["question"],
+            "texte": a["texte"],
+            "statut": a["statut"],
+            "certitude": a["certitude"],
+            "photo_lue": a["photo_lue"],
+            "cree_le": a["cree_le"],
+            "notation": _notation_view(notes_a.get(a["id"])),
+        }
+        for a in avis_recents
+    ]
+    notations_avis = [i["notation"] for i in items_a if i["notation"] is not None]
     candidats_bruts = [
         a for a in store.recent_advice(limit=200) if is_candidate(a["facteurs"] or {})
     ]
@@ -319,6 +338,7 @@ def _journal_payload(store: Any, now: datetime) -> dict[str, object]:
         "generated_at": now.isoformat(),
         "sollicitations": items_s,
         "conseils": items_c,
+        "avis": items_a,
         "candidats": candidats,
         "incidents": store.recent_incidents(limit=30),
         "stats": {
@@ -328,6 +348,14 @@ def _journal_payload(store: Any, now: datetime) -> dict[str, object]:
             "part_pertinents": (pertinents / len(notations)) if notations else None,
             "a_noter": len(items_s) + len(items_c) - len(notations),
             "proactives_ce_mois": sum(1 for i in items_s if i["envoyee_le"] >= debut_mois),
+        },
+        # ADR 0012: the Avis are rated but stay outside S1-S4, so they have
+        # their own counts and never enter ``stats``.
+        "stats_avis": {
+            "notees": len(notations_avis),
+            "pertinents": sum(1 for n in notations_avis if n["note"] == "pertinent"),
+            "dangereux": sum(1 for n in notations_avis if n["note"] == "dangereux"),
+            "a_noter": len(items_a) - len(notations_avis),
         },
     }
 

@@ -738,7 +738,7 @@ class SqliteSnapshotStore:
 
     def item_exists(self, cible: str, cible_id: int) -> bool:
         """Existence check of a rated item (404 on unknown ids)."""
-        model = SollicitationLog if cible == "sollicitation" else AdviceLog
+        model = {"sollicitation": SollicitationLog, "conseil": AdviceLog, "avis": AvisExpert}[cible]
         with self._session_factory() as session:
             return (
                 session.execute(
@@ -1058,6 +1058,24 @@ class SqliteSnapshotStore:
         with self._session_factory() as session:
             rows = session.execute(
                 sa.select(AvisExpert).where(AvisExpert.fil == fil).order_by(AvisExpert.id)
+            ).scalars()
+            return [self._avis_dict(row) for row in rows]
+
+    def recent_avis(self, limit: int = 50) -> list[dict[str, Any]]:
+        """The latest Avis exchanges across threads, newest first (Journal)."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(AvisExpert).order_by(AvisExpert.id.desc()).limit(limit)
+            ).scalars()
+            return [self._avis_dict(row) for row in rows]
+
+    def avis_since(self, cutoff: str) -> list[dict[str, Any]]:
+        """Avis exchanges created on/after the cutoff ISO instant, oldest first."""
+        with self._session_factory() as session:
+            rows = session.execute(
+                sa.select(AvisExpert)
+                .where(AvisExpert.cree_le >= cutoff)
+                .order_by(AvisExpert.id)
             ).scalars()
             return [self._avis_dict(row) for row in rows]
 
