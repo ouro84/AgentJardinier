@@ -2313,6 +2313,100 @@ a.carte-signal:hover {
   box-shadow: inset 3px 0 0 var(--rouge);
 }
 
+/* Journal tabs (#107): a standard tablist, current tab in the acting green. */
+.onglets {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--bord);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.onglets::-webkit-scrollbar {
+  display: none;
+}
+
+.onglet {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 5px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-weight: 600;
+  color: var(--encre-douce);
+  transition: color var(--t-etat), border-color var(--t-etat);
+}
+
+.onglet:hover {
+  color: var(--encre);
+}
+
+@media (min-width: 720px) {
+  .onglet {
+    gap: 8px;
+    padding: 0 14px;
+  }
+}
+
+.onglet[aria-selected="true"] {
+  color: var(--primaire);
+  border-bottom-color: var(--primaire);
+}
+
+.onglet-compte,
+.puce-compte {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--conteneur);
+  color: var(--encre-douce);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.puce[aria-pressed="true"] .puce-compte {
+  background: rgb(255 255 255 / 0.2);
+  color: inherit;
+}
+
+.panneau-journal:focus-visible {
+  outline-offset: 6px;
+}
+
+.puces-filtre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.voir-plus {
+  margin: 16px auto 0;
+}
+
+.interrupteur {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.interrupteur input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primaire);
+}
+
 .rubrique-journal + .rubrique-journal {
   margin-top: 28px;
 }

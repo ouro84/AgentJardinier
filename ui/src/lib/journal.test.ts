@@ -1,8 +1,21 @@
 // The E7 list order and words (ADR 0010).
 
 import { describe, expect, it } from "vitest";
-import { itemsJournal, motFamille, motIncident, motNote, rubrique } from "./journal";
-import type { Journal, NotationVue } from "./types";
+import {
+  candidatsClasses,
+  compteursJournal,
+  compteursNotes,
+  incidentsAffiches,
+  itemsJournal,
+  itemsNotes,
+  lireVue,
+  motFamille,
+  motIncident,
+  motNote,
+  nombreDemarrages,
+  rubrique,
+} from "./journal";
+import type { IncidentJournal, Journal, NotationVue } from "./types";
 
 function note(valeur: string): NotationVue {
   return { pertinent: valeur === "pertinent", note: valeur, motif: null, canal: "ui", rated_at: "2026-12-10T10:00:00+00:00" };
@@ -57,5 +70,72 @@ describe("motIncident", () => {
     expect(motIncident("cascade_llm")).toEqual({ mot: "Cascade LLM épuisée", teinte: "ambre" });
     expect(motIncident("declare").mot).toBe("Déclaré par toi");
     expect(motIncident("autre")).toEqual({ mot: "autre", teinte: "neutre" });
+  });
+});
+
+function incident(id: number, type: string): IncidentJournal {
+  return { id, type, source: type === "declare" ? "arnaud" : "app", canal: "app", detail: "x", survenu_le: "2026-12-10T10:00:00+00:00", enregistre_le: "2026-12-10T10:00:00+00:00" };
+}
+
+const candidat = (id: number, confirme: boolean) => ({
+  id,
+  ref: `C${id}`,
+  origine: "recap",
+  plante: null,
+  texte: "t",
+  horodatage: "2026-12-09T12:00:00+00:00",
+  familles: {},
+  cas: confirme ? { raison: "parce que", confirme_le: "2026-12-10T10:00:00+00:00" } : null,
+});
+
+describe("lireVue", () => {
+  it("opens on À noter unless the URL names a known tab", () => {
+    expect(lireVue(null)).toBe("a_noter");
+    expect(lireVue("n'importe quoi")).toBe("a_noter");
+    expect(lireVue("incidents")).toBe("incidents");
+    expect(lireVue("notes")).toBe("notes");
+  });
+});
+
+describe("compteursJournal", () => {
+  it("counts what is left to do, not the volume - Notés shows its total", () => {
+    const journal: Journal = {
+      ...JOURNAL,
+      candidats: [candidat(1, false), candidat(2, true)],
+      incidents: [incident(1, "demarrage"), incident(2, "demarrage"), incident(3, "declare"), incident(4, "cycle_ha")],
+    };
+    expect(compteursJournal(journal)).toEqual({ a_noter: 2, notes: 2, candidats: 1, incidents: 2 });
+  });
+});
+
+describe("itemsNotes", () => {
+  const items = itemsJournal(JOURNAL);
+
+  it("lists every rated item, newest first, dangerous ones included", () => {
+    expect(itemsNotes(items, "tous").map((i) => i.ref)).toEqual(["S3", "S1"]);
+  });
+
+  it("narrows to one note and counts each", () => {
+    expect(itemsNotes(items, "dangereux").map((i) => i.ref)).toEqual(["S1"]);
+    expect(itemsNotes(items, "non_pertinent")).toEqual([]);
+    expect(compteursNotes(items)).toEqual({ tous: 2, pertinent: 1, non_pertinent: 0, dangereux: 1 });
+  });
+});
+
+describe("incidents", () => {
+  const incidents = [incident(1, "demarrage"), incident(2, "declare"), incident(3, "demarrage")];
+
+  it("hides the start-ups by default, keeps their count", () => {
+    expect(incidentsAffiches(incidents, false).map((i) => i.id)).toEqual([2]);
+    expect(incidentsAffiches(incidents, true)).toHaveLength(3);
+    expect(nombreDemarrages(incidents)).toBe(2);
+  });
+});
+
+describe("candidatsClasses", () => {
+  it("puts the cases to confirm before the confirmed ones", () => {
+    const { aConfirmer, confirmes } = candidatsClasses([candidat(1, true), candidat(2, false)]);
+    expect(aConfirmer.map((c) => c.id)).toEqual([2]);
+    expect(confirmes.map((c) => c.id)).toEqual([1]);
   });
 });
