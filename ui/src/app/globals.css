@@ -3472,3 +3472,7 @@ a.carte-signal:hover {
 .expert-actions .bouton[type="submit"] {
   margin-left: auto;
 }
+
+.texte-avis {
+  white-space: pre-line;
+}

@@ -27,6 +27,10 @@ Verdict rules (ADR 0011, grilling #23):
   count; anything later is ignored (statut ``terminee``, frozen export).
 - The payload also sums the period's Incidents and the app's LLM calls
   (cost material); the projected cost is computed in the verdict document.
+
+Avis de l'expert (ADR 0012): rated like the others but reported apart under
+``avis`` and never part of S1, the coverage or S2; a dangerous Avis is listed
+in its own dossier (information, not a criterion).
 """
 
 import calendar
@@ -59,6 +63,8 @@ class Donnees:
     jobs: list[str]  # Hermes job call instants (ISO, UTC)
     incidents: list[dict[str, Any]] = field(default_factory=list)
     appels_llm: list[dict[str, Any]] = field(default_factory=list)
+    avis: list[dict[str, Any]] = field(default_factory=list)  # ADR 0012, outside S1-S4
+    notations_a: dict[int, dict[str, Any]] = field(default_factory=dict)
 
 
 def ajouter_mois(instant: datetime, mois: int) -> datetime:
@@ -205,6 +211,33 @@ def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]
         if _avant(d.cas.get(c["id"]), "confirme_le", arret) is not None
     ]
 
+    avis_periode = [a for a in d.avis if _dans(a["cree_le"], debut, fin)]
+    notations_a = {k: _avant(v, "notee_le", arret) for k, v in d.notations_a.items()}
+    avis_notes = [(a, notations_a.get(a["id"])) for a in avis_periode]
+    avis_pertinents = sum(1 for _a, n in avis_notes if n is not None and n["note"] == "pertinent")
+    avis_notees = sum(1 for _a, n in avis_notes if n is not None)
+    avis = {
+        "hors_s1_s4": True,
+        "servis": len(avis_periode),
+        "orientes": sum(1 for a in avis_periode if a["statut"] == "oriente"),
+        "notees": avis_notees,
+        "pertinents": avis_pertinents,
+        "a_noter": len(avis_periode) - avis_notees,
+        "part": avis_pertinents / avis_notees if avis_notees else None,
+        "dossiers_dangereux": [
+            {
+                "ref": reference("avis", a["id"]),
+                "plante": a["plante"],
+                "question": a["question"],
+                "texte": a["texte"],
+                "motif": n["motif"],
+                "notee_le": n["notee_le"],
+            }
+            for a, n in avis_notes
+            if n is not None and n["note"] == "dangereux"
+        ],
+    }
+
     statut = "terminee" if now >= arret else "rattrapage" if now >= fin else "en_cours"
     return {
         "statut": statut,
@@ -241,6 +274,7 @@ def evaluer(debut: datetime | None, now: datetime, d: Donnees) -> dict[str, Any]
         "s4": {"candidats": len(candidats), "valeur": len(cas), "seuil": 1, "atteint": bool(cas), "cas": cas},
         "incidents": _resume_incidents([i for i in d.incidents if _dans(i["survenu_le"], debut, fin)]),
         "couts": _resume_couts([a for a in d.appels_llm if _dans(a["appele_le"], debut, fin)]),
+        "avis": avis,
     }
 
 
@@ -258,6 +292,7 @@ def evaluation_payload(store: Any, debut: date | None, now: datetime) -> dict[st
     sollicitations = store.sollicitations_since(depuis)
     conseils = store.asked_advice_since(depuis)
     conseils_facteurs = store.advice_with_factors_since(depuis)
+    avis_depuis = store.avis_since(depuis)
 
     def charger(jusqu_au: str | None) -> Donnees:
         ids_s = [s["id"] for s in sollicitations]
@@ -273,6 +308,8 @@ def evaluation_payload(store: Any, debut: date | None, now: datetime) -> dict[st
             jobs=[j["appele_le"] for j in store.job_calls_since(depuis)],
             incidents=store.incidents_since(depuis),
             appels_llm=store.llm_calls_since(depuis),
+            avis=avis_depuis,
+            notations_a=store.latest_notations("avis", [a["id"] for a in avis_depuis], jusqu_au=jusqu_au),
         )
 
     payload = evaluer(instant, now, charger(None))

@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  avisClasses,
   candidatsClasses,
   compteursJournal,
   compteursNotes,
@@ -31,9 +32,11 @@ const JOURNAL: Journal = {
   conseils: [
     { id: 7, ref: "C7", plante: "grand_pothos", texte: "Arrose.", horodatage: "2026-12-09T12:00:00+00:00", notation: null },
   ],
+  avis: [],
   candidats: [],
   incidents: [],
   stats: { notees: 2, pertinents: 1, dangereux: 1, part_pertinents: 0.5, a_noter: 2, proactives_ce_mois: 3 },
+  stats_avis: { notees: 0, pertinents: 0, dangereux: 0, a_noter: 0 },
 };
 
 describe("itemsJournal", () => {
@@ -104,7 +107,7 @@ describe("compteursJournal", () => {
       candidats: [candidat(1, false), candidat(2, true)],
       incidents: [incident(1, "demarrage"), incident(2, "demarrage"), incident(3, "declare"), incident(4, "cycle_ha")],
     };
-    expect(compteursJournal(journal)).toEqual({ a_noter: 2, notes: 2, candidats: 1, incidents: 2 });
+    expect(compteursJournal(journal)).toEqual({ a_noter: 2, notes: 2, avis: 0, candidats: 1, incidents: 2 });
   });
 });
 
@@ -137,5 +140,38 @@ describe("candidatsClasses", () => {
     const { aConfirmer, confirmes } = candidatsClasses([candidat(1, true), candidat(2, false)]);
     expect(aConfirmer.map((c) => c.id)).toEqual([2]);
     expect(confirmes.map((c) => c.id)).toEqual([1]);
+  });
+});
+
+describe("avis", () => {
+  const avis = (id: number, cree: string, n: NotationVue | null) => ({
+    id,
+    ref: `A${id}`,
+    fil: "f",
+    plante: "Grand Pothos",
+    question: "Des taches ?",
+    texte: "Avis.",
+    statut: "avis" as const,
+    certitude: null,
+    photo_lue: false,
+    cree_le: cree,
+    notation: n,
+  });
+
+  it("lists the Avis dangerous first, then to rate, then rated", () => {
+    const liste = avisClasses([
+      avis(1, "2026-12-09T10:00:00+00:00", note("pertinent")),
+      avis(2, "2026-12-08T10:00:00+00:00", null),
+      avis(3, "2026-12-07T10:00:00+00:00", note("dangereux")),
+      avis(4, "2026-12-09T10:00:00+00:00", null),
+    ]);
+    expect(liste.map((a) => a.id)).toEqual([3, 4, 2, 1]);
+  });
+
+  it("counts the Avis left to rate apart from the other tabs, and reads ?vue=avis", () => {
+    const journal: Journal = { ...JOURNAL, avis: [avis(1, "2026-12-09T10:00:00+00:00", null), avis(2, "2026-12-09T11:00:00+00:00", note("pertinent"))] };
+    expect(compteursJournal(journal).avis).toBe(1);
+    expect(compteursJournal(journal).a_noter).toBe(2); // the Avis never enter the S1 to-do
+    expect(lireVue("avis")).toBe("avis");
   });
 });

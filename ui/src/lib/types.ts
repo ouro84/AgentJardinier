@@ -193,6 +193,22 @@ export interface ConseilJournal {
   notation: NotationVue | null;
 }
 
+// An exchange of an Avis de l'expert (ADR 0012): rated like the others but
+// outside S1-S4, so it has its own list and counts in GET /solicitations.
+export interface AvisJournal {
+  id: number;
+  ref: string; // A<id>, never shown to Hermes
+  fil: string;
+  plante: string;
+  question: string;
+  texte: string;
+  statut: "avis" | "oriente";
+  certitude: string | null;
+  photo_lue: boolean;
+  cree_le: string;
+  notation: NotationVue | null;
+}
+
 export interface CandidatJournal {
   id: number;
   ref: string;
@@ -219,6 +235,7 @@ export interface Journal {
   generated_at: string;
   sollicitations: SollicitationJournal[];
   conseils: ConseilJournal[];
+  avis: AvisJournal[];
   candidats: CandidatJournal[];
   incidents: IncidentJournal[];
   stats: {
@@ -229,6 +246,7 @@ export interface Journal {
     a_noter: number;
     proactives_ce_mois: number;
   };
+  stats_avis: { notees: number; pertinents: number; dangereux: number; a_noter: number };
 }
 
 // GET /evaluation (ADR 0010, 0011): S1-S4 over the Période d'évaluation, then
