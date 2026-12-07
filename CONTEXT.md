@@ -46,6 +46,12 @@ La sortie de la boucle : une recommandation d'entretien en français, formulée 
 des états, de l'inventaire et de l'historique.
 _Avoid_ : réponse, output
 
+**Avis** :
+La réponse de l'agent à une question d'Arnaud sur une plante, avec photo éventuelle (ADR 0012).
+Distinct du Conseil : il peut porter un jugement du modèle, étiqueté « non sourcé » et borné par
+des garde-fous. Noté comme un Conseil, mais hors S1-S4 pendant la Période d'évaluation en cours.
+_Avoid_ : diagnostic, réponse
+
 **Inventaire** :
 La vérité sur les plantes suivies : nom, espèce, pièce, ce qui est propre à la plante (pot,
 emplacement…) et ses seuls écarts à la Fiche espèce. Tenu dans un fichier YAML ; une plante s'y
