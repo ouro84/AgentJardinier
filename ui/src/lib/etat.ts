@@ -17,7 +17,14 @@ const FEUILLES: Record<TeinteEtat, string> = {
 
 export function etatPlante(plante: Plante): { teinte: TeinteEtat; libelle: string; feuille: string } {
   const id = PRIORITE_ETAT.find((e) => plante.etats.ids.includes(e));
-  const teinte: TeinteEtat = id ?? "ok";
+  // Forecast States (ADR 0014) borrow a hue: frost reads cold, wind and
+  // storm read as a warning.
+  const prevu: TeinteEtat | undefined = plante.etats.ids.includes("gel_prevu")
+    ? "froid"
+    : plante.etats.ids.some((e) => e === "vent_fort" || e === "orage_grele")
+      ? "chaud"
+      : undefined;
+  const teinte: TeinteEtat = id ?? prevu ?? "ok";
   const libelle =
     plante.etats.labels.length === 0
       ? "Dans la zone"
