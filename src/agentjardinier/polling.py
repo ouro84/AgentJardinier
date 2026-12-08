@@ -73,6 +73,21 @@ class PollingLoop:
             self._runtime.record_cycle(CycleState.ERROR, cycle_at)
             return
         retained = [state for state in states if state.entity_id in SOURCE_ENTITY_IDS]
+        sun = next((s for s in states if s.entity_id == SUN_ENTITY), None)
+        if sun is not None:
+            # Only the sun's position is kept (estimated-room orientation term,
+            # ADR 0013); its dawn/dusk times would betray where the home is.
+            retained.append(
+                sun.model_copy(
+                    update={
+                        "attributes": {
+                            k: v
+                            for k, v in sun.attributes.items()
+                            if k in ("azimuth", "elevation")
+                        }
+                    }
+                )
+            )
         try:
             self._store.save_cycle(cycle_at, retained)
         except Exception:

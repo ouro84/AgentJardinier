@@ -138,6 +138,8 @@ position de l'instance).
   **synthétiques** (deux instantanés, jour et nuit), structure et clés réelles.
 - Usage M4 : distinguer lumière naturelle (soleil levé) et artificielle (soleil couché) dans le
   Relevé lumière.
+- Usage ADR 0013 : `azimuth` et `elevation` seuls sont enregistrés dans les snapshots (terme
+  d'ensoleillement des pièces estimées) ; les horaires `next_*` n'y entrent jamais.
 
 ### Volets (mesurés, non utilisés)
 

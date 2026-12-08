@@ -63,7 +63,7 @@ export default function BouclePage() {
                 <Icone nom="sensors" taille={24} />
                 <h2 id="titre-sources">Sources climat</h2>
                 <span className="meta">
-                  {inv.pieces.filter((p) => p.measured).length} pièces mesurées
+                  {inv.pieces.filter((p) => p.measured && !p.estimee).length} pièces mesurées
                 </span>
               </div>
               <ClimatPieces inventaire={inv} />

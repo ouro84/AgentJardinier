@@ -1,0 +1,42 @@
+# Pièces de la maison — AgentJardinier (ADR 0013)
+#
+# Une pièce avec thermostat Airzone a pour id son entity_id mesuré (SPEC fait
+# loi) ; ses x/y sont ceux du capteur sur le plan. Une pièce SANS thermostat a
+# un id en snake_case et reçoit un climat ESTIMÉ à partir des pièces mesurées
+# (pondération par l'inverse de la distance + terme d'ensoleillement par les
+# fenêtres). L'estimation est dérivée à la lecture, jamais stockée.
+#
+# Plan (plan-rendu4-annoté) : x/y en pixels du plan, y vers le bas — l'échelle
+# n'importe pas, seuls les rapports de distances comptent.
+#
+# Orientation : le HAUT du plan est au nord-est. Azimuts (° depuis le nord,
+# sens horaire) du mur vitré vers l'extérieur : haut = 45 (NE), droite = 135
+# (SE), bas = 225 (SO), gauche = 315 (NO, aucune fenêtre).
+#
+# Chauffage au sol : aucune position de radiateur dans le modèle.
+#
+# modele.soleil_degc : °C par unité d'écart d'ensoleillement entre la pièce
+# et ses voisines mesurées. NON CALIBRÉ : à régler avec scripts/validate_rooms.py
+# (validation par retrait d'un capteur) ; 0 désactive le terme d'orientation.
+#
+# Modifier ce fichier = docker restart (lecture au démarrage uniquement).
+
+modele:
+  puissance: 2
+  soleil_degc: 1.0
+
+pieces:
+  # --- pièces mesurées (thermostats Airzone) ---
+  - {id: climate.salon, label: Salon, x: 622, y: 358, fenetres: [45, 135, 225]}
+  - {id: climate.bureau, label: Bureau, x: 262, y: 238, fenetres: [45]}  # chambre de Nathan
+  - {id: climate.ch_bastien, label: Ch. Bastien, x: 412, y: 242, fenetres: [45]}
+  - {id: climate.ch_parents, label: Ch. Parents, x: 268, y: 410, fenetres: [225]}
+
+  # --- pièces estimées (aucun thermostat) ---
+  - {id: cuisine, label: Cuisine, x: 1060, y: 290, fenetres: [135, 225]}
+  - {id: cellier, label: Cellier, x: 1060, y: 108, fenetres: [135]}
+  - {id: entree, label: Entrée, x: 490, y: 480}
+  - {id: hall_nuit, label: Hall nuit, x: 338, y: 300}
+  - {id: salle_de_bain, label: Salle de bain, x: 337, y: 170}
+  - {id: salle_d_eau, label: Salle d'eau, x: 185, y: 365}
+  - {id: wc, label: WC, x: 365, y: 550}

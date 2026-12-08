@@ -25,6 +25,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -61,6 +62,12 @@ from agentjardinier.inventory_writer import write_inventory
 from agentjardinier.light import light_overview
 from agentjardinier.llm import LlmError, analyze_photo
 from agentjardinier.polling import PollingLoop
+from agentjardinier.rooms import (
+    estimated_rooms,
+    is_estimated,
+    latest_with_estimates,
+    room_label,
+)
 from agentjardinier.rules import (
     STATE_LABELS,
     compute_room_states,
@@ -568,7 +575,7 @@ def create_app(
                 ),
             )
         store, thresholds, inventory, calendar = surfaces
-        latest = store.latest_per_entity()
+        latest = latest_with_estimates(store.latest_per_entity())
         if not latest:
             raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL)
         now = datetime.now(UTC)
@@ -582,10 +589,7 @@ def create_app(
                 "plantes": len(plants),
                 "hors_zone": sum(1 for p in plants if p["etats"]["ids"]),
             },
-            "pieces": [
-                _piece_measures(source, latest, thresholds) for source in SOURCES
-                if source.kind == "climate"
-            ],
+            "pieces": _pieces_payload(latest, thresholds),
             "meteo": meteo_payload(inventory, thresholds, latest),
             "plants": plants,
         }
@@ -644,7 +648,7 @@ def create_app(
         plant = inventory.get(plant_id)
         if plant is None:
             raise HTTPException(status_code=404, detail="Unknown plant")
-        latest = store.latest_per_entity()
+        latest = latest_with_estimates(store.latest_per_entity())
         historique = _historique_fusionnee(plant, store)
         total = store.count_declarations_for(plant.nom) + store.count_advice_for(
             plant.nom
@@ -1175,7 +1179,7 @@ def states_payload(store: Any, thresholds: Thresholds) -> dict[str, object] | No
 
     ``None`` means no snapshot exists yet: the polling loop has not run.
     """
-    latest = store.latest_per_entity()
+    latest = latest_with_estimates(store.latest_per_entity())
     if not latest:
         return None
     rooms = []
@@ -1372,6 +1376,20 @@ def _plant_from_input(
     return overrides_only(plant, rattacher(plant.espece, fiches or []))
 
 
+def _pieces_payload(
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+    thresholds: Thresholds,
+) -> list[dict[str, object]]:
+    """Every room a plant can live in: the measured thermostats, then the
+    estimated rooms of config/rooms.yaml (ADR 0013)."""
+    ids = [s.entity_id for s in SOURCES if s.kind == "climate"]
+    ids += [room.id for room in estimated_rooms()]
+    return [
+        _piece_measures(SimpleNamespace(entity_id=i, label=room_label(i)), latest, thresholds)
+        for i in ids
+    ]
+
+
 def _piece_measures(
     source: Any,
     latest: dict[str, tuple[str, str, dict[str, Any]]],
@@ -1394,6 +1412,7 @@ def _piece_measures(
             "label": source.label,
             "last_snapshot": None,
             "measured": False,
+            "estimee": is_estimated(source.entity_id),
             "measures": {"temperature": None, "humidity": None},
             "seuils": seuils,
         }
@@ -1404,6 +1423,7 @@ def _piece_measures(
         "label": source.label,
         "last_snapshot": horodatage,
         "measured": temperature is not None or humidity is not None,
+        "estimee": is_estimated(source.entity_id),
         "measures": {"temperature": temperature, "humidity": humidity},
         "seuils": seuils,
     }

@@ -35,11 +35,11 @@ export function ClimatPieces({ inventaire }: { inventaire: Inventaire }) {
             </div>
             <div className="mesures-piece">
               <div className="mesure">
-                <span>Température</span>
+                <span>{piece.estimee ? "Température estimée" : "Température"}</span>
                 <b>{piece.measures.temperature !== null ? `${nombreFr(piece.measures.temperature)} °C` : "—"}</b>
               </div>
               <div className="mesure">
-                <span>Humidité</span>
+                <span>{piece.estimee ? "Humidité estimée" : "Humidité"}</span>
                 <b>{piece.measures.humidity !== null ? `${nombreFr(piece.measures.humidity)} %` : "—"}</b>
               </div>
             </div>

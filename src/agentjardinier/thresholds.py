@@ -18,6 +18,7 @@ from typing import Any
 
 import yaml
 
+from agentjardinier.rooms import known_room_ids
 from agentjardinier.sources import SOURCE_ENTITY_IDS
 
 DEFAULT_CONFIG_PATH = Path("config/thresholds.yaml")
@@ -137,10 +138,11 @@ def load_thresholds(path: Path = DEFAULT_CONFIG_PATH) -> Thresholds:
             raise ValueError("'rooms' must be a mapping of entity_id to overrides")
         overrides: dict[str, RoomThresholds] = {}
         for entity_id, values in overrides_raw.items():
-            if entity_id not in SOURCE_ENTITY_IDS:
+            if entity_id not in SOURCE_ENTITY_IDS | known_room_ids():
                 raise ValueError(
                     f"unknown room {entity_id!r}: room keys must be measured "
-                    f"entity_ids from SPEC.md ({sorted(SOURCE_ENTITY_IDS)})"
+                    f"entity_ids from SPEC.md or rooms of config/rooms.yaml "
+                    f"({sorted(SOURCE_ENTITY_IDS | known_room_ids())})"
                 )
             if not isinstance(values, dict):
                 raise ValueError(f"rooms.{entity_id} must be a mapping")
