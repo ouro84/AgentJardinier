@@ -39,15 +39,23 @@ def _start(entry: dict[str, Any]) -> datetime | None:
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
 
 
-def summarize(entries: list[dict[str, Any]], now: datetime) -> dict[str, Any] | None:
+def summarize(
+    entries: list[dict[str, Any]],
+    now: datetime,
+    *,
+    gel_h: int = HORIZON_HOURS,
+    pluie_h: int = SHORT_HORIZON_HOURS,
+    vent_h: int = SHORT_HORIZON_HOURS,
+) -> dict[str, Any] | None:
     """The forecast summary kept in the snapshots, or None without usable entries.
 
     An entry covers the hour starting at its ``datetime``: the one that began
     up to an hour ago still counts (it is the current hour). A field missing
-    or non-numeric in an entry is skipped, never guessed.
+    or non-numeric in an entry is skipped, never guessed. The horizons come
+    from ``thresholds.yaml`` (``meteo``): frost over ``gel_h``, rain over
+    ``pluie_h``, wind and storm over ``vent_h``.
     """
-    horizon = now + timedelta(hours=HORIZON_HOURS)
-    short = now + timedelta(hours=SHORT_HORIZON_HOURS)
+    horizon = now + timedelta(hours=max(gel_h, pluie_h, vent_h))
     window: list[tuple[datetime, dict[str, Any]]] = []
     for entry in entries:
         start = _start(entry)
@@ -63,19 +71,23 @@ def summarize(entries: list[dict[str, Any]], now: datetime) -> dict[str, Any] | 
     storm: tuple[str, datetime] | None = None
     for start, entry in window:
         temperature = _number(entry.get("temperature"))
-        if temperature is not None and (minimum is None or temperature < minimum[0]):
+        if (
+            start < now + timedelta(hours=gel_h)
+            and temperature is not None
+            and (minimum is None or temperature < minimum[0])
+        ):
             minimum = (temperature, start)
-        if start >= short:
-            continue
-        wind = _number(entry.get("wind_speed"))
-        if wind is not None and (wind_max is None or wind > wind_max[0]):
-            wind_max = (wind, start)
-        precipitation = _number(entry.get("precipitation"))
-        if precipitation is not None and precipitation > 0:
-            rain += precipitation
-        condition = entry.get("condition")
-        if storm is None and condition in STORM_CONDITIONS:
-            storm = (condition, start)
+        if start < now + timedelta(hours=vent_h):
+            wind = _number(entry.get("wind_speed"))
+            if wind is not None and (wind_max is None or wind > wind_max[0]):
+                wind_max = (wind, start)
+            condition = entry.get("condition")
+            if storm is None and condition in STORM_CONDITIONS:
+                storm = (condition, start)
+        if start < now + timedelta(hours=pluie_h):
+            precipitation = _number(entry.get("precipitation"))
+            if precipitation is not None and precipitation > 0:
+                rain += precipitation
 
     return {
         "horizon_h": len(window),

@@ -12,13 +12,13 @@
   tarball, boots unchanged.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from agentjardinier.rooms import known_room_ids
+from agentjardinier.rooms import is_outdoor, known_room_ids
 from agentjardinier.sources import SOURCE_ENTITY_IDS
 
 DEFAULT_CONFIG_PATH = Path("config/thresholds.yaml")
@@ -37,10 +37,22 @@ class RoomThresholds:
 
 @dataclass(frozen=True)
 class MeteoThresholds:
-    """Outdoor temperature bounds (deg C): the weather consigne and S4 factor."""
+    """Outdoor temperature bounds (deg C): the weather consigne and S4 factor.
+
+    Also the horizons and limits of the outdoor forecast States (ADR 0014):
+    frost over ``gel_horizon_h``, rain over ``pluie_horizon_h`` (cumulated mm
+    at least ``pluie_mm``), wind above ``vent_fort_kmh`` and storm or hail over
+    ``vent_horizon_h``. An outdoor plant without any other threshold is cold
+    below ``gel`` and hot above ``canicule`` (see ``for_entity``).
+    """
 
     gel: float = 0.0
     canicule: float = 32.0
+    gel_horizon_h: int = 48
+    pluie_horizon_h: int = 24
+    vent_horizon_h: int = 24
+    vent_fort_kmh: float = 50.0
+    pluie_mm: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -58,7 +70,19 @@ class Thresholds:
     lumiere: LumiereThresholds = LumiereThresholds()
 
     def for_entity(self, entity_id: str) -> RoomThresholds:
-        return self.overrides.get(entity_id, self.defaults)
+        """The room's thresholds: its override, else the defaults.
+
+        An outdoor room without an override is not judged by the indoor
+        defaults (15 deg C would make every plant "cold" all winter): it is cold
+        below the weather ``gel`` and hot above ``canicule`` (ADR 0014); its
+        humidity bounds are never read outdoors.
+        """
+        override = self.overrides.get(entity_id)
+        if override is not None:
+            return override
+        if is_outdoor(entity_id):
+            return replace(self.defaults, froid=self.meteo.gel, chaud=self.meteo.canicule)
+        return self.defaults
 
 
 def _number(value: Any, key: str) -> float:
@@ -90,13 +114,41 @@ def _meteo(raw: Any) -> MeteoThresholds:
     if not isinstance(raw, dict):
         raise ValueError("'meteo' must be a mapping")
     base = MeteoThresholds()
+    unknown = set(raw) - {
+        "gel",
+        "canicule",
+        "gel_horizon_h",
+        "pluie_horizon_h",
+        "vent_horizon_h",
+        "vent_fort_kmh",
+        "pluie_mm",
+    }
+    if unknown:
+        raise ValueError(f"meteo: unknown keys {sorted(unknown)}")
     meteo = MeteoThresholds(
         gel=_number(raw.get("gel", base.gel), "meteo.gel"),
         canicule=_number(raw.get("canicule", base.canicule), "meteo.canicule"),
+        gel_horizon_h=_horizon(raw, "gel_horizon_h", base.gel_horizon_h),
+        pluie_horizon_h=_horizon(raw, "pluie_horizon_h", base.pluie_horizon_h),
+        vent_horizon_h=_horizon(raw, "vent_horizon_h", base.vent_horizon_h),
+        vent_fort_kmh=_number(raw.get("vent_fort_kmh", base.vent_fort_kmh), "meteo.vent_fort_kmh"),
+        pluie_mm=_number(raw.get("pluie_mm", base.pluie_mm), "meteo.pluie_mm"),
     )
     if meteo.gel >= meteo.canicule:
         raise ValueError("meteo: gel must be below canicule")
+    if meteo.vent_fort_kmh <= 0:
+        raise ValueError("meteo.vent_fort_kmh must be > 0")
+    if meteo.pluie_mm < 0:
+        raise ValueError("meteo.pluie_mm must be >= 0")
     return meteo
+
+
+def _horizon(raw: dict[str, Any], key: str, default: int) -> int:
+    """A forecast horizon in whole hours, within what the hourly forecast covers."""
+    value = raw.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 48:
+        raise ValueError(f"meteo.{key} must be a whole number of hours in [1, 48], got {value!r}")
+    return value
 
 
 def _lumiere(raw: Any) -> LumiereThresholds:

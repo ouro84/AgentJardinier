@@ -54,6 +54,21 @@ suivre avec le même Inventaire, les mêmes États, les mêmes Conseils et les m
 - **Seuils** : horizons et seuils météo dans `config/thresholds.yaml` (section `meteo`) :
   `gel_horizon_h` 48, `pluie_horizon_h` 24, `vent_horizon_h` 24, `vent_fort_kmh` 50.
 
+## Précisions de mise en œuvre (PR du 2026-12-08, à relire)
+
+- **Seuils par défaut dehors** : une Pièce extérieure sans override dans `thresholds.yaml` n'hérite
+  pas des défauts d'intérieur (15 °C rendrait toute plante « froid » tout l'hiver) : `froid` vaut
+  `meteo.gel` et `chaud` vaut `meteo.canicule`. Le seuil d'espèce garde la précédence.
+- **Clé en plus** : `meteo.pluie_mm` (1 mm), cumul minimal qui compte comme pluie. Les horizons et
+  `vent_fort_kmh` sont lus au démarrage et passés au polling : un changement exige un redémarrage.
+- **Alertes** : les États sur prévisions sortent en Sollicitations `alerte_etat` (même type, même
+  Journal, même UI), une clé par (plante, État). Une plante en `hivernage: dehors` garde l'État
+  `gel_prevu` sur sa fiche mais ne reçoit pas de push de gel.
+- **Gel de vitrage** : la consigne globale « gel dehors » ne cite pas les plantes d'extérieur parmi
+  les plantes sensibles au froid du vitrage.
+- **Prévision périmée** : un résumé de plus de 3 h de retard sur la météo est ignoré (l'appel
+  `get_forecasts` échoue depuis un moment) ; jamais de prévision devinée.
+
 ## Hors périmètre
 
 Le plan de la maison et du jardin avec la position des plantes n'est pas traité ici : la Zone est

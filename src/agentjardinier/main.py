@@ -66,6 +66,7 @@ def main() -> None:
         store=store,
         runtime=runtime,
         retention_days=settings.retention_days,
+        meteo=thresholds.meteo,
     )
     uvicorn.run(
         create_app(
