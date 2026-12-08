@@ -34,3 +34,8 @@ IMAGE_SOURCE = "camera.kamera_salon"
 # (ADR 0010, S4 light factor).
 IMAGE_ROOM = "climate.salon"
 SUN_ENTITY = "sun.sun"
+# Pseudo-entity (ADR 0015): the summary of the hourly forecast, one snapshot
+# per cycle. Not an HA entity - it never appears in the listing - and kept out
+# of SOURCES so no reader mistakes it for a Source to measure.
+FORECAST_ENTITY = "previsions.meteo"
+WEATHER_ENTITY = "weather.forecast_maison"

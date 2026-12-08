@@ -13,6 +13,7 @@ la checklist se coche dans la PR qui livre la mesure.
   dans `AGENTS.md`.
 - Authentification : header `Authorization: Bearer $HA_TOKEN`.
 - **Lecture seule** (ADR 0005) : uniquement des GET. Aucun appel de service, aucune écriture d'état.
+  Une seule exception, actée par l'ADR 0015 : le service `weather.get_forecasts` (lecture pure).
 
 ## Endpoints utilisés (contrat public de l'API REST HA)
 
@@ -21,6 +22,7 @@ la checklist se coche dans la PR qui livre la mesure.
 | `GET /api/states` | Listing des entités (découverte) |
 | `GET /api/states/{entity_id}` | État courant d'une entité + attributs |
 | `GET /api/camera_proxy/{entity_id}` | Frame courante d'une caméra (image) |
+| `POST /api/services/weather/get_forecasts?return_response` | Prévisions horaires de la météo (exception ADR 0015, lecture pure) |
 
 WebSocket hors scope (ADR 0005). `mobile_app` (notifications) non utilisé : le canal produit est
 Hermes (ADR 0004).
@@ -62,12 +64,36 @@ Mesuré le 2026-11-17. Une seule entité `weather.*` sur l'instance.
   global ECMWF rafraîchi toutes les 6 h (l'intégration HA rafraîchit l'entité toutes les
   55-65 min). Une bascule (Météo-France / meteo.ciel / Windy) reste possible au prix d'une
   re-mesure selon le protocole ci-dessus.
-- **Prévisions hors portée en lecture seule** : la clé `forecast` n'existe plus dans les attributs
-  d'état ; la récupérer exige le service `weather.get_forecasts` (appel de service interdit par
-  l'ADR 0005). Le mode dégradé ne disposera que des conditions courantes — limite valable quel que
-  soit le fournisseur.
+- **Prévisions** : la clé `forecast` n'existe plus dans les attributs d'état ; elle ne s'obtient que
+  par le service `weather.get_forecasts`, appel de service autorisé **seul** par l'ADR 0015
+  (exception à l'ADR 0005), voir « Prévisions horaires » ci-dessous.
 - `state` = condition (`cloudy`, `rainy`, `sunny`…) ; `visibility_unit` (`km`) présent sans valeur
   de visibilité mesurée.
+
+### Prévisions horaires (`weather.get_forecasts`)
+
+Mesuré le 2026-12-08 sur `weather.forecast_maison` (`supported_features: 3` = prévisions
+quotidiennes + horaires). `POST /api/services/weather/get_forecasts?return_response`, corps
+`{"entity_id": "weather.forecast_maison", "type": "hourly"}`, 200.
+
+| Champ de la réponse | Contenu | Unités |
+|---|---|---|
+| `service_response["weather.forecast_maison"]["forecast"]` | liste de **48** entrées horaires (de l'heure courante à +47 h) | |
+| `datetime` | début de l'heure, ISO 8601 avec décalage (`+00:00`) | |
+| `condition` | `cloudy`, `partlycloudy`, `rainy` observés ; les conditions d'orage et de grêle du vocabulaire HA (`hail`, `lightning`, `lightning-rainy`) n'ont pas été vues et restent à confirmer en conditions réelles | |
+| `temperature` | température prévue | °C |
+| `wind_speed`, `wind_bearing` | vent prévu | km/h, ° |
+| `precipitation` | cumul de l'heure | mm |
+| `humidity`, `cloud_coverage`, `uv_index` | autres champs, non utilisés | %, %, |
+
+- Racine de la réponse : `changed_states` (vide, rien n'est modifié dans HA) et `service_response`.
+- Le type `daily` répond aussi (6 jours, `templow` en plus) : non utilisé, `hourly` couvre les 48 h
+  de l'horizon gel (ADR 0014).
+- La réponse brute n'entre jamais dans les snapshots : seul un résumé (minimum de température sur
+  48 h, vent maximum, cumul de pluie et première condition d'orage/grêle sur 24 h) est conservé,
+  sous l'entité fictive `previsions.meteo` (`agentjardinier.forecast`).
+- Fixture : `tests/fixtures/weather_get_forecasts_hourly.json` (réponse réelle, météo d'une
+  localité non identifiable, aucune donnée personnelle).
 
 ### Caméras Netatmo
 
@@ -158,6 +184,12 @@ cuisine et chambres (sans intérêt pour la Boucle, non listés).
 - [x] Mesurer l'entité météo MET et ses attributs utiles (temp, humidité, prévisions ?).
 - [x] Lister les entités caméra Netatmo et vérifier que `GET /api/camera_proxy/{id}` renvoie une image.
 - [x] Enregistrer une fixture anonymisée par Source dans `tests/fixtures/`.
+
+## Checklist M6 — plantes d'extérieur (mesure)
+
+- [x] Mesurer `weather.get_forecasts` (type `hourly`) et enregistrer sa fixture (2026-12-08).
+- [ ] Constater une condition d'orage ou de grêle réelle dans les prévisions (`hail`, `lightning`,
+  `lightning-rainy`) — à l'occasion d'un épisode orageux.
 
 ## Checklist M4 — Source image (mesure)
 

@@ -1,5 +1,10 @@
 """Read-only Home Assistant REST client (ADR 0005: GET only, no service calls).
 
+One exception (ADR 0015): ``get_weather_forecast`` calls the pure-read service
+``weather.get_forecasts``. It is the only method that POSTs and it refuses any
+other service or entity domain, so a second service call needs this module and
+the ADR changed.
+
 Error taxonomy locked by arbitrage 6 (issue #5):
 
 - ``HaConfigError``: HA answered 401/403 - token wrong or revoked. A
@@ -20,6 +25,8 @@ DEFAULT_TIMEOUT_SECONDS = 10.0
 # First camera_proxy call goes through the Netatmo cloud and may exceed 45 s
 # (SPEC.md, Caméras Netatmo): a generous dedicated timeout.
 CAMERA_TIMEOUT_SECONDS = 60.0
+# The single service call allowed by ADR 0015 (pure read of the forecasts).
+_FORECAST_SERVICE_PATH = "/api/services/weather/get_forecasts?return_response"
 
 
 class HaClientError(Exception):
@@ -77,6 +84,41 @@ class HaClient:
             f"/api/camera_proxy/{entity_id}", CAMERA_TIMEOUT_SECONDS
         )
         return response.content
+
+    async def get_weather_forecast(self, entity_id: str) -> list[dict[str, Any]]:
+        """Hourly forecast of a ``weather.*`` entity (ADR 0015 exception).
+
+        ``POST /api/services/weather/get_forecasts?return_response`` with
+        ``type: hourly``: a pure read, nothing changes in HA. Returns the list
+        of forecast entries as HA sent them; an unexpected shape is a transient
+        failure (never guessed).
+        """
+        if not entity_id.startswith("weather."):
+            raise ValueError("get_weather_forecast only serves weather.* entities")
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+                response = await client.post(
+                    f"{self._base_url}{_FORECAST_SERVICE_PATH}",
+                    headers=self._headers(),
+                    json={"entity_id": entity_id, "type": "hourly"},
+                )
+        except httpx.HTTPError as exc:
+            raise HaUnavailableError(
+                f"HA request failed: {type(exc).__name__}"
+            ) from exc
+        if response.status_code in (401, 403):
+            raise HaConfigError(f"HA returned {response.status_code}: check HA_TOKEN")
+        if response.status_code != 200:
+            raise HaUnavailableError(
+                f"HA returned {response.status_code} for {_FORECAST_SERVICE_PATH}"
+            )
+        try:
+            forecast = response.json()["service_response"][entity_id]["forecast"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HaUnavailableError("HA forecast response has an unexpected shape") from exc
+        if not isinstance(forecast, list):
+            raise HaUnavailableError("HA forecast response has an unexpected shape")
+        return [entry for entry in forecast if isinstance(entry, dict)]
 
     async def _get_states(self, path: str) -> list[HaState]:
         response = await self._get(path, self._timeout_seconds)

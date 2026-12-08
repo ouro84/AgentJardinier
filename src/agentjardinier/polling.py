@@ -15,6 +15,10 @@ Locked verdicts (issue #5, arbitrage 6; verdict M1: continuity):
   frame is analysed in memory and dropped; ``sun.sun`` and the camera state
   come from the same listing. Any failure yields an ``indisponible`` reading
   and never fails the cycle (Mode dégradé).
+- Prévisions (ADR 0015, #123): after the snapshots, one ``weather.get_forecasts``
+  call (the only service call allowed) is summarised and stored as a pseudo
+  entity. Any failure only logs: the forecast States are absent this cycle,
+  the current ones stay computed.
 - Incidents (ADR 0011, #23): a failed cycle (token rejected, HA unavailable
   after the attempts, unexpected error) is journalled; never the camera.
 """
@@ -25,10 +29,17 @@ from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
 from agentjardinier import incidents
+from agentjardinier.forecast import summarize
 from agentjardinier.ha_client import HaClient, HaClientError, HaConfigError, HaState
 from agentjardinier.light import FrameAnalysis, FrameError, analyze_frame, classify
 from agentjardinier.runtime import CycleState, RuntimeStatus
-from agentjardinier.sources import IMAGE_SOURCE, SOURCE_ENTITY_IDS, SUN_ENTITY
+from agentjardinier.sources import (
+    FORECAST_ENTITY,
+    IMAGE_SOURCE,
+    SOURCE_ENTITY_IDS,
+    SUN_ENTITY,
+    WEATHER_ENTITY,
+)
 from agentjardinier.stores import SnapshotStore
 
 logger = logging.getLogger(__name__)
@@ -88,6 +99,9 @@ class PollingLoop:
                     }
                 )
             )
+        forecast = await self._forecast_state(cycle_at, states)
+        if forecast is not None:
+            retained.append(forecast)  # same write as the Sources: one per cycle
         try:
             self._store.save_cycle(cycle_at, retained)
         except Exception:
@@ -108,6 +122,28 @@ class PollingLoop:
         self._maybe_purge(cycle_at)
         await self._record_light(cycle_at, states)
         self._runtime.record_cycle(CycleState.OK, cycle_at)
+
+    async def _forecast_state(
+        self, cycle_at: datetime, states: list[HaState]
+    ) -> HaState | None:
+        """The forecast summary pseudo-state (ADR 0015), None on any failure.
+
+        One ``weather.get_forecasts`` call per cycle, never fatal: without it
+        the forecast States are simply absent this cycle.
+        """
+        weather = next((s for s in states if s.entity_id == WEATHER_ENTITY), None)
+        if weather is None or weather.state in ("unavailable", "unknown"):
+            return None
+        try:
+            entries = await self._client.get_weather_forecast(WEATHER_ENTITY)
+        except Exception as exc:  # noqa: BLE001 - the forecast never fails a cycle
+            logger.warning("Forecast unusable this cycle: %s", exc)
+            return None
+        summary = summarize(entries, cycle_at)
+        if summary is None:
+            logger.warning("Forecast has no usable entry this cycle")
+            return None
+        return HaState(entity_id=FORECAST_ENTITY, state="ok", attributes=summary)
 
     async def _record_light(self, cycle_at: datetime, states: list[HaState]) -> None:
         by_id = {state.entity_id: state for state in states}
