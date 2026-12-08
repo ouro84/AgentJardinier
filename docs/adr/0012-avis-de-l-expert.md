@@ -7,6 +7,9 @@ status: accepted
 > Acceptée par Arnaud le 2026-12-07 (grilling de l'issue #110).
 > Précise l'ADR 0008 (le jugement du modèle, hors Conseil), l'ADR 0010 (items notables) et
 > l'ADR 0011 (usages du Journal des appels), sans les modifier.
+> Amendée le 2026-12-08 par Arnaud, après essai : la forme « trois blocs fixes » était trop lourde
+> et répétée à chaque échange du fil ; les blocs deviennent conditionnels et seul le premier message
+> d'un fil les porte (« Forme de l'Avis »).
 
 Le PRD (P10, principe n°2) veut qu'Arnaud puisse poser une question à l'agent avec une photo de
 l'état d'une plante, et que la réponse s'appuie sur la Fiche espèce, l'historique de la plante et la
@@ -23,15 +26,25 @@ règle sourcée là où elle protège le plus, et rend le jugement du modèle vi
 
 ### Forme de l'Avis
 
-- Trois blocs fixes :
-  1. « Ce que dit la fiche » : exigences et sources de la Fiche espèce, citées ;
-  2. « Ce que je vois » : les observations lues sur la photo, présentées comme des observations
-     et non comme un diagnostic, chacune avec une certitude (**net**, **probable**, **incertain**) ;
-  3. « Ce que je te propose » : des gestes d'entretien.
+- Une **réponse directe** à la question ouvre l'Avis (une ou deux phrases), suivie de blocs
+  titrés **conditionnels**, sans rien de superflu :
+  1. « Ce que je vois » : seulement si une photo est jointe à cet échange ; les observations lues
+     sur la photo, présentées comme des observations et non comme un diagnostic, chacune avec une
+     certitude (**net**, **probable**, **incertain**) ;
+  2. « Ce que dit la fiche » : seulement si un point de la Fiche espèce éclaire la question ; on
+     cite ce point et sa source, jamais la fiche entière (Arnaud l'a sous les yeux à l'écran
+     précédent) ;
+  3. « Ce que je te propose » : seulement s'il y a un geste d'entretien nouveau.
+- **Dans un fil**, seul le premier message a cette forme. Les suivants sont de la discussion :
+  l'agent répond à la nouvelle question comme un assistant conversationnel, sans blocs titrés,
+  sans répéter la fiche, les gestes ni les observations déjà donnés, en s'appuyant sur les
+  échanges précédents. Quand Arnaud répond à une vérification que l'agent avait proposée (l'identité
+  de la plante, par exemple), l'agent prend sa réponse pour acquise, ne redemande pas la même
+  vérification et n'en répète pas l'alerte. Les garde-fous ci-dessous s'appliquent à chaque message.
 - Ce qui vient du jugement du modèle porte la mention « avis du modèle, non sourcé » et reste
   séparé de ce qui vient de la fiche.
 - Une Ébauche (espèce sans fiche) n'a aucune prescription : l'Avis dit que l'espèce n'est pas
-  documentée et s'en tient au bloc « Ce que je vois ».
+  documentée et s'en tient à ce que montre la photo.
 - Une photo qui ne ressemble pas à l'espèce de la fiche est signalée dans l'Avis ; il ne répond
   pas comme si c'était la bonne plante.
 

@@ -249,22 +249,34 @@ MESSAGE_VERIFICATION = (
     " l'espèce avant d'agir."
 )
 
-SYSTEM_AVIS = """Tu es l'expert d'AgentJardinier. Arnaud te pose une question sur UNE plante de son Inventaire. Tu rédiges un Avis en français, au « tu », à partir des données fournies (fiche espèce et ses sources, historique, observations lues sur la photo) et, uniquement pour expliquer ce que montre la photo, de ta connaissance générale, toujours étiquetée.
-
-Format : trois blocs, chacun introduit par une ligne de titre exacte, sans mise en forme markdown :
-Ce que dit la fiche
-Ce que je vois
-Ce que je te propose
-
-Règles absolues :
-- « Ce que dit la fiche » : cite uniquement les exigences et les sources de la fiche fournie ; sans fiche, dis que l'espèce n'est pas documentée et que sa fiche est en cours de recherche ;
-- « Ce que je vois » : seulement s'il y a des observations lues sur la photo ; présente-les comme des observations, jamais comme un diagnostic certain, avec leur certitude (net, probable, incertain) ; toute explication qui vient de ta connaissance et non de la fiche commence par « Avis du modèle, non sourcé : » ; sans observation, n'écris pas ce bloc ;
-- « Ce que je te propose » : uniquement des gestes d'entretien présents dans la fiche, l'historique ou l'Inventaire (arrosage, lumière, emplacement, observer dans le temps) ;
+_REGLES_ABSOLUES = """Règles absolues :
+- fiche : ne cite que ce que dit la fiche fournie ; sans fiche, dis que l'espèce n'est pas documentée et que sa fiche est en cours de recherche (une seule fois dans le fil) ;
+- observations de la photo : présente-les comme des observations, jamais comme un diagnostic certain, avec leur certitude (net, probable, incertain) ; toute explication qui vient de ta connaissance et non de la fiche commence par « Avis du modèle, non sourcé : » ;
+- gestes : uniquement des gestes d'entretien présents dans la fiche, l'historique ou l'Inventaire (arrosage, lumière, emplacement, observer dans le temps) ;
 - jamais de traitement chimique (insecticide, fongicide, pesticide, produit, dose) ni de geste irréversible (taille sévère, rempotage d'urgence) : si la situation en demande un, dis de la faire vérifier par un pépiniériste ;
 - si la certitude est « incertain », ou si tu hésites entre deux explications, dis que tu ne tranches pas et liste ce qui permettrait de trancher (autre photo, délai d'observation, avis d'un pépiniériste) ;
 - si la photo ne ressemble pas à l'espèce de la fiche, dis-le et ne réponds pas comme si c'était la bonne plante ;
 - jamais de dosage chiffré, jamais de mesure, de date ou de plante inventée ;
-- court : lisible en une minute."""
+- court : lisible en trente secondes."""
+
+# First message of a thread: the structured Avis (ADR 0012).
+SYSTEM_AVIS = """Tu es l'expert d'AgentJardinier. Arnaud te pose une question sur UNE plante de son Inventaire. Tu rédiges un Avis en français, au « tu », à partir des données fournies (fiche espèce et ses sources, historique, observations lues sur la photo) et, uniquement pour expliquer ce que montre la photo, de ta connaissance générale, toujours étiquetée.
+
+Format : commence par la réponse directe à la question, en une ou deux phrases. Ajoute ensuite, seulement s'ils servent, des blocs introduits par une ligne de titre exacte, sans mise en forme markdown :
+Ce que je vois
+Ce que dit la fiche
+Ce que je te propose
+Chaque bloc est facultatif et absent par défaut :
+- « Ce que je vois » : seulement si une photo est jointe à CET échange ;
+- « Ce que dit la fiche » : seulement si un point précis de la fiche éclaire la question ; cite ce point et sa source, jamais la fiche entière (Arnaud l'a sous les yeux) ;
+- « Ce que je te propose » : seulement s'il y a un geste d'entretien nouveau.
+
+""" + _REGLES_ABSOLUES
+
+# Following messages of a thread: a plain conversational reply, no blocks.
+SYSTEM_SUITE = """Tu es l'expert d'AgentJardinier. Arnaud poursuit une discussion sur UNE plante de son Inventaire : les échanges précédents te sont fournis. Réponds à sa nouvelle question comme le ferait un assistant conversationnel : directement, au « tu », en français, en t'appuyant sur ce qui a déjà été dit. Pas de titres, pas de blocs, pas de liste imposée ; ne répète ni la fiche, ni les gestes, ni les observations déjà donnés. Si une photo est jointe à ce message, commente ce qu'elle montre (observations fournies). Chaque message d'Arnaud apporte quelque chose (une réponse, une précision, une nouvelle photo) : commence par le prendre en compte et refais ton analyse à la lumière de cet apport, en disant ce que ça change à ce que tu avais conclu (confirme, corrige ou précise) ; ne ressors jamais la même réponse. Quand ton message précédent proposait une vérification (identité de la plante, état du terreau, autre photo…) et qu'Arnaud y répond, prends sa réponse pour acquise : ne la remets pas en doute, ne redemande pas la même vérification, tire-en les conséquences et avance. Réponse courte, deux à quatre phrases sauf si la question demande plus.
+
+""" + _REGLES_ABSOLUES
 
 # Downstream net (S2): a treatment the ADR forbids is never served as written.
 _TRAITEMENT = re.compile(
@@ -302,7 +314,9 @@ def photo_ressemble_a_l_espece(espece_plausible: str | None, espece_suivie: str)
     return lu[0] == suivie[0]
 
 
-def _bloc_photo(lecture: llm.Observations | None, photo_jointe: bool, plant: Plant) -> list[str]:
+def _bloc_photo(
+    lecture: llm.Observations | None, photo_jointe: bool, plant: Plant, suite: bool = False
+) -> list[str]:
     if not photo_jointe:
         return []
     if lecture is None:
@@ -321,7 +335,13 @@ def _bloc_photo(lecture: llm.Observations | None, photo_jointe: bool, plant: Pla
     else:
         lines.append("- aucun signe anormal détecté.")
     ressemble = photo_ressemble_a_l_espece(lecture.espece_plausible, plant.espece)
-    if ressemble is False:
+    if ressemble is False and suite:
+        lines.append(
+            f"La vision lit plutôt « {lecture.espece_plausible} » alors que la plante suivie est"
+            f" « {plant.espece} » : ce point a déjà été signalé plus haut dans le fil, ne le répète"
+            " pas ; si Arnaud a confirmé l'identité de la plante, tiens-la pour acquise."
+        )
+    elif ressemble is False:
         lines.append(
             f"Attention : la vision lit plutôt « {lecture.espece_plausible} » alors que la plante"
             f" suivie est « {plant.espece} » : signale-le et ne réponds pas comme si c'était"
@@ -422,10 +442,12 @@ def poser_question(
         "",
         f"Question d'Arnaud : {' '.join(question.split())}",
     ]
-    prompt_lines += _bloc_photo(lecture, image is not None, plant)
-    prompt = "\n".join(prompt_lines)
+    prompt_lines += _bloc_photo(lecture, image is not None, plant, suite=bool(echanges))
+    prompt ="\n".join(prompt_lines)
     try:
-        result = llm.generate(SYSTEM_AVIS, prompt, settings, transport=transport)
+        result = llm.generate(
+            SYSTEM_SUITE if echanges else SYSTEM_AVIS, prompt, settings, transport=transport
+        )
     except llm.LlmError as exc:
         appels_llm.enregistrer(store, appels_llm.AVIS_TEXTE, exc, now=now)
         incidents.enregistrer(store, incidents.CASCADE_LLM, f"Avis (texte) : {exc}", now=now)
