@@ -86,6 +86,14 @@ export function FormulairePlante({ inventaire, plante }: { inventaire: Inventair
   const [humiditeCible, setHumiditeCible] = useState(
     plante.humidite_cible !== null ? String(plante.humidite_cible) : "",
   );
+  // M6 (ADR 0014): what an outdoor plant adds to the Inventaire. They survive
+  // a winter indoors, so they are kept whatever the room.
+  const [zone, setZone] = useState(plante.zone ?? "");
+  const [mode, setMode] = useState<string>(plante.mode ?? "");
+  const [hivernage, setHivernage] = useState<string>(plante.hivernage ?? "");
+  const [pieceHiver, setPieceHiver] = useState(plante.piece_hiver ?? "");
+  const [arrosageExterieur, setArrosageExterieur] = useState(plante.arrosage_exterieur ?? "");
+  const [fragileVent, setFragileVent] = useState(plante.fragile_vent);
   const [erreur, setErreur] = useState<string | null>(null);
   const [erreurs, setErreurs] = useState<ErreursPlante>({});
   const annulerRetrait = useRef<HTMLButtonElement>(null);
@@ -102,6 +110,23 @@ export function FormulairePlante({ inventaire, plante }: { inventaire: Inventair
     () => inventaire.pieces.find((p) => p.entity_id === piece)?.seuils ?? null,
     [inventaire, piece],
   );
+
+  const pieceChoisie = inventaire.pieces.find((p) => p.entity_id === piece) ?? null;
+  const dehors = pieceChoisie?.exterieure === true;
+  const piecesInterieures = inventaire.pieces.filter((p) => !p.exterieure);
+  // The outdoor block shows for an outdoor room, or for a plant that has
+  // already been outdoors (a plant brought in for the winter).
+  const montreExterieur = dehors || plante.mode !== null || plante.hivernage !== null;
+
+  function changerPiece(id: string) {
+    setPiece(id);
+    const cible = inventaire.pieces.find((p) => p.entity_id === id);
+    if (cible?.exterieure === true) {
+      if (!cible.zones.some((z) => z.id === zone)) setZone(cible.zones[0]?.id ?? "");
+    } else {
+      setZone("");
+    }
+  }
 
   const autresNoms = useMemo(
     () => inventaire.plants.filter((p) => p.id !== plante.id).map((p) => p.nom),
@@ -176,6 +201,12 @@ export function FormulairePlante({ inventaire, plante }: { inventaire: Inventair
       ...(dateAcquisition === "" ? {} : { date_acquisition: dateAcquisition }),
       ...(substrat.trim() === "" ? {} : { substrat: substrat.trim() }),
       ...(cible === undefined ? {} : { humidite_cible: cible }),
+      ...(dehors && zone !== "" ? { zone } : {}),
+      ...(mode === "" ? {} : { mode: mode as PlantInput["mode"] }),
+      ...(hivernage === "" ? {} : { hivernage: hivernage as PlantInput["hivernage"] }),
+      ...(hivernage === "rentrer" && pieceHiver !== "" ? { piece_hiver: pieceHiver } : {}),
+      ...(arrosageExterieur.trim() === "" ? {} : { arrosage_exterieur: arrosageExterieur.trim() }),
+      fragile_vent: fragileVent,
     };
     try {
       await apiPut(`/inventory/plants/${encodeURIComponent(plante.id)}`, corps);
@@ -258,7 +289,7 @@ export function FormulairePlante({ inventaire, plante }: { inventaire: Inventair
                 <label className="etiquette" htmlFor="piece">
                   Pièce
                 </label>
-                <select id="piece" value={piece} onChange={(e) => setPiece(e.target.value)}>
+                <select id="piece" value={piece} onChange={(e) => changerPiece(e.target.value)}>
                   {inventaire.pieces.map((p) => (
                     <option value={p.entity_id} key={p.entity_id}>
                       {p.estimee ? `${p.label} (estimée)` : p.label}
@@ -320,6 +351,89 @@ export function FormulairePlante({ inventaire, plante }: { inventaire: Inventair
               </div>
             </div>
           </section>
+
+          {montreExterieur && (
+            <section className="form-section" aria-labelledby="titre-exterieur">
+              <h2 id="titre-exterieur">Plante d&apos;extérieur</h2>
+              <p className="chapeau">
+                Où elle vit dehors, comment elle passe l&apos;hiver et ce que les prévisions doivent surveiller.
+              </p>
+              <div className="champs">
+                {dehors && (
+                  <div className="champ">
+                    <label className="etiquette" htmlFor="zone">
+                      Zone
+                    </label>
+                    <select id="zone" value={zone} onChange={(e) => setZone(e.target.value)} required>
+                      {(pieceChoisie?.zones ?? []).map((z) => (
+                        <option value={z.id} key={z.id}>
+                          {z.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="champ">
+                  <label className="etiquette" htmlFor="mode">
+                    Culture
+                  </label>
+                  <select id="mode" value={mode} onChange={(e) => setMode(e.target.value)}>
+                    <option value="">Non renseignée</option>
+                    <option value="pot">En pot</option>
+                    <option value="pleine_terre">En pleine terre</option>
+                  </select>
+                </div>
+                <div className="champ">
+                  <label className="etiquette" htmlFor="hivernage">
+                    Hivernage
+                  </label>
+                  <select id="hivernage" value={hivernage} onChange={(e) => setHivernage(e.target.value)}>
+                    <option value="">Non renseigné</option>
+                    <option value="rentrer">La rentrer</option>
+                    <option value="proteger">La protéger dehors</option>
+                    <option value="dehors">La laisser dehors</option>
+                  </select>
+                </div>
+                {hivernage === "rentrer" && (
+                  <div className="champ">
+                    <label className="etiquette" htmlFor="piece-hiver">
+                      Pièce d&apos;hiver
+                    </label>
+                    <select id="piece-hiver" value={pieceHiver} onChange={(e) => setPieceHiver(e.target.value)} required>
+                      <option value="">Choisis une pièce</option>
+                      {piecesInterieures.map((p) => (
+                        <option value={p.entity_id} key={p.entity_id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="champ">
+                  <label className="etiquette" htmlFor="arrosage-exterieur">
+                    Arrosage dehors (facultatif)
+                  </label>
+                  <input
+                    id="arrosage-exterieur"
+                    value={arrosageExterieur}
+                    onChange={(e) => setArrosageExterieur(e.target.value)}
+                    placeholder="Ex. : tolère la sécheresse"
+                  />
+                </div>
+                <div className="champ">
+                  <label className="etiquette" htmlFor="fragile-vent">
+                    <input
+                      id="fragile-vent"
+                      type="checkbox"
+                      checked={fragileVent}
+                      onChange={(e) => setFragileVent(e.target.checked)}
+                    />{" "}
+                    Fragile au vent (alerte vent fort, orage et grêle)
+                  </label>
+                </div>
+              </div>
+            </section>
+          )}
 
           <section className="form-section" aria-labelledby="titre-seuils">
             <h2 id="titre-seuils">Seuils & exigences</h2>

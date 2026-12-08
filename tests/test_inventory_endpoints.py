@@ -929,6 +929,11 @@ def test_outdoor_plant_create_writes_and_returns_the_outdoor_fields(harness, gar
     assert jardin["measures"]["temperature"] is not None
     assert jardin["measures"]["humidity"] is None
     assert jardin["estimee"] is False
+    # The form and the sortie need the outdoor flag and the Zones.
+    assert jardin["exterieure"] is True
+    assert "terrasse" in {z["id"] for z in jardin["zones"]}
+    salon = next(p for p in body["pieces"] if p["entity_id"] != "jardin")
+    assert salon["exterieure"] is False and salon["zones"] == []
 
 
 def test_outdoor_plant_without_a_zone_is_a_422_and_nothing_is_written(harness, garden):

@@ -48,7 +48,13 @@ from agentjardinier.alerts import (
 from agentjardinier.calendar import Calendar
 from agentjardinier.care import care_schedule, due_care
 from agentjardinier.images import RechercheIndisponible, rechercher_especes, resolve_images
-from agentjardinier.inventory import Inventory, Plant, overrides_only, plant_from_raw
+from agentjardinier.inventory import (
+    Inventory,
+    Plant,
+    inventory_from_yaml,
+    overrides_only,
+    plant_from_raw,
+)
 from agentjardinier.evaluation import evaluation_payload
 from agentjardinier.facteurs import is_candidate
 from agentjardinier.journal import (
@@ -58,7 +64,8 @@ from agentjardinier.journal import (
     noter,
     reference,
 )
-from agentjardinier.inventory_writer import write_inventory
+from agentjardinier.inventory_writer import serialize, write_inventory
+from agentjardinier.movement import MOVEMENT_TYPES, MovementError, apply_movement
 from agentjardinier.light import light_overview
 from agentjardinier.llm import LlmError, analyze_photo
 from agentjardinier.outdoor import (
@@ -72,6 +79,7 @@ from agentjardinier.polling import PollingLoop
 from agentjardinier.rooms import (
     estimated_rooms,
     is_estimated,
+    is_outdoor,
     latest_with_estimates,
     outdoor_rooms,
     plant_row,
@@ -108,6 +116,8 @@ class DeclarationInput(BaseModel):
     type: str
     date: str | None = None
     note: str | None = None
+    # Arrival of a ``rentree`` (indoor room id) or a ``sortie`` (Zone id), ADR 0014.
+    piece: str | None = None
 
     @field_validator("plante", "type")
     @classmethod
@@ -116,6 +126,13 @@ class DeclarationInput(BaseModel):
         if not stripped:
             raise ValueError("must be a non-empty string")
         return stripped
+
+    @field_validator("piece")
+    @classmethod
+    def _blank_piece_is_absent(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
 
     @field_validator("date")
     @classmethod
@@ -531,7 +548,12 @@ def create_app(
                 payload.type,
                 payload.date,
                 payload.note,
+                piece=payload.piece,
+                inventory_path=app.state.inventory_path,
+                on_inventory=_swap_inventory,
             )
+        except MovementError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(
                 status_code=503, detail="No persistence available yet."
@@ -635,6 +657,10 @@ def create_app(
             hermes_wake.planifier(
                 app.state.settings, "ebauche", plant.espece, app.state.snapshot_store
             )
+
+    def _swap_inventory(fresh: Inventory) -> None:
+        """Live reload after a write that did not come from the plant form."""
+        app.state.inventory = fresh
 
     def _writable_inventory() -> Inventory:
         """The live inventory + a writable path, or a 503 (M3 write path)."""
@@ -1225,34 +1251,72 @@ def register_declaration(
     declaration_type: str,
     date: str | None = None,
     note: str | None = None,
+    *,
+    piece: str | None = None,
+    inventory_path: Path | None = None,
+    on_inventory: Callable[[Inventory], None] | None = None,
 ) -> dict[str, object]:
     """Validate, canonicalize and persist one Declaration (issue #8, #9).
 
     Shared by ``POST /declarations`` and the MCP tool ``declare_care``: one
     store, one canonicalization policy, no duplication.
+
+    A ``rentree`` or ``sortie`` (ADR 0014) also moves the plant: the move is
+    validated against the inventory contract BEFORE anything is recorded, then
+    the Declaration is stored and the inventory written and swapped live
+    (``on_inventory``). A refused move raises ``MovementError``, nothing is
+    recorded.
     """
     if store is None:
         raise ValueError("No persistence available yet.")
-    payload = DeclarationInput(plante=plante, type=declaration_type, date=date, note=note)
+    payload = DeclarationInput(
+        plante=plante, type=declaration_type, date=date, note=note, piece=piece
+    )
+    movement_result: tuple[list[Plant], Plant, str] | None = None
+    if payload.type in MOVEMENT_TYPES:
+        if inventory is None or inventory_path is None or on_inventory is None:
+            raise MovementError(
+                "Inventaire non modifiable ici : la rentrée et la sortie déplacent"
+                " la plante dans l'Inventaire."
+            )
+        movement_result = apply_movement(
+            list(inventory.raw_plants), payload.plante, payload.type, payload.piece
+        )
+        try:
+            inventory_from_yaml(serialize(movement_result[0]))  # validate first
+        except ValueError as exc:
+            raise MovementError(str(exc)) from exc
     inventory_resolved = (
         inventory.resolve_nom(payload.plante)
         if inventory is not None
         else payload.plante
     )
     declared_at = payload.date or datetime.now(UTC).isoformat()
+    declaration_note = payload.note
+    if movement_result is not None:
+        arrivee = f"arrivée : {movement_result[2]}"
+        declaration_note = f"{payload.note} ({arrivee})" if payload.note else arrivee
     declaration_id = store.create_declaration(
         plante=inventory_resolved,
         type_=payload.type,
         date_declaree=declared_at,
-        note=payload.note,
+        note=declaration_note,
     )
-    return {
+    out: dict[str, object] = {
         "id": declaration_id,
         "plante": inventory_resolved,
         "type": payload.type,
         "date_declaree": declared_at,
-        "note": payload.note,
+        "note": declaration_note,
     }
+    if movement_result is not None:
+        plants, moved, label = movement_result
+        write_inventory(inventory_path, plants)
+        on_inventory(inventory.with_plants(plants))
+        out["piece"] = moved.piece
+        out["zone"] = moved.zone
+        out["arrivee"] = label
+    return out
 
 
 def _room_payload(
@@ -1436,6 +1500,21 @@ def _piece_measures(
         "froid": room.froid,
         "chaud": room.chaud,
     }
+    # An outdoor room lists its Zones: the form and the sortie need them.
+    outdoor = {
+        "exterieure": is_outdoor(source.entity_id),
+        "zones": [
+            {
+                "id": zone.id,
+                "label": zone.label,
+                "exposition": zone.exposition,
+                "abri": zone.abri,
+            }
+            for r in outdoor_rooms()
+            if r.id == source.entity_id
+            for zone in r.zones
+        ],
+    }
     row = latest.get(source.entity_id)
     if row is None:
         return {
@@ -1446,6 +1525,7 @@ def _piece_measures(
             "estimee": is_estimated(source.entity_id),
             "measures": {"temperature": None, "humidity": None},
             "seuils": seuils,
+            **outdoor,
         }
     horodatage, raw_state, attributes = row
     temperature, humidity = measures_from_attributes(raw_state, attributes)
@@ -1457,6 +1537,7 @@ def _piece_measures(
         "estimee": is_estimated(source.entity_id),
         "measures": {"temperature": temperature, "humidity": humidity},
         "seuils": seuils,
+        **outdoor,
     }
 
 

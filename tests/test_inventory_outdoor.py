@@ -100,19 +100,19 @@ def test_invalid_outdoor_fields_are_rejected(overrides, message):
         _load(**overrides)
 
 
-@pytest.mark.parametrize(
-    "stray",
-    [
-        {"zone": "terrasse"},
-        {"mode": "pot"},
-        {"hivernage": "dehors"},
-        {"fragile_vent": True},
-    ],
-)
-def test_an_indoor_plant_cannot_carry_outdoor_only_fields(stray):
-    raw = {"id": "pothos", "nom": "Pothos", "espece": "Epipremnum aureum", "piece": "cuisine", **stray}
-    with pytest.raises(ValueError, match="only apply to a plant of an outdoor room"):
+def test_an_indoor_plant_cannot_carry_a_zone():
+    raw = {"id": "pothos", "nom": "Pothos", "espece": "Epipremnum aureum", "piece": "cuisine", "zone": "terrasse"}
+    with pytest.raises(ValueError, match="'zone' only applies to a plant of an outdoor room"):
         inventory_from_yaml(yaml.safe_dump({"plants": [raw]}))
+
+
+def test_a_plant_brought_in_keeps_what_is_its_own():
+    # A pot that spends the winter in the kitchen keeps its mode, hivernage and
+    # wind fragility: they come back with it in spring (ADR 0014, movement).
+    raw = _raw(piece="cuisine", zone=None)
+    plant = inventory_from_yaml(yaml.safe_dump({"plants": [raw]})).plants[0]
+    assert plant.piece == "cuisine" and plant.zone is None
+    assert (plant.mode, plant.hivernage, plant.fragile_vent) == ("pot", "rentrer", True)
 
 
 def test_an_indoor_plant_without_outdoor_fields_is_unchanged():

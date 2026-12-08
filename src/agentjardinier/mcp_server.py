@@ -353,6 +353,10 @@ def mount_mcp(app: FastAPI) -> None:
             f" fermés au produit : {_DECLARATION_TYPES} - le champ reste"
             " libre en schéma. plante : un nom canonique parmi"
             f" {plant_names}. date ISO8601 optionnelle (défaut : maintenant)."
+            " Déplacements d'une plante en pot (ADR 0014) : type rentree"
+            " (piece = pièce d'intérieur d'arrivée, défaut : sa pièce d'hiver)"
+            " ou sortie (piece = id de la Zone d'arrivée, obligatoire) ;"
+            " l'Inventaire est mis à jour, la plante change de climat."
         )
     )
     def declare_care(
@@ -360,8 +364,13 @@ def mount_mcp(app: FastAPI) -> None:
         type: str,  # noqa: A002 - the product vocabulary names it "type"
         date: str | None = None,
         note: str | None = None,
+        piece: str | None = None,
     ) -> dict:
         from agentjardinier.app import register_declaration
+        from agentjardinier.movement import MovementError
+
+        def swap(fresh) -> None:
+            app.state.inventory = fresh
 
         try:
             return register_declaration(
@@ -371,8 +380,11 @@ def mount_mcp(app: FastAPI) -> None:
                 type,
                 date,
                 note,
+                piece=piece,
+                inventory_path=app.state.inventory_path,
+                on_inventory=swap,
             )
-        except ValueError as exc:
+        except (ValueError, MovementError) as exc:
             return {"erreur": str(exc)}
 
     @mcp.tool(

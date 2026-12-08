@@ -304,9 +304,10 @@ def _outdoor_fields(
 ) -> tuple[str | None, str | None, str | None, str | None, bool]:
     """Validate zone/mode/hivernage/piece_hiver/fragile_vent against the room.
 
-    An outdoor room needs a ``zone`` of that room; an indoor plant has none
-    of the outdoor-only fields (``mode``, ``hivernage``, ``fragile_vent``
-    included), so a plant brought indoors cannot keep a stale zone.
+    An outdoor room needs a ``zone`` of that room; an indoor plant has no
+    ``zone`` (a plant brought in loses it). ``mode``, ``hivernage``,
+    ``piece_hiver`` and ``fragile_vent`` are the plant's own and survive a
+    winter indoors (``movement``, ADR 0014).
     """
     zone = _optional_text(raw, "zone", context)
     mode = raw.get("mode")
@@ -329,23 +330,11 @@ def _outdoor_fields(
             raise ValueError(
                 f"{context}: unknown zone {zone!r} for the outdoor room {piece!r}"
             )
-    else:
-        stray = [
-            name
-            for name, value in (
-                ("zone", zone),
-                ("mode", mode),
-                ("hivernage", hivernage),
-                ("piece_hiver", piece_hiver),
-                ("fragile_vent", fragile_vent or None),
-            )
-            if value is not None
-        ]
-        if stray:
-            raise ValueError(
-                f"{context}: {stray} only apply to a plant of an outdoor room, "
-                f"not of {piece!r}"
-            )
+    elif zone is not None:
+        raise ValueError(
+            f"{context}: 'zone' only applies to a plant of an outdoor room, "
+            f"not of {piece!r}"
+        )
     if hivernage == "rentrer":
         if piece_hiver is None:
             raise ValueError(f"{context}: hivernage 'rentrer' needs a 'piece_hiver'")

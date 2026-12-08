@@ -74,6 +74,31 @@ export interface Plante {
   declarations: Record<string, DeclarationParType | null>;
   retards: Retard[];
   conseil: ConseilPlante | null;
+  // M6 (ADR 0014): outdoor plants. All null/false for an indoor plant.
+  zone: string | null;
+  mode: "pot" | "pleine_terre" | null;
+  hivernage: "rentrer" | "proteger" | "dehors" | null;
+  piece_hiver: string | null;
+  arrosage_exterieur: string | null;
+  fragile_vent: boolean;
+  previsions: PrevisionEtat[];
+  arrosage_repousse: { raison: "prevue" | "observee"; mm: number | null; quand: string | null } | null;
+}
+
+// A forecast State of an outdoor plant with the figures behind it (ADR 0015).
+export interface PrevisionEtat {
+  id: "gel_prevu" | "vent_fort" | "orage_grele";
+  label: string;
+  valeur: number | null;
+  seuil: number | null;
+  quand: string | null;
+}
+
+export interface ZoneExterieure {
+  id: string;
+  label: string;
+  exposition: string | null;
+  abri: "decouvert" | "abrite" | "sous_abri";
 }
 
 export interface Piece {
@@ -87,6 +112,9 @@ export interface Piece {
   // The room's own thresholds, before any plant override: what an empty
   // threshold in the form inherits.
   seuils: { air_sec: number; air_humide: number; froid: number; chaud: number };
+  // ADR 0014: an outdoor room has no humidity and lists its Zones.
+  exterieure: boolean;
+  zones: ZoneExterieure[];
 }
 
 export interface Meteo {
@@ -365,6 +393,12 @@ export interface PlantInput {
   date_acquisition?: string;
   substrat?: string;
   humidite_cible?: number;
+  zone?: string;
+  mode?: "pot" | "pleine_terre";
+  hivernage?: "rentrer" | "proteger" | "dehors";
+  piece_hiver?: string;
+  arrosage_exterieur?: string;
+  fragile_vent?: boolean;
 }
 
 // GET /calendar (DA v3 grilling, 2026-11-28): the week's dues computed by

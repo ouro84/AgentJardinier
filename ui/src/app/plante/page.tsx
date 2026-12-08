@@ -15,7 +15,7 @@ import { Icone } from "@/components/Icone";
 import { Illustration } from "@/components/Miniature";
 import { Notation } from "@/components/Notation";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
-import { FeuilleDeclaration, ICONES_SOIN, Toast } from "@/components/FeuilleDeclaration";
+import { FeuilleDeclaration, FeuilleMouvement, ICONES_SOIN, Toast } from "@/components/FeuilleDeclaration";
 import { apiPost } from "@/lib/api";
 import { useEcran } from "@/lib/hooks";
 import { dateAcquisitionFr, dateFrancaise, ilYAgoPourDeclaration, nombreFr, hoteUrl } from "@/lib/format";
@@ -37,6 +37,8 @@ function FicheInterne() {
   const inventaire = useEcran<Inventaire>("/inventory");
   const journal = useEcran<Journal>("/solicitations");
   const [typeDeclare, setTypeDeclare] = useState<string | null>(null);
+  // M6 (ADR 0014): the rentrée / sortie sheet, apart from the five care tiles.
+  const [mouvement, setMouvement] = useState<"rentree" | "sortie" | null>(null);
   // Confirmation after the E4 form (impeccable adapt): the marker sets the
   // first toast, then is dropped so a reload does not repeat it.
   const [retour, setRetour] = useState<string | null>(() => motEnregistrement(parametres.get("enregistre")));
@@ -50,6 +52,8 @@ function FicheInterne() {
 
   const plante = fiche.donnees?.plante ?? null;
   const piece = plante !== null ? (inventaire.donnees?.pieces.find((p) => p.entity_id === plante.piece) ?? null) : null;
+  const zoneExterieure =
+    plante?.zone != null ? (piece?.zones.find((z) => z.id === plante.zone) ?? null) : null;
   const libellePiece = piece?.label ?? plante?.piece ?? "";
   const etat = plante !== null ? etatPlante(plante) : null;
   const sollicitation =
@@ -119,6 +123,7 @@ function FicheInterne() {
               <p className="meta">
                 {[
                   libellePiece,
+                  zoneExterieure?.label ?? plante.zone,
                   plante.emplacement,
                   plante.pot !== null
                     ? `pot ${plante.pot}${plante.pot_matiere !== null ? ` ${motMatiere(plante.pot_matiere)}` : ""}`
@@ -140,6 +145,12 @@ function FicheInterne() {
                     Alimente la Boucle
                   </span>
                 </div>
+                {plante.arrosage_repousse !== null && (
+                  <p className="douce" style={{ fontSize: 13, marginBottom: 12 }}>
+                    Arrosage repoussé :{" "}
+                    {plante.arrosage_repousse.raison === "prevue" ? "de la pluie est prévue" : "il a plu récemment"}
+                  </p>
+                )}
                 <div className="soins">
                   {TYPES_DECLARATION.map((type) => {
                     const derniere = plante.declarations[type] ?? null;
@@ -157,6 +168,30 @@ function FicheInterne() {
                       </button>
                     );
                   })}
+                  {plante.zone !== null ? (
+                    <button type="button" className="soin" onClick={() => setMouvement("rentree")}>
+                      <span className="rond rond--arrosage">
+                        <Icone nom={ICONES_SOIN.rentree ?? "check"} taille={20} />
+                      </span>
+                      <span>
+                        <b>{motDeclaration("rentree")}</b>
+                        <span>{plante.piece_hiver !== null ? `Pièce d'hiver prévue` : "Choisir la pièce"}</span>
+                      </span>
+                    </button>
+                  ) : (
+                    inventaire.donnees?.pieces.some((p) => p.exterieure) === true &&
+                    plante.mode !== "pleine_terre" && (
+                      <button type="button" className="soin" onClick={() => setMouvement("sortie")}>
+                        <span className="rond rond--arrosage">
+                          <Icone nom={ICONES_SOIN.sortie ?? "check"} taille={20} />
+                        </span>
+                        <span>
+                          <b>{motDeclaration("sortie")}</b>
+                          <span>Choisir la zone</span>
+                        </span>
+                      </button>
+                    )
+                  )}
                 </div>
               </section>
 
@@ -226,6 +261,18 @@ function FicheInterne() {
                   <span className="meta">{libellePiece}</span>
                 </div>
                 <Jauges plante={plante} piece={piece} meteo={inventaire.donnees?.meteo ?? null} />
+                {plante.previsions.length > 0 && (
+                  <ul className="douce" style={{ fontSize: 13, marginTop: 12, paddingLeft: 18 }}>
+                    {plante.previsions.map((p) => (
+                      <li key={p.id}>
+                        {majuscule(p.label)}
+                        {p.valeur !== null &&
+                          ` · ${nombreFr(p.valeur)} ${p.id === "vent_fort" ? "km/h" : "°C"}`}
+                        {p.seuil !== null && ` (seuil ${nombreFr(p.seuil)} ${p.id === "vent_fort" ? "km/h" : "°C"})`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             </div>
           </div>
@@ -242,6 +289,20 @@ function FicheInterne() {
             setTypeDeclare(null);
             setRetour(`${motDeclaration(type)} déclaré · ${plante.nom}`);
             fiche.recharger();
+          }}
+        />
+      )}
+      {mouvement !== null && plante !== null && (
+        <FeuilleMouvement
+          plante={plante}
+          pieces={inventaire.donnees?.pieces ?? []}
+          type={mouvement}
+          onClose={() => setMouvement(null)}
+          onValide={(type) => {
+            setMouvement(null);
+            setRetour(`${motDeclaration(type)} déclarée · ${plante.nom}`);
+            fiche.recharger();
+            inventaire.recharger();
           }}
         />
       )}
@@ -389,18 +450,21 @@ function Jauges({
   const r = plante.resolved;
   return (
     <div className="pieces">
-      <Jauge
-        libelle={piece?.estimee ? "Humidité ambiante (estimée)" : "Humidité ambiante"}
-        valeur={piece?.measures.humidity ?? null}
-        unite="%"
-        min={r.air_sec}
-        max={r.air_humide}
-        echelle={[0, 100]}
-        tonBas="ton-ambre"
-        tonHaut="ton-teal"
-        libelleMin="Min"
-        libelleMax="Max"
-      />
+      {/* Outdoors the air is neither dry nor humid: no gauge (ADR 0014). */}
+      {piece?.exterieure !== true && (
+        <Jauge
+          libelle={piece?.estimee ? "Humidité ambiante (estimée)" : "Humidité ambiante"}
+          valeur={piece?.measures.humidity ?? null}
+          unite="%"
+          min={r.air_sec}
+          max={r.air_humide}
+          echelle={[0, 100]}
+          tonBas="ton-ambre"
+          tonHaut="ton-teal"
+          libelleMin="Min"
+          libelleMax="Max"
+        />
+      )}
       <Jauge
         libelle={piece?.estimee ? "Température ambiante (estimée)" : "Température ambiante"}
         valeur={piece?.measures.temperature ?? null}

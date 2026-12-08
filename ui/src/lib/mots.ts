@@ -19,6 +19,8 @@ const MOTS_DECLARATIONS: Record<string, string> = {
   taille: "Taille",
   bouturage: "Bouturage",
   engrais: "Engrais",
+  rentree: "Rentrée",
+  sortie: "Sortie",
 };
 
 export function motDeclaration(type: string): string {
