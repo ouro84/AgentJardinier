@@ -55,3 +55,13 @@ pieces:
   - {id: salle_de_bain, label: Salle de bain, x: 337, y: 170}
   - {id: salle_d_eau, label: Salle d'eau, x: 185, y: 365}
   - {id: wc, label: WC, x: 365, y: 550}
+
+  # --- pièce extérieure (ADR 0014) : climat = météo, jamais l'humidité ---
+  # Zones de départ posées avec Arnaud (2026-12-08) ; les décalages de
+  # température restent à 0 tant que rien n'est calibré. Modifier = restart.
+  - id: jardin
+    label: Jardin
+    exterieur: true
+    zones:
+      - {id: massif, label: Massif, exposition: plein soleil, abri: decouvert, decalage_degc: 0}
+      - {id: terrasse, label: Terrasse, exposition: abritée du vent et de la pluie, abri: sous_abri, decalage_degc: 0}
