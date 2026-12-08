@@ -7,7 +7,7 @@ plantes — pendant qu'Arnaud suit et déclare.
 Ce document porte le **quoi** et le **pourquoi** produit. Le **comment** technique vit dans
 `docs/adr/` (les ADRs font loi), le **quand** dans `ROADMAP.md`, le vocabulaire dans `CONTEXT.md`
 (le glossaire fait loi : Boucle, Source, Déclaration, État d'une plante, Conseil, Inventaire,
-Sollicitation, Mode dégradé). Décisions actées en session de cadrage du 17/11/2026 ; vision
+Sollicitation, Mode dégradé, Pièce extérieure, Zone). Décisions actées en session de cadrage du 17/11/2026 ; vision
 « agent expert » amendée par Arnaud le 29/11/2026 (grilling #21).
 
 ## 1. Vision
@@ -73,10 +73,13 @@ critères, pas sur la qualité technique.
 - UI locale derrière tailnet (auth PIN) : Inventaire, fiche plante, observatoire « Boucle »,
   déclaration express. L'UI reflète et saisit ; elle ne pousse pas.
 - Journal de pertinence et verdict (M5).
+- **Plantes d'extérieur** (M6, #123, décision d'Arnaud du 08/12/2026) : Pièces extérieures et Zones,
+  météo et prévisions (gel, pluie, vent, orage), rentrée et sortie des plantes en pot. Déployées
+  dès qu'elles sont prêtes, donc comptées dans l'évaluation.
 
 ### Non-goals du PoC
 
-- Capteur physique dédié plante (le futur « capteur » du glossaire) ; plantes d'extérieur.
+- Capteur physique dédié plante (le futur « capteur » du glossaire).
 - Ouverture au foyer, multi-utilisateurs.
 - Push natif HA (notifications Companion, persistent notifications). **Critère de réouverture** :
   si des Sollicitations se perdent ou traînent de façon répétée pendant M2b/M5, activer le canal
@@ -269,6 +272,20 @@ issue #22.
 **F20 — Verdict go/no-go.** Document d'évaluation sur S1-S4, décision produit actée. Jalon M5 ·
 issue #23.
 
+### M6 — Plantes d'extérieur
+
+**F22 — Plantes d'extérieur.** L'agent suit des plantes dehors avec la même Boucle : une Pièce
+extérieure (climat = météo met.no) découpée en Zones (exposition, abri, décalage de température
+non calibré), des champs d'Inventaire (`zone`, `mode` pot / pleine terre, `hivernage`,
+`arrosage_exterieur`, `fragile_vent`), pas d'États d'humidité dehors, et des États sur
+prévisions : gel prévu (48 h, seuil de froid de l'espèce), vent fort et orage/grêle (24 h, plantes
+`fragile_vent` seulement). La pluie, observée ou prévue, repousse le conseil d'arrosage sans créer
+de Déclaration. Rentrée et sortie d'une plante en pot sont des Déclarations (`declare_care`, deux
+boutons sur la fiche) qui changent sa pièce. Limites : l'appel `weather.get_forecasts` est une
+exception à l'ADR 0005 (ADR 0015) ; le décalage de Zone n'est pas calibré ; les Sollicitations
+extérieures comptent dans S1 dès le déploiement (ADR 0014). Amorce : 3 à 6 plantes dans 2 zones.
+Jalon M6 · ADR 0014, 0015 · issue #123.
+
 ## 7. Connaissance de domaine
 
 `docs/knowledge/entretien-plantes-interieures.md` (sources horticoles citées) : exigences par
@@ -284,8 +301,9 @@ narrative (divergences, zones fragiles). L'Inventaire reste la vérité des plan
 
 ## 8. Points ouverts
 
-- **Dialogue expert avec photo (P10)** et **plantes d'extérieur** : cible produit du principe
-  n°2 ; placement dans la ROADMAP à décider après M4.
+- **Dialogue expert avec photo (P10)** : cible produit du principe n°2 ; Avis de l'expert livré
+  par l'ADR 0012. Les **plantes d'extérieur** sont entrées au périmètre en M6 (#123).
+- **Plan de la maison et du jardin** avec la position des plantes : idée non cadrée, après M6.
 - **Tendance des États et vue calendrier d'entretien** dans l'observatoire : candidats pour le
   design pass, non requis par les parcours du PoC.
 - **Design system** : session dédiée, à partir de `docs/design/ecrans.md`.

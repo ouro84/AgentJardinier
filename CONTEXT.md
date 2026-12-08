@@ -1,7 +1,7 @@
 # AgentJardinier
 
 PoC d'agent IA d'accompagnement au jardinage : lit les sources de données domotique (Home
-Assistant) et produit des conseils d'entretien pour les plantes d'intérieur.
+Assistant) et produit des conseils d'entretien pour les plantes d'intérieur et d'extérieur.
 
 ## Language
 
@@ -22,7 +22,19 @@ Un lieu de la maison où vivent des plantes (`config/rooms.yaml`, ADR 0013). Une
 thermostat Airzone ; une pièce estimée n'en a pas et reçoit un climat estimé depuis les pièces
 mesurées (distance + ensoleillement par les fenêtres). L'estimation est traitée comme une mesure
 et marquée « estimée ».
-_Avoid_ : zone, room (en français à l'écran)
+_Avoid_ : room (en français à l'écran)
+
+**Pièce extérieure** :
+Un lieu dehors où vivent des plantes (`exterieur: true` dans `config/rooms.yaml`, ADR 0014). Son
+climat est celui de la météo (met.no), prévisions comprises (ADR 0015), pas un thermostat ni une
+estimation. Elle n'a pas d'États d'humidité.
+_Avoid_ : jardin (trop flou), extérieur seul
+
+**Zone** :
+Un sous-découpage nommé d'une Pièce extérieure (terrasse, massif nord) : exposition, abri et un
+décalage de température non calibré (ADR 0014). La plante d'extérieur référence sa Zone, jamais
+directement une coordonnée.
+_Avoid_ : secteur, emplacement
 
 **Source** :
 Une entrée de données de la boucle. Sources actées en mode dégradé : climat par pièce (Airzone),
@@ -38,7 +50,7 @@ _Avoid_ : capteur de lumière, mesure lux
 
 **Déclaration** :
 Un événement saisi par Arnaud que les sources ne voient pas : « j'ai arrosé », rempotage,
-taille. Fait partie des données de la boucle au même titre qu'une mesure.
+taille, rentrée ou sortie d'une plante en pot (qui change sa pièce). Fait partie des données de la boucle au même titre qu'une mesure.
 _Avoid_ : saisie manuelle, log utilisateur
 
 ### Le conseil

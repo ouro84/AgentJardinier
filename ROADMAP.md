@@ -3,7 +3,7 @@
 Principe : la boucle d'abord (voir `AGENTS.md`). Chaque jalon livre un morceau de boucle
 **prouvable** — un jalon est fermé quand son verdict est constaté, pas quand son code est écrit.
 Le suivi courant vit sur le projet GitHub « AgentJardinier », jalons GitHub = M0, M1, M2a, M2b,
-M3-M5. Le produit — vision, critère de succès, parcours, features — vit dans `PRD.md` (acté en
+M3-M6. Le produit — vision, critère de succès, parcours, features — vit dans `PRD.md` (acté en
 session de cadrage du 17/11/2026).
 
 ## M0 — Découverte
@@ -73,9 +73,23 @@ Verdict final du PoC.
 
 **Verdict** : décision produit actée — go (nouveau ROADMAP produit) ou no-go (lessons learned).
 
+## M6 — Plantes d'extérieur
+
+En parallèle de M5, sans le bloquer (décision d'Arnaud du 08/12/2026). Pièce extérieure dont le
+climat est la météo met.no, découpée en Zones (exposition, abri, décalage de température) ; champs
+d'Inventaire `zone`, `mode`, `hivernage`, `arrosage_exterieur`, `fragile_vent` ; prévisions par
+l'appel `weather.get_forecasts` (exception à l'ADR 0005, ADR 0015) ; États gel prévu, vent fort,
+orage/grêle ; la pluie repousse le conseil d'arrosage ; Déclarations rentrée et sortie
+(`declare_care`, boutons de la fiche). Amorce : 3 à 6 plantes dans 2 zones, fiches d'espèces
+sourcées. Déployé dès qu'il est prêt : le polling change et les Sollicitations extérieures
+entrent dans le Journal de pertinence (ADR 0014).
+
+**Verdict** : une alerte gel prévu pertinente reçue pour une plante d'extérieur réelle, et le conseil
+d'arrosage repoussé par la pluie constaté, sur données réelles, sans casser M1-M5.
+
 ## Post-PoC (potentiel, non planifié)
 
 Dialogue expert avec photo (question, diagnostic, réponse appuyée sur l'historique de la plante —
-PRD P10) · plantes d'extérieur · capteurs sol BLE + proxy ESP32 · téléphone en caméra IP (#19) ·
+PRD P10) · plan de la maison et du jardin avec la position des plantes (non cadré) · capteurs sol BLE + proxy ESP32 · téléphone en caméra IP (#19) ·
 publication des Conseils dans HA (écriture — accord explicite
 requis) · dashboard HA · ouverture au foyer · UI sur Vercel · API plantes externe (Perenual).
