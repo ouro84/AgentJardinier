@@ -29,7 +29,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
 from agentjardinier import incidents
-from agentjardinier.forecast import summarize
+from agentjardinier.forecast import RAIN_LOOKBACK_DAYS, RAIN_STATES, summarize
 from agentjardinier.ha_client import HaClient, HaClientError, HaConfigError, HaState
 from agentjardinier.light import FrameAnalysis, FrameError, analyze_frame, classify
 from agentjardinier.runtime import CycleState, RuntimeStatus
@@ -152,6 +152,16 @@ class PollingLoop:
         if summary is None:
             logger.warning("Forecast has no usable entry this cycle")
             return None
+        # Last rain actually observed (ADR 0014): this cycle's weather state or
+        # the latest rainy snapshot of the lookback window; readers apply
+        # ``meteo.pluie_observee_h`` against their own clock.
+        if weather.state in RAIN_STATES:
+            last_rain: str | None = cycle_at.isoformat()
+        else:
+            last_rain = self._store.last_rain_since(
+                cycle_at - timedelta(days=RAIN_LOOKBACK_DAYS)
+            )
+        summary["pluie_observee_le"] = last_rain
         return HaState(entity_id=FORECAST_ENTITY, state="ok", attributes=summary)
 
     async def _record_light(self, cycle_at: datetime, states: list[HaState]) -> None:

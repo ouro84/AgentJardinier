@@ -250,7 +250,9 @@ async def test_cycle_stores_the_forecast_summary_with_the_sources_in_one_write()
     states = {s.entity_id: s for s in store.cycles[0][1]}
     summary = states[FORECAST_ENTITY]
     assert summary.state == "ok"
-    assert summary.attributes == summarize(_entries(), NOW)
+    # The forecast summary plus the last observed rain (none in the fixture
+    # weather state), which the polling adds from the store.
+    assert summary.attributes == {**summarize(_entries(), NOW), "pluie_observee_le": None}
     assert "forecast" not in summary.attributes  # the raw response is never kept
     assert runtime.last_cycle_state == CycleState.OK
 

@@ -30,6 +30,7 @@ meteo:
   gel_horizon_h: 48     # gel_prevu : minimum prévu < seuil froid de l'espèce
   pluie_horizon_h: 24   # pluie prévue qui repousse le conseil d'arrosage
   pluie_mm: 1.0         # cumul minimal (mm) pour compter comme pluie
+  pluie_observee_h: 48  # pluie déjà tombée (1 à 168 h) qui repousse l'arrosage
   vent_horizon_h: 24    # vent_fort et orage_grele (plantes fragile_vent)
   vent_fort_kmh: 50     # vent_fort : vent prévu > seuil
 

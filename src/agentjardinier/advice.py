@@ -44,7 +44,11 @@ from agentjardinier.facteurs import (
     meteo_marqueur,
 )
 from agentjardinier.inventory import Inventory, Plant
-from agentjardinier.outdoor import PREVISION_LABELS, forecast_states
+from agentjardinier.outdoor import (
+    PREVISION_LABELS,
+    forecast_states,
+    pluie_repousse_arrosage,
+)
 from agentjardinier.rooms import (
     is_outdoor,
     latest_with_estimates,
@@ -209,9 +213,22 @@ def plant_factors(
     """
     lines: list[str] = []
     ebauche = plant.a_documenter or plant.groupe is None
-    retards = due_care(plant, last_declarations, calendar, now).retards
+    pluie = pluie_repousse_arrosage(plant, latest, thresholds, now)
+    retards = due_care(
+        plant, last_declarations, calendar, now, pluie is not None
+    ).retards
     saison = fenetres_ouvertes(plant, calendar, now.month)
     if not ebauche:
+        if pluie is not None:
+            quand = (
+                f"{pluie.mm:g} mm prévus"
+                if pluie.raison == "prevue"
+                else "pluie tombée récemment"
+            )
+            lines.append(
+                f"Pluie (calculée par l'agent) : {quand} => le retard d'arrosage est"
+                " repoussé, aucun arrosage n'est conseillé pour l'instant."
+            )
         if retards:
             details = "; ".join(
                 f"{r.type_} en retard, {r.jours} jour(s) depuis la dernière"

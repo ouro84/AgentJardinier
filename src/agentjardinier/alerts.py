@@ -53,6 +53,7 @@ from agentjardinier.outdoor import (
     VENT_FORT,
     PrevisionEtat,
     forecast_states,
+    pluie_repousse_arrosage,
     prevision_ids,
     prevision_labels,
 )
@@ -295,10 +296,17 @@ def _retard_sollicitations(
     calendar: Calendar,
     store: Any,
     now: datetime,
+    thresholds: Thresholds,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
 ) -> list[Sollicitation]:
     out: list[Sollicitation] = []
     for plant in inventory.plants:
-        due = due_care(plant, store.last_declaration_per_type(plant.nom), calendar, now)
+        # Rain, observed or forecast, postpones an outdoor plant's watering
+        # retard (ADR 0014); nothing is declared.
+        pluie = pluie_repousse_arrosage(plant, latest, thresholds, now) is not None
+        due = due_care(
+            plant, store.last_declaration_per_type(plant.nom), calendar, now, pluie
+        )
         for retard in due.retards:
             out.append(
                 Sollicitation(
@@ -513,7 +521,7 @@ def pending_sollicitations(
         return []
     out = etat_sollicitations(inventory, thresholds, latest)
     out += prevision_sollicitations(inventory, thresholds, latest)
-    out += _retard_sollicitations(inventory, calendar, store, now)
+    out += _retard_sollicitations(inventory, calendar, store, now, thresholds, latest)
     meteo = _meteo_sollicitation(inventory, thresholds, latest)
     if meteo is not None:
         out.append(meteo)

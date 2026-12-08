@@ -59,7 +59,10 @@ suivre avec le même Inventaire, les mêmes États, les mêmes Conseils et les m
 - **Seuils par défaut dehors** : une Pièce extérieure sans override dans `thresholds.yaml` n'hérite
   pas des défauts d'intérieur (15 °C rendrait toute plante « froid » tout l'hiver) : `froid` vaut
   `meteo.gel` et `chaud` vaut `meteo.canicule`. Le seuil d'espèce garde la précédence.
-- **Clé en plus** : `meteo.pluie_mm` (1 mm), cumul minimal qui compte comme pluie. Les horizons et
+- **Clés en plus** : `meteo.pluie_mm` (1 mm), cumul minimal qui compte comme pluie ;
+  `meteo.pluie_observee_h` (48 h, 1 à 168), « derniers jours » de la règle de pluie. Une pluie observée
+  est un snapshot météo à l'état `rainy`, `pouring`, `lightning-rainy` ou `snowy-rainy` ; le polling
+  en garde la dernière occurrence (7 jours max) dans le résumé de prévision. Les horizons et
   `vent_fort_kmh` sont lus au démarrage et passés au polling : un changement exige un redémarrage.
 - **Alertes** : les États sur prévisions sortent en Sollicitations `alerte_etat` (même type, même
   Journal, même UI), une clé par (plante, État). Une plante en `hivernage: dehors` garde l'État

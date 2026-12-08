@@ -8,7 +8,9 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, Protocol
 
+from agentjardinier.forecast import RAIN_STATES
 from agentjardinier.ha_client import HaState
+from agentjardinier.sources import WEATHER_ENTITY
 
 
 class SnapshotStore(Protocol):
@@ -18,6 +20,11 @@ class SnapshotStore(Protocol):
 
     def purge_before(self, cutoff: datetime) -> int:
         """Rolling retention (arbitrage 4): drop snapshots older than cutoff."""
+        ...
+
+    def last_rain_since(self, cutoff: datetime) -> str | None:
+        """Latest snapshot instant at or after ``cutoff`` where the weather
+        Source reported rain, else None (ADR 0014: rain postpones watering)."""
         ...
 
     def create_light_reading(
@@ -56,6 +63,17 @@ class InMemorySnapshotStore:
 
     def save_cycle(self, cycle_at: datetime, states: Sequence[HaState]) -> None:
         self.cycles.append((cycle_at, list(states)))
+
+    def last_rain_since(self, cutoff: datetime) -> str | None:
+        rainy = [
+            at
+            for at, states in self.cycles
+            if at >= cutoff
+            and any(
+                s.entity_id == WEATHER_ENTITY and s.state in RAIN_STATES for s in states
+            )
+        ]
+        return max(rainy).isoformat() if rainy else None
 
     def purge_before(self, cutoff: datetime) -> int:
         self.purge_calls.append(cutoff)

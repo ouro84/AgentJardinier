@@ -125,3 +125,45 @@ def prevision_ids(states: tuple[PrevisionEtat, ...]) -> list[str]:
 
 def prevision_labels(states: tuple[PrevisionEtat, ...]) -> list[str]:
     return [PREVISION_LABELS[state.state_id] for state in states]
+
+
+@dataclass(frozen=True)
+class PluieInfo:
+    """Why rain postpones an outdoor plant's watering (ADR 0014)."""
+
+    raison: str  # "prevue" or "observee"
+    mm: float | None  # forecast cumul, None when observed
+    quand: str | None  # ISO instant of the last observed rain
+
+
+def pluie_repousse_arrosage(
+    plant: Plant,
+    latest: dict[str, LatestRow],
+    thresholds: Thresholds,
+    now: datetime,
+) -> PluieInfo | None:
+    """Rain that postpones the watering advice of an outdoor plant, or None.
+
+    Never creates a Declaration. A plant in a ``sous_abri`` Zone is not rained
+    on, so rain never postpones its watering. Forecast rain (at least
+    ``pluie_mm`` over ``pluie_horizon_h``) wins over observed rain (a rainy
+    snapshot within ``pluie_observee_h``).
+    """
+    if not is_outdoor(plant.piece):
+        return None
+    found = zone_by_id(plant.zone)
+    if found is not None and found[1].abri == "sous_abri":
+        return None
+    summary = _summary(latest)
+    if summary is None:
+        return None
+    mm = _number(summary.get("pluie_mm_24h"))
+    if mm is not None and mm > 0 and mm >= thresholds.meteo.pluie_mm:
+        return PluieInfo("prevue", mm, None)
+    last = summary.get("pluie_observee_le")
+    seconds = _seconds(last) if isinstance(last, str) else None
+    if seconds is not None:
+        age = now.timestamp() - seconds
+        if 0 <= age <= thresholds.meteo.pluie_observee_h * 3600:
+            return PluieInfo("observee", None, last)
+    return None
