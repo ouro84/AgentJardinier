@@ -1,11 +1,11 @@
 // E2 - Inventaire (Stitch "Inventaire complet"): the plants and their
 // requirements. Filters by room (from the measured rooms) and hors zone;
-// one card per plant. Adding a plant goes through the photo flow
+// a search box (name, species, room) narrows the cards; one card per plant. Adding a plant goes through the photo flow
 // (/nouvelle, issue #21).
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { Cadre } from "@/components/Cadre";
 import { CartePlante } from "@/components/CartePlante";
@@ -13,6 +13,7 @@ import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Icone } from "@/components/Icone";
 import { useEcran } from "@/lib/hooks";
 import { nombreFr } from "@/lib/format";
+import { plantCorrespond } from "@/lib/recherche";
 import type { Inventaire } from "@/lib/types";
 
 type Filtre = { type: "toutes" } | { type: "horszone" } | { type: "piece"; piece: string };
@@ -20,15 +21,21 @@ type Filtre = { type: "toutes" } | { type: "horszone" } | { type: "piece"; piece
 export default function InventairePage() {
   const { donnees, erreur, chargement } = useEcran<Inventaire>("/inventory");
   const [filtre, setFiltre] = useState<Filtre>({ type: "toutes" });
+  const [requete, setRequete] = useState("");
+
+  const libellePiece = useCallback(
+    (id: string) => donnees?.pieces.find((p) => p.entity_id === id)?.label ?? id,
+    [donnees],
+  );
 
   const plantes = useMemo(() => {
     if (donnees === null) return [];
-    if (filtre.type === "horszone") return donnees.plants.filter((p) => p.etats.ids.length > 0);
-    if (filtre.type === "piece") return donnees.plants.filter((p) => p.piece === filtre.piece);
-    return donnees.plants;
-  }, [donnees, filtre]);
+    let liste = donnees.plants;
+    if (filtre.type === "horszone") liste = liste.filter((p) => p.etats.ids.length > 0);
+    if (filtre.type === "piece") liste = liste.filter((p) => p.piece === filtre.piece);
+    return liste.filter((p) => plantCorrespond(p, requete, libellePiece));
+  }, [donnees, filtre, requete, libellePiece]);
 
-  const libellePiece = (id: string) => donnees?.pieces.find((p) => p.entity_id === id)?.label ?? id;
   const piecesAvecPlantes =
     donnees?.pieces.filter((p) => donnees.plants.some((pl) => pl.piece === p.entity_id)) ?? [];
 
@@ -51,6 +58,18 @@ export default function InventairePage() {
       {donnees === null && erreur === null && <FeuilleAttente chargement={chargement} />}
       {donnees !== null && (
         <>
+          <label className="champ-recherche">
+            <Icone nom="search" taille={20} />
+            <input
+              type="search"
+              value={requete}
+              onChange={(e) => setRequete(e.target.value)}
+              placeholder="Rechercher une plante, une espèce, une pièce"
+              aria-label="Rechercher dans l'Inventaire"
+              autoComplete="off"
+            />
+          </label>
+
           <div className="barre-filtres">
             <div className="filtres" role="group" aria-label="Filtrer l'Inventaire">
               <span className="libelle-filtres">Pièces :</span>
@@ -95,7 +114,9 @@ export default function InventairePage() {
           </div>
 
           {plantes.length === 0 ? (
-            <FeuilleAttente vide="Aucune plante dans ce filtre." />
+            <FeuilleAttente
+              vide={requete.trim() === "" ? "Aucune plante dans ce filtre." : `Aucune plante ne correspond à « ${requete.trim()} ».`}
+            />
           ) : (
             <div className="grille-plantes">
               {plantes.map((plante) => (
