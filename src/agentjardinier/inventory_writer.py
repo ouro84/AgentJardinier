@@ -75,6 +75,11 @@ def serialize(plants: list[Plant]) -> str:
             entry["substrat"] = plant.substrat
         if plant.humidite_cible is not None:
             entry["humidite_cible"] = plant.humidite_cible
+        for key in ("zone", "mode", "hivernage", "piece_hiver", "arrosage_exterieur"):
+            if getattr(plant, key) is not None:
+                entry[key] = getattr(plant, key)
+        if plant.fragile_vent:
+            entry["fragile_vent"] = True
         if plant.a_documenter:
             entry["a_documenter"] = True
         data.append(entry)

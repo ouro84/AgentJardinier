@@ -44,7 +44,7 @@ from agentjardinier.facteurs import (
     meteo_marqueur,
 )
 from agentjardinier.inventory import Inventory, Plant
-from agentjardinier.rooms import latest_with_estimates
+from agentjardinier.rooms import latest_with_estimates, plant_row
 from agentjardinier.rules import (
     STATE_LABELS,
     compute_room_states,
@@ -127,7 +127,7 @@ def _room_state_ids(
     thresholds: Thresholds,
 ) -> tuple[str, ...]:
     """The plant's active room States (resolved thresholds), sorted ids."""
-    row = latest.get(plant.piece)
+    row = plant_row(latest, plant)
     if row is None:
         return ()
     horodatage, raw_state, attributes = row
@@ -226,7 +226,7 @@ def plant_entry(
         f"=== Plante « {plant.nom} » ({plant.espece}) — id {plant.id} ===",
         f"Pièce : {plant.piece}",
     ]
-    row = latest.get(plant.piece)
+    row = plant_row(latest, plant)
     if row is None:
         lines.append("Mesures : aucune mesure ce cycle (entité absente du registre).")
     else:

@@ -66,6 +66,8 @@ from agentjardinier.rooms import (
     estimated_rooms,
     is_estimated,
     latest_with_estimates,
+    outdoor_rooms,
+    plant_row,
     room_label,
 )
 from agentjardinier.rules import (
@@ -145,6 +147,21 @@ class PlantInput(BaseModel):
     date_acquisition: str | None = None
     substrat: str | None = None
     humidite_cible: float | None = None
+    # Outdoor plants (ADR 0014); validated by plant_from_raw against the room.
+    zone: str | None = None
+    mode: str | None = None
+    hivernage: str | None = None
+    piece_hiver: str | None = None
+    arrosage_exterieur: str | None = None
+    fragile_vent: bool = False
+
+    @field_validator("zone", "mode", "hivernage", "piece_hiver", "arrosage_exterieur")
+    @classmethod
+    def _blank_outdoor_is_absent(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
 
     @field_validator("nom", "espece")
     @classmethod
@@ -1367,6 +1384,12 @@ def _plant_from_input(
         "date_acquisition": payload.date_acquisition,
         "substrat": payload.substrat,
         "humidite_cible": payload.humidite_cible,
+        "zone": payload.zone,
+        "mode": payload.mode,
+        "hivernage": payload.hivernage,
+        "piece_hiver": payload.piece_hiver,
+        "arrosage_exterieur": payload.arrosage_exterieur,
+        "fragile_vent": payload.fragile_vent,
     }
     try:
         plant = plant_from_raw(raw, len(plants))
@@ -1384,6 +1407,7 @@ def _pieces_payload(
     estimated rooms of config/rooms.yaml (ADR 0013)."""
     ids = [s.entity_id for s in SOURCES if s.kind == "climate"]
     ids += [room.id for room in estimated_rooms()]
+    ids += [room.id for room in outdoor_rooms()]
     return [
         _piece_measures(SimpleNamespace(entity_id=i, label=room_label(i)), latest, thresholds)
         for i in ids
@@ -1457,7 +1481,7 @@ def _plant_payload(
     dégradé mode. Every threshold key carries its source (plante / pièce /
     défaut) so the fiche can show the inheritance honestly.
     """
-    row = latest.get(plant.piece)
+    row = plant_row(latest, plant)
     if row is None:
         horodatage = None
         temperature = None
@@ -1525,6 +1549,12 @@ def _plant_payload(
         "date_acquisition": plant.date_acquisition,
         "substrat": plant.substrat,
         "humidite_cible": plant.humidite_cible,
+        "zone": plant.zone,
+        "mode": plant.mode,
+        "hivernage": plant.hivernage,
+        "piece_hiver": plant.piece_hiver,
+        "arrosage_exterieur": plant.arrosage_exterieur,
+        "fragile_vent": plant.fragile_vent,
         "arrosage_frequence_jours": (
             calendar.arrosage_jours(plant.groupe, now.month) if plant.groupe is not None else None
         ),
