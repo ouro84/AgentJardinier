@@ -44,6 +44,7 @@ from agentjardinier.facteurs import (
     meteo_marqueur,
 )
 from agentjardinier.inventory import Inventory, Plant
+from agentjardinier.rooms import latest_with_estimates
 from agentjardinier.rules import (
     STATE_LABELS,
     compute_room_states,
@@ -335,7 +336,7 @@ def generate_advice(
     else:
         plants = inventory.plants
 
-    latest = store.latest_per_entity()
+    latest = latest_with_estimates(store.latest_per_entity())
     if not latest:
         raise AdviceNoSnapshots("no snapshot available yet")
 

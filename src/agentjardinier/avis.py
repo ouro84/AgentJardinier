@@ -30,6 +30,7 @@ from agentjardinier.calendar import Calendar
 from agentjardinier.db import SqliteSnapshotStore
 from agentjardinier.facteurs import lumiere_resume, meteo_marqueur
 from agentjardinier.inventory import Inventory, Plant
+from agentjardinier.rooms import latest_with_estimates
 from agentjardinier.settings import Settings
 from agentjardinier.species import FicheEspece, normaliser
 from agentjardinier.thresholds import Thresholds
@@ -212,7 +213,7 @@ def contexte_avis(
     plus the Fiche espèce with its sources, the Declarations of the last
     30 days, the past Conseils and the earlier exchanges of the thread.
     """
-    latest = store.latest_per_entity()
+    latest = latest_with_estimates(store.latest_per_entity())
     last_declarations = store.last_declaration_per_type(plant.nom)
     lumiere = lumiere_resume(
         store.light_readings_since(now - timedelta(days=7)),

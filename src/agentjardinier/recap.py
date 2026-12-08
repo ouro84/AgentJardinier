@@ -39,6 +39,7 @@ from agentjardinier.care import ARROSAGE, due_care
 from agentjardinier.inventory import Inventory, Plant
 from agentjardinier.evaluation import evaluation_payload
 from agentjardinier.journal import avec_reference, is_actionable, reference
+from agentjardinier.rooms import latest_with_estimates
 from agentjardinier.thresholds import Thresholds
 
 
@@ -148,7 +149,7 @@ def recap_payload(
     transport: Any | None = None,
 ) -> dict[str, Any]:
     """The weekly message: sections, one conseil, one closing action."""
-    latest = store.latest_per_entity()
+    latest = latest_with_estimates(store.latest_per_entity())
     etats = etat_sollicitations(inventory, thresholds, latest)
     guidance = guidance_sollicitations(inventory, calendar, now)
     retards, demandes = _collect_dues(inventory, calendar, store, now)

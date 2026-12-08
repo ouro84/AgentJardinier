@@ -30,15 +30,12 @@ from typing import Any
 
 import yaml
 
-from agentjardinier.sources import SOURCES
+from agentjardinier.rooms import known_room_ids
 from agentjardinier.species import FicheEspece, Guidance, rattacher
 from agentjardinier.thresholds import RoomThresholds, Thresholds
 
 DEFAULT_INVENTORY_PATH = Path("config/inventory.yaml")
 
-_ROOM_ENTITY_IDS = frozenset(
-    source.entity_id for source in SOURCES if source.kind == "climate"
-)
 _REQUIREMENT_KEYS = ("air_sec", "air_humide", "froid", "chaud")
 _REQUIRED_FIELDS = ("id", "nom", "espece", "piece")
 # Descriptive fields and thresholds are overrides of the Fiche espèce since
@@ -306,10 +303,11 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
     nom = _text(raw, "nom", context)
     espece = _text(raw, "espece", context)
     piece = _text(raw, "piece", context)
-    if piece not in _ROOM_ENTITY_IDS:
+    if piece not in known_room_ids():
         raise ValueError(
-            f"{context}: unknown piece {piece!r}: piece keys must be measured "
-            f"climate entity_ids from SPEC.md ({sorted(_ROOM_ENTITY_IDS)})"
+            f"{context}: unknown piece {piece!r}: a piece is a measured climate "
+            f"entity_id from SPEC.md or a room of config/rooms.yaml "
+            f"({sorted(known_room_ids())})"
         )
     exigences = _requirement(raw.get("exigences") or {}, f"{context}.exigences")
 

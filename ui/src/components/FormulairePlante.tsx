@@ -261,7 +261,7 @@ export function FormulairePlante({ inventaire, plante }: { inventaire: Inventair
                 <select id="piece" value={piece} onChange={(e) => setPiece(e.target.value)}>
                   {inventaire.pieces.map((p) => (
                     <option value={p.entity_id} key={p.entity_id}>
-                      {p.label}
+                      {p.estimee ? `${p.label} (estimée)` : p.label}
                     </option>
                   ))}
                 </select>

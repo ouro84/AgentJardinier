@@ -137,7 +137,7 @@ export default function InventairePage() {
                 .filter((p) => p.measures.humidity !== null)
                 .map(
                   (p) =>
-                    `${p.label} ${nombreFr(p.measures.humidity ?? 0)} %${p.measures.temperature !== null ? ` · ${nombreFr(p.measures.temperature)} °C` : ""}`,
+                    `${p.label}${p.estimee ? " (estimée)" : ""} ${nombreFr(p.measures.humidity ?? 0)} %${p.measures.temperature !== null ? ` · ${nombreFr(p.measures.temperature)} °C` : ""}`,
                 )
                 .join(" — ")}
             </p>

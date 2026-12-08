@@ -12,12 +12,15 @@ from agentjardinier.inventory import load_inventory
 from agentjardinier.polling import PollingLoop
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import load_settings
+from agentjardinier.rooms import configure as configure_rooms
+from agentjardinier.rooms import load_rooms
 from agentjardinier.thresholds import load_thresholds
 
 DATABASE_PATH = Path("data/agentjardinier.db")  # compose mounts ./data at /app/data
 THRESHOLDS_PATH = Path("config/thresholds.yaml")  # compose mounts ./config
 INVENTORY_PATH = Path("config/inventory.yaml")  # writable since M3 (grilling Q1)
 CALENDAR_PATH = Path("config/calendar.yaml")  # same mount (issue #26)
+ROOMS_PATH = Path("config/rooms.yaml")  # rooms without a thermostat (ADR 0013)
 
 
 def main() -> None:
@@ -34,6 +37,11 @@ def main() -> None:
             "Check the data/ volume and its permissions."
         ) from exc
     runtime.database = "ok"
+
+    # The rooms registry is data too and must load BEFORE the thresholds and
+    # the inventory, which validate their room keys against it. A missing
+    # file means no estimated room; an invalid one exits with a clear message.
+    configure_rooms(load_rooms(ROOMS_PATH))
 
     # Thresholds are data, read once at startup (issue #6, arbitrage 1);
     # load_thresholds exits with a clear message if the file is missing/broken.

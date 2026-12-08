@@ -17,6 +17,13 @@ Le fonctionnement de la boucle sans capteur dédié plante (pas de mesure d'humi
 climat ambiant, la météo et l'historique déclaré remplacent la mesure.
 _Avoid_ : fallback, mode sans capteur
 
+**Pièce** :
+Un lieu de la maison où vivent des plantes (`config/rooms.yaml`, ADR 0013). Une pièce mesurée a un
+thermostat Airzone ; une pièce estimée n'en a pas et reçoit un climat estimé depuis les pièces
+mesurées (distance + ensoleillement par les fenêtres). L'estimation est traitée comme une mesure
+et marquée « estimée ».
+_Avoid_ : zone, room (en français à l'écran)
+
 **Source** :
 Une entrée de données de la boucle. Sources actées en mode dégradé : climat par pièce (Airzone),
 météo (met.no), image (caméra Netatmo).

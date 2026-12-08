@@ -390,7 +390,7 @@ function Jauges({
   return (
     <div className="pieces">
       <Jauge
-        libelle="Humidité ambiante"
+        libelle={piece?.estimee ? "Humidité ambiante (estimée)" : "Humidité ambiante"}
         valeur={piece?.measures.humidity ?? null}
         unite="%"
         min={r.air_sec}
@@ -402,7 +402,7 @@ function Jauges({
         libelleMax="Max"
       />
       <Jauge
-        libelle="Température ambiante"
+        libelle={piece?.estimee ? "Température ambiante (estimée)" : "Température ambiante"}
         valeur={piece?.measures.temperature ?? null}
         unite="°C"
         min={r.froid}

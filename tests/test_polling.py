@@ -314,4 +314,16 @@ async def test_camera_attributes_never_enter_the_snapshots():
     )
     _cycle_at, states = store.cycles[0]
     stored = {state.entity_id for state in states}
-    assert "camera.kamera_salon" not in stored and "sun.sun" not in stored
+    assert "camera.kamera_salon" not in stored
+
+
+async def test_only_the_sun_position_enters_the_snapshots():
+    # ADR 0013: the orientation term of the estimated rooms needs the sun's
+    # azimuth/elevation; dawn/dusk times would betray where the home is.
+    store, _runtime, _frame = await _cycle_with(
+        _listing_with_image(0),
+        lambda route: route.respond(200, content=COLOR_FRAME),
+    )
+    _cycle_at, states = store.cycles[0]
+    sun = next(state for state in states if state.entity_id == "sun.sun")
+    assert set(sun.attributes) <= {"azimuth", "elevation"}

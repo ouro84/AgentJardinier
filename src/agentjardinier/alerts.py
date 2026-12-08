@@ -45,6 +45,7 @@ from agentjardinier.calendar import (
 from agentjardinier.care import ARROSAGE, Retard, due_care
 from agentjardinier.inventory import Inventory, Plant
 from agentjardinier.journal import avec_reference, is_actionable, reference
+from agentjardinier.rooms import is_estimated, latest_with_estimates, room_label
 from agentjardinier.rules import (
     AIR_HUMIDE,
     AIR_SEC,
@@ -78,7 +79,6 @@ STATE_CONSIGNES = {
 
 SIGNAL_PRIME = "Le signal prime : terreau sec avant d'arroser."
 
-_ROOM_LABELS = {s.entity_id: s.label for s in SOURCES if s.kind == "climate"}
 _WEATHER_ENTITY_ID = next(s.entity_id for s in SOURCES if s.kind == "weather")
 
 MOIS_FR = {
@@ -133,15 +133,17 @@ def _etat_texte(
     temperature: float | None,
     humidity: float | None,
     resolved: Any,
+    estimee: bool = False,
 ) -> str:
+    releves = "estimés" if estimee else "relevés"
     parts = []
     for state_id in sorted(states):
         if state_id in (AIR_SEC, AIR_HUMIDE):
             seuil = resolved.air_sec if state_id == AIR_SEC else resolved.air_humide
-            mesure = f"{_fr_number(humidity)} % HR relevés, seuil {_fr_number(seuil)} %"
+            mesure = f"{_fr_number(humidity)} % HR {releves}, seuil {_fr_number(seuil)} %"
         else:
             seuil = resolved.froid if state_id == FROID else resolved.chaud
-            mesure = f"{_fr_number(temperature)} °C relevés, seuil {_fr_number(seuil)} °C"
+            mesure = f"{_fr_number(temperature)} °C {releves}, seuil {_fr_number(seuil)} °C"
         parts.append(
             f"{STATE_LABELS[state_id]} au {room_label} ({mesure})"
             f" => {STATE_CONSIGNES[state_id]}"
@@ -177,11 +179,12 @@ def etat_sollicitations(
                 cle=f"alerte_etat:{plant.id}",
                 texte=_etat_texte(
                     plant,
-                    _ROOM_LABELS.get(plant.piece, plant.piece),
+                    room_label(plant.piece),
                     room_states.states,
                     temperature,
                     humidity,
                     resolved,
+                    is_estimated(plant.piece),
                 ),
             )
         )
@@ -420,7 +423,7 @@ def pending_sollicitations(
     (``pending_payload``), so a future consultation surface can list the
     full dues without consuming silences.
     """
-    latest = store.latest_per_entity()
+    latest = latest_with_estimates(store.latest_per_entity())
     if not latest:
         return []
     out = etat_sollicitations(inventory, thresholds, latest)
@@ -445,7 +448,7 @@ def in_silence(store: Any, sollicitation: Sollicitation, now: datetime) -> bool:
 
 def alerts_payload(store, inventory, thresholds) -> dict:
     """Plants with at least one active state - a consultation, not pushes."""
-    latest = store.latest_per_entity()
+    latest = latest_with_estimates(store.latest_per_entity())
     if not latest:
         return {"erreur": "aucun snapshot disponible"}
     plantes = []
