@@ -30,7 +30,10 @@ l'ADR 0005).
 - Seules les valeurs utiles entrent dans les snapshots (minimum de température et pluie sur
   l'horizon, vent maximum, présence d'une condition d'orage ou de grêle), pas la réponse brute.
 - Une fixture de la réponse réelle est mesurée d'abord et enregistrée dans `SPEC.md` (protocole du
-  projet : on n'invente ni un champ ni une unité).
+  projet : on n'invente ni un champ ni une unité). Fait le 2026-12-08 : 48 entrées horaires, jeton
+  accepté, `changed_states` vide.
+- Le résumé est stocké sous l'entité fictive `previsions.meteo`, dans le même écrit que les Sources
+  du cycle (un seul `save_cycle`).
 
 ## Conséquences
 
