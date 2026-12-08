@@ -1,5 +1,5 @@
 // Avis de l'expert (issue #110, ADR 0012): a question about one plant, with
-// an optional photo, answered in three blocks. The thread (5 exchanges at
+// an optional photo (taken live or attached), answered in three blocks. The thread (5 exchanges at
 // most) lives on the server; this screen only holds its ids and closes it
 // when left. The photo is shrunk here, sent once and never kept: the preview
 // disappears as soon as the question is sent.
@@ -58,6 +58,7 @@ export function DemanderExpert({ plante, nom }: { plante: string; nom: string })
   const [envoi, setEnvoi] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const fichier = useRef<HTMLInputElement>(null);
+  const appareil = useRef<HTMLInputElement>(null);
 
   const restants = echanges.length === 0 ? 5 : echanges[echanges.length - 1].reponse.echanges_restants;
   const complet = restants <= 0;
@@ -164,6 +165,18 @@ export function DemanderExpert({ plante, nom }: { plante: string; nom: string })
             />
           </div>
           <input
+            ref={appareil}
+            className="visuellement-cache"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            aria-label="Prendre une photo"
+            onChange={(e) => {
+              void choisirPhoto(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <input
             ref={fichier}
             className="visuellement-cache"
             type="file"
@@ -179,9 +192,13 @@ export function DemanderExpert({ plante, nom }: { plante: string; nom: string })
             <img className="expert-apercu" src={photo} alt="Photo jointe à ta question" />
           )}
           <div className="expert-actions">
-            <button type="button" className="bouton bouton--second" onClick={() => fichier.current?.click()}>
+            <button type="button" className="bouton bouton--second" onClick={() => appareil.current?.click()}>
               <Icone nom="photo_camera" taille={20} />
-              {photo === null ? "Joindre une photo" : "Changer la photo"}
+              {photo === null ? "Prendre une photo" : "Reprendre une photo"}
+            </button>
+            <button type="button" className="bouton bouton--second" onClick={() => fichier.current?.click()}>
+              <Icone nom="add" taille={20} />
+              {photo === null ? "Joindre une photo" : "Choisir une autre photo"}
             </button>
             {photo !== null && (
               <button type="button" className="bouton bouton--second" onClick={() => setPhoto(null)}>
