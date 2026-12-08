@@ -61,6 +61,12 @@ from agentjardinier.journal import (
 from agentjardinier.inventory_writer import write_inventory
 from agentjardinier.light import light_overview
 from agentjardinier.llm import LlmError, analyze_photo
+from agentjardinier.outdoor import (
+    PREVISION_LABELS,
+    forecast_states,
+    prevision_ids,
+    prevision_labels,
+)
 from agentjardinier.polling import PollingLoop
 from agentjardinier.rooms import (
     estimated_rooms,
@@ -1493,6 +1499,7 @@ def _plant_payload(
     room_states = compute_room_states(
         plant.piece, plant.nom, horodatage, temperature, humidity, resolved
     )
+    previsions = forecast_states(plant, inventory, latest, thresholds)
 
     room = thresholds.for_entity(plant.piece)
     defaults = thresholds.defaults
@@ -1582,11 +1589,24 @@ def _plant_payload(
             "chaud": resolved.chaud,
         },
         "etats": {
-            "ids": sorted(room_states.states),
+            "ids": sorted(room_states.states) + prevision_ids(previsions),
             "labels": [
                 STATE_LABELS[state_id] for state_id in sorted(room_states.states)
-            ],
+            ]
+            + prevision_labels(previsions),
         },
+        # Forecast States of an outdoor plant with the figures behind them
+        # (ADR 0014); empty for an indoor plant.
+        "previsions": [
+            {
+                "id": etat.state_id,
+                "label": PREVISION_LABELS[etat.state_id],
+                "valeur": etat.valeur,
+                "seuil": etat.seuil,
+                "quand": etat.quand,
+            }
+            for etat in previsions
+        ],
         "declarations": declarations,
         "retards": retards,
         "conseil": (

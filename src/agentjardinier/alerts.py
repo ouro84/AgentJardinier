@@ -22,8 +22,10 @@ Locked verdict (grilling 2026-11-19, traced on the issue):
   message carries the sensorial-signal caveat (verdict #26).
 - The trigger tool records each push (``sollicitations_log``, append-only):
   the silence window starts there and M5 gets its journal material.
-- Weather thresholds act on the CURRENT reading only; forecasts are out of
-  reach in read-only mode anyway (ADR 0005: no get_forecasts service call).
+- The global weather consignes act on the CURRENT reading only. Outdoor
+  plants (ADR 0014) also get forecast States (``outdoor``: gel_prevu,
+  vent_fort, orage_grele), pushed as ``alerte_etat`` with their own dedup key
+  per (plante, state).
 - Sensitive plants for the frost consigne: groupes B/D (knowledge § 2.2,
   "froid du vitrage" hits their 16 deg C floor) plus species whose
   resolved cold floor is <= 12 deg C (Kalanchoe 10, plante Bastien 12,
@@ -45,8 +47,18 @@ from agentjardinier.calendar import (
 from agentjardinier.care import ARROSAGE, Retard, due_care
 from agentjardinier.inventory import Inventory, Plant
 from agentjardinier.journal import avec_reference, is_actionable, reference
+from agentjardinier.outdoor import (
+    GEL_PREVU,
+    ORAGE_GRELE,
+    VENT_FORT,
+    PrevisionEtat,
+    forecast_states,
+    prevision_ids,
+    prevision_labels,
+)
 from agentjardinier.rooms import (
     is_estimated,
+    is_outdoor,
     latest_with_estimates,
     plant_row,
     room_label,
@@ -196,6 +208,71 @@ def etat_sollicitations(
     return out
 
 
+def _prevision_texte(plant: Plant, etat: PrevisionEtat) -> str | None:
+    """One forecast State as a ready-to-relay line, None when nothing is asked.
+
+    A plant left outside on purpose (``hivernage: dehors``) gets no frost push
+    (the State stays visible on the fiche). The wording follows ``mode`` and
+    ``hivernage``; no dosage, no chemistry.
+    """
+    en_pot = plant.mode == "pot"
+    if etat.state_id == GEL_PREVU:
+        if plant.hivernage == "dehors":
+            return None
+        mesure = (
+            f"{_fr_number(etat.valeur)} °C prévus dans les prochaines heures,"
+            f" seuil {_fr_number(etat.seuil)} °C"
+        )
+        if plant.hivernage == "rentrer" and plant.piece_hiver is not None:
+            consigne = f"à rentrer en {room_label(plant.piece_hiver)} avant la nuit"
+        elif plant.hivernage == "proteger" or not en_pot:
+            consigne = "à protéger : voile d'hivernage, paillage au pied"
+        else:
+            consigne = "à rentrer ou à protéger (voile d'hivernage) avant la nuit"
+        return f"{plant.nom} : gel prévu ({mesure}) => {consigne}."
+    if etat.state_id == VENT_FORT:
+        consigne = (
+            "pot à l'abri du vent ou couché au sol"
+            if en_pot
+            else "tuteur et attaches à contrôler"
+        )
+        return (
+            f"{plant.nom} : vent fort prévu ({_fr_number(etat.valeur)} km/h,"
+            f" seuil {_fr_number(etat.seuil)} km/h) => {consigne}."
+        )
+    if etat.state_id == ORAGE_GRELE:
+        consigne = (
+            "pot mis à l'abri sous couvert" if en_pot else "voile de protection posé"
+        )
+        return f"{plant.nom} : orage ou grêle prévu => {consigne}."
+    return None
+
+
+def prevision_sollicitations(
+    inventory: Inventory,
+    thresholds: Thresholds,
+    latest: dict[str, tuple[str, str, dict[str, Any]]] | None,
+) -> list[Sollicitation]:
+    """Forecast States of the outdoor plants as pushes (ADR 0014)."""
+    if not latest:
+        return []
+    out: list[Sollicitation] = []
+    for plant in inventory.plants:
+        for etat in forecast_states(plant, inventory, latest, thresholds):
+            texte = _prevision_texte(plant, etat)
+            if texte is None:
+                continue
+            out.append(
+                Sollicitation(
+                    type_="alerte_etat",
+                    plante=plant.nom,
+                    cle=f"alerte_etat:{plant.id}:{etat.state_id}",
+                    texte=texte,
+                )
+            )
+    return out
+
+
 def retard_texte(retard: Retard) -> str:
     """One overdue care as a ready-to-relay French line (recap reuses it)."""
     if retard.type_ == ARROSAGE:
@@ -239,8 +316,11 @@ def _plantes_sensibles(inventory: Inventory, thresholds: Thresholds) -> list[str
     return [
         plant.nom
         for plant in inventory.plants
-        if plant.groupe in ("B", "D")
-        or inventory.resolved_thresholds(plant, thresholds).froid <= PLANCHER_SENSIBLE_C
+        if not is_outdoor(plant.piece)  # window frost does not touch a garden plant
+        and (
+            plant.groupe in ("B", "D")
+            or inventory.resolved_thresholds(plant, thresholds).froid <= PLANCHER_SENSIBLE_C
+        )
     ]
 
 
@@ -432,6 +512,7 @@ def pending_sollicitations(
     if not latest:
         return []
     out = etat_sollicitations(inventory, thresholds, latest)
+    out += prevision_sollicitations(inventory, thresholds, latest)
     out += _retard_sollicitations(inventory, calendar, store, now)
     meteo = _meteo_sollicitation(inventory, thresholds, latest)
     if meteo is not None:
@@ -467,7 +548,8 @@ def alerts_payload(store, inventory, thresholds) -> dict:
         room_states = compute_room_states(
             plant.piece, plant.nom, horodatage, temperature, humidity, resolved
         )
-        if not room_states.states:
+        previsions = forecast_states(plant, inventory, latest, thresholds)
+        if not room_states.states and not previsions:
             continue
         plantes.append(
             {
@@ -476,10 +558,11 @@ def alerts_payload(store, inventory, thresholds) -> dict:
                 "espece": plant.espece,
                 "piece": plant.piece,
                 "etats": {
-                    "ids": sorted(room_states.states),
+                    "ids": sorted(room_states.states) + prevision_ids(previsions),
                     "labels": [
                         STATE_LABELS[state_id] for state_id in sorted(room_states.states)
-                    ],
+                    ]
+                    + prevision_labels(previsions),
                 },
             }
         )

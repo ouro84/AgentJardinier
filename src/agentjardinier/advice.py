@@ -44,7 +44,14 @@ from agentjardinier.facteurs import (
     meteo_marqueur,
 )
 from agentjardinier.inventory import Inventory, Plant
-from agentjardinier.rooms import latest_with_estimates, plant_row
+from agentjardinier.outdoor import PREVISION_LABELS, forecast_states
+from agentjardinier.rooms import (
+    is_outdoor,
+    latest_with_estimates,
+    plant_row,
+    room_label,
+    zone_by_id,
+)
 from agentjardinier.rules import (
     STATE_LABELS,
     compute_room_states,
@@ -141,6 +148,48 @@ def _room_state_ids(
         inventory.resolved_thresholds(plant, thresholds),
     )
     return tuple(sorted(room_states.states))
+
+
+def _outdoor_lines(
+    plant: Plant,
+    inventory: Inventory,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
+    thresholds: Thresholds,
+) -> list[str]:
+    """What the LLM may know of an outdoor plant's place and the forecast.
+
+    Only declared facts (zone, mode, hivernage) and the agent's own computed
+    forecast States; nothing here is the model's own knowledge (ADR 0008).
+    """
+    if not is_outdoor(plant.piece):
+        return []
+    lines = ["Plante d'extérieur (déclarée par Arnaud) :"]
+    found = zone_by_id(plant.zone)
+    if found is not None:
+        zone = found[1]
+        details = [f"zone {zone.label}"]
+        if zone.exposition:
+            details.append(f"exposition {zone.exposition}")
+        details.append(f"abri : {zone.abri.replace('_', ' ')}")
+        lines.append("- " + ", ".join(details))
+    if plant.mode:
+        lines.append(f"- mode : {plant.mode.replace('_', ' ')}")
+    if plant.hivernage:
+        winter = f", pièce d'hiver {room_label(plant.piece_hiver)}" if plant.piece_hiver else ""
+        lines.append(f"- hivernage : {plant.hivernage}{winter}")
+    if plant.arrosage_exterieur:
+        lines.append(f"- arrosage dehors : {plant.arrosage_exterieur}")
+    previsions = forecast_states(plant, inventory, latest, thresholds)
+    if previsions:
+        for etat in previsions:
+            seuil = "" if etat.seuil is None else f", seuil {etat.seuil:g}"
+            lines.append(
+                f"- prévision (calculée par l'agent) : {PREVISION_LABELS[etat.state_id]}"
+                f" ({etat.valeur}{seuil})"
+            )
+    else:
+        lines.append("- prévision (calculée par l'agent) : aucun risque météo détecté.")
+    return lines
 
 
 def plant_factors(
@@ -283,6 +332,7 @@ def plant_entry(
         lines.append(f"Saisonnalité : {plant.saisonnalite}")
     if plant.pot:
         lines.append(f"Pot : {plant.pot}")
+    lines.extend(_outdoor_lines(plant, inventory, latest, thresholds))
     lines.append("Dernières Déclarations :")
     known = 0
     for declaration_type in DECLARATION_TYPES:

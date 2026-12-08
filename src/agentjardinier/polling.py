@@ -41,6 +41,7 @@ from agentjardinier.sources import (
     WEATHER_ENTITY,
 )
 from agentjardinier.stores import SnapshotStore
+from agentjardinier.thresholds import MeteoThresholds
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +61,10 @@ class PollingLoop:
         clock: Callable[[], datetime] | None = None,
         sleep: Callable[[float], Awaitable[None]] | None = None,
         backoff_seconds: Sequence[float] = BACKOFF_SECONDS,
+        meteo: MeteoThresholds | None = None,
     ) -> None:
         self._client = client
+        self._meteo = meteo or MeteoThresholds()
         self._store = store
         self._runtime = runtime
         self._retention_days = retention_days
@@ -139,7 +142,13 @@ class PollingLoop:
         except Exception as exc:  # noqa: BLE001 - the forecast never fails a cycle
             logger.warning("Forecast unusable this cycle: %s", exc)
             return None
-        summary = summarize(entries, cycle_at)
+        summary = summarize(
+            entries,
+            cycle_at,
+            gel_h=self._meteo.gel_horizon_h,
+            pluie_h=self._meteo.pluie_horizon_h,
+            vent_h=self._meteo.vent_horizon_h,
+        )
         if summary is None:
             logger.warning("Forecast has no usable entry this cycle")
             return None
