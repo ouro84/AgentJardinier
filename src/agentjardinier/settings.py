@@ -83,11 +83,12 @@ class Settings(BaseSettings):
         "google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free"
     )
     zai_models: str = "glm-4.7-flash,glm-4.5-flash"
-    google_model: str = "gemini-flash-latest"
+    google_model: str = "gemma-4-31b-it,gemini-flash-latest"
     vision_models: str = (
         "google:gemini-flash-lite-latest,"
         "openrouter:nvidia/nemotron-3.5-super-vl:free,"
-        "openrouter:google/gemma-4-31b-it:free"
+        "openrouter:google/gemma-4-31b-it:free,"
+        "google:gemma-4-31b-it"
     )
     static_dir: Path | None = None
     # Host network on the KNAS (#65): the container binds the published port
@@ -129,7 +130,7 @@ class Settings(BaseSettings):
             raise ValueError("RETENTION_DAYS must be a positive integer (days)")
         return value
 
-    @field_validator("openrouter_models", "zai_models")
+    @field_validator("openrouter_models", "zai_models", "google_model")
     @classmethod
     def _validate_model_cascade(cls, value: str) -> str:
         models = [model.strip() for model in value.split(",") if model.strip()]
@@ -151,14 +152,6 @@ class Settings(BaseSettings):
                     " in google, openrouter, zai"
                 )
         return ",".join(links)
-
-    @field_validator("google_model")
-    @classmethod
-    def _validate_google_model(cls, value: str) -> str:
-        stripped = value.strip()
-        if not stripped:
-            raise ValueError("GOOGLE_MODEL must be a non-empty model id")
-        return stripped
 
 
 def load_settings(env_file: str | Path | None = ".env") -> Settings:

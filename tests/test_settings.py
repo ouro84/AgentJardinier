@@ -105,7 +105,7 @@ def test_llm_model_defaults_are_the_arbitrated_cascade(clean_env):
         "google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free"
     )
     assert settings.zai_models == "glm-4.7-flash,glm-4.5-flash"
-    assert settings.google_model == "gemini-flash-latest"
+    assert settings.google_model == "gemma-4-31b-it,gemini-flash-latest"
 
 
 def test_missing_llm_key_is_reported(clean_env):
@@ -128,6 +128,11 @@ def test_empty_model_cascade_is_rejected(clean_env):
 def test_model_cascade_is_trimmed(clean_env):
     settings = _load(clean_env, {"ZAI_MODELS": " glm-4.7-flash , glm-4.5-flash "})
     assert settings.zai_models == "glm-4.7-flash,glm-4.5-flash"
+
+
+def test_google_model_cascade_is_trimmed(clean_env):
+    settings = _load(clean_env, {"GOOGLE_MODEL": " gemma-4-31b-it , gemini-flash-latest "})
+    assert settings.google_model == "gemma-4-31b-it,gemini-flash-latest"
 
 
 def test_empty_google_model_is_rejected(clean_env):

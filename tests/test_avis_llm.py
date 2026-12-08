@@ -109,7 +109,7 @@ def test_observe_photo_raises_when_every_link_fails():
     with pytest.raises(LlmError) as error:
         llm.observe_photo(IMAGE, "image/jpeg", _settings(), transport=httpx.MockTransport(handler))
     assert error.value.trace.maillon is None
-    assert len(error.value.trace.echecs) == 3
+    assert len(error.value.trace.echecs) == 4
 
 
 # --- orchestration -----------------------------------------------------------
