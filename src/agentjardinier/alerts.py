@@ -45,7 +45,12 @@ from agentjardinier.calendar import (
 from agentjardinier.care import ARROSAGE, Retard, due_care
 from agentjardinier.inventory import Inventory, Plant
 from agentjardinier.journal import avec_reference, is_actionable, reference
-from agentjardinier.rooms import is_estimated, latest_with_estimates, room_label
+from agentjardinier.rooms import (
+    is_estimated,
+    latest_with_estimates,
+    plant_row,
+    room_label,
+)
 from agentjardinier.rules import (
     AIR_HUMIDE,
     AIR_SEC,
@@ -161,7 +166,7 @@ def etat_sollicitations(
         return []
     out: list[Sollicitation] = []
     for plant in inventory.plants:
-        row = latest.get(plant.piece)
+        row = plant_row(latest, plant)
         if row is None:
             continue
         horodatage, raw_state, attributes = row
@@ -453,7 +458,7 @@ def alerts_payload(store, inventory, thresholds) -> dict:
         return {"erreur": "aucun snapshot disponible"}
     plantes = []
     for plant in inventory.plants:
-        row = latest.get(plant.piece)
+        row = plant_row(latest, plant)
         if row is None:
             continue
         horodatage, raw_state, attributes = row

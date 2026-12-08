@@ -19,6 +19,21 @@
 # et ses voisines mesurées. NON CALIBRÉ : à régler avec scripts/validate_rooms.py
 # (validation par retrait d'un capteur) ; 0 désactive le terme d'orientation.
 #
+# Pièces EXTÉRIEURES (ADR 0014) : `exterieur: true`, id en snake_case, ni x/y
+# ni fenêtres. Leur climat est la température courante de la météo (jamais
+# l'humidité). Elles se découpent en `zones` : `abri` = decouvert | abrite |
+# sous_abri (sous_abri : la pluie ne compte pas), `exposition` = texte libre,
+# `decalage_degc` = °C ajoutés à la météo pour la plante de cette zone
+# (NON CALIBRÉ, 0 par défaut). Une plante d'une pièce extérieure porte `zone`.
+# Exemple (à décommenter et adapter dans `pieces:`) :
+#
+#   - id: jardin
+#     label: Jardin
+#     exterieur: true
+#     zones:
+#       - {id: terrasse, label: Terrasse, exposition: plein sud, abri: abrite, decalage_degc: 0}
+#       - {id: massif_nord, label: Massif nord, exposition: ombre, abri: decouvert}
+#
 # Modifier ce fichier = docker restart (lecture au démarrage uniquement).
 
 modele:

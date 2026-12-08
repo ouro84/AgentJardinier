@@ -30,7 +30,7 @@ from typing import Any
 
 import yaml
 
-from agentjardinier.rooms import known_room_ids
+from agentjardinier.rooms import is_outdoor, known_room_ids, zone_by_id
 from agentjardinier.species import FicheEspece, Guidance, rattacher
 from agentjardinier.thresholds import RoomThresholds, Thresholds
 
@@ -52,12 +52,24 @@ _OPTIONAL_FIELDS = (
     "date_acquisition",
     "substrat",
     "humidite_cible",
+    "zone",
+    "mode",
+    "hivernage",
+    "piece_hiver",
+    "arrosage_exterieur",
+    "fragile_vent",
 )
 # Identity fields added by the DA-redesign grilling (Q13, 2026-11-22): all
 # optional, all descriptive, none read by a rule (the État computation is
 # untouched). ``pot_matiere`` is a closed vocabulary; the UI shows the
 # French labels, the YAML stores the slug.
 _POT_MATIERES = ("terracotta", "ceramique", "plastique", "reserve_eau")
+# Outdoor fields (ADR 0014, M6): all optional, only meaningful for a plant of
+# an outdoor room. ``zone`` is required there; ``hivernage``/``piece_hiver``
+# drive the frost advice, ``fragile_vent`` opts the plant in to wind/storm
+# alerts. None is read by the climate rules.
+_MODES = ("pot", "pleine_terre")
+_HIVERNAGES = ("rentrer", "proteger", "dehors")
 
 
 @dataclass(frozen=True)
@@ -90,6 +102,12 @@ class Plant:
     date_acquisition: str | None = None
     substrat: str | None = None
     humidite_cible: float | None = None
+    zone: str | None = None
+    mode: str | None = None
+    hivernage: str | None = None
+    piece_hiver: str | None = None
+    arrosage_exterieur: str | None = None
+    fragile_vent: bool = False
     a_documenter: bool = False
     # From the species fiche only (ADR 0009): calendar windows and guidance
     # that override config/calendar.yaml; never written to the YAML.
@@ -281,6 +299,68 @@ def _requirement(values: Any, context: str) -> PlantRequirements:
     return PlantRequirements(**numbers)
 
 
+def _outdoor_fields(
+    raw: dict[str, Any], piece: str, context: str
+) -> tuple[str | None, str | None, str | None, str | None, bool]:
+    """Validate zone/mode/hivernage/piece_hiver/fragile_vent against the room.
+
+    An outdoor room needs a ``zone`` of that room; an indoor plant has none
+    of the outdoor-only fields (``mode``, ``hivernage``, ``fragile_vent``
+    included), so a plant brought indoors cannot keep a stale zone.
+    """
+    zone = _optional_text(raw, "zone", context)
+    mode = raw.get("mode")
+    hivernage = raw.get("hivernage")
+    piece_hiver = _optional_text(raw, "piece_hiver", context)
+    fragile_vent = raw.get("fragile_vent", False)
+    if not isinstance(fragile_vent, bool):
+        raise ValueError(f"{context}: 'fragile_vent' must be a boolean")
+    if mode is not None and mode not in _MODES:
+        raise ValueError(f"{context}: mode must be one of {list(_MODES)}, got {mode!r}")
+    if hivernage is not None and hivernage not in _HIVERNAGES:
+        raise ValueError(
+            f"{context}: hivernage must be one of {list(_HIVERNAGES)}, got {hivernage!r}"
+        )
+    if is_outdoor(piece):
+        found = zone_by_id(zone)
+        if zone is None:
+            raise ValueError(f"{context}: a plant of an outdoor room needs a 'zone'")
+        if found is None or found[0].id != piece:
+            raise ValueError(
+                f"{context}: unknown zone {zone!r} for the outdoor room {piece!r}"
+            )
+    else:
+        stray = [
+            name
+            for name, value in (
+                ("zone", zone),
+                ("mode", mode),
+                ("hivernage", hivernage),
+                ("piece_hiver", piece_hiver),
+                ("fragile_vent", fragile_vent or None),
+            )
+            if value is not None
+        ]
+        if stray:
+            raise ValueError(
+                f"{context}: {stray} only apply to a plant of an outdoor room, "
+                f"not of {piece!r}"
+            )
+    if hivernage == "rentrer":
+        if piece_hiver is None:
+            raise ValueError(f"{context}: hivernage 'rentrer' needs a 'piece_hiver'")
+    elif piece_hiver is not None:
+        raise ValueError(f"{context}: 'piece_hiver' only goes with hivernage 'rentrer'")
+    if piece_hiver is not None and (
+        piece_hiver not in known_room_ids() or is_outdoor(piece_hiver)
+    ):
+        raise ValueError(
+            f"{context}: piece_hiver {piece_hiver!r} must be an indoor room "
+            f"({sorted(r for r in known_room_ids() if not is_outdoor(r))})"
+        )
+    return zone, mode, hivernage, piece_hiver, fragile_vent
+
+
 def plant_from_raw(raw: Any, index: int) -> Plant:
     """Validate one raw plant mapping into a Plant; ValueError on any fault.
 
@@ -336,6 +416,10 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
                 f"got {humidite_cible!r}"
             )
 
+    zone, mode, hivernage, piece_hiver, fragile_vent = _outdoor_fields(
+        raw, piece, context
+    )
+
     return Plant(
         id=plant_id,
         nom=nom,
@@ -353,6 +437,12 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
         date_acquisition=_optional_date(raw, "date_acquisition", context),
         substrat=_optional_text(raw, "substrat", context),
         humidite_cible=humidite_cible,
+        zone=zone,
+        mode=mode,
+        hivernage=hivernage,
+        piece_hiver=piece_hiver,
+        arrosage_exterieur=_optional_text(raw, "arrosage_exterieur", context),
+        fragile_vent=fragile_vent,
         a_documenter=a_documenter,
     )
 

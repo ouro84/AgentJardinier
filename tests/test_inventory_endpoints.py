@@ -865,3 +865,78 @@ def test_evaluation_counts_the_period(harness, clean_env):
     assert (body["s1"]["servis"], body["s1"]["notees"], body["s1"]["part"]) == (1, 1, 1.0)
     assert body["s3"]["mois"][0]["valeur"] == 1
     assert body["s2"]["atteint"] is True
+
+
+# --- Outdoor plants through the write path (ADR 0014) --------------------------
+
+
+@pytest.fixture
+def garden():
+    from agentjardinier import rooms
+    from agentjardinier.rooms import Room, RoomRegistry, Zone
+
+    rooms.configure(
+        RoomRegistry(
+            rooms=(
+                Room("cuisine", "Cuisine", 10.0, 10.0),
+                Room(
+                    "jardin",
+                    "Jardin",
+                    exterieur=True,
+                    zones=(Zone("terrasse", "Terrasse", "plein sud", "abrite", 2.0),),
+                ),
+            )
+        )
+    )
+    yield
+    rooms.configure(rooms.EMPTY)
+
+
+def _outdoor_payload(**overrides) -> dict:
+    payload = {
+        "nom": "Olivier",
+        "espece": "Olea europaea",
+        "piece": "jardin",
+        "zone": "terrasse",
+        "mode": "pot",
+        "hivernage": "rentrer",
+        "piece_hiver": "cuisine",
+        "arrosage_exterieur": "  tolère la sécheresse  ",
+        "fragile_vent": True,
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_outdoor_plant_create_writes_and_returns_the_outdoor_fields(harness, garden):
+    store, path, client = harness
+    _seed_snapshots(store)
+    response = client.post("/inventory/plants", headers=HEADERS, json=_outdoor_payload())
+    assert response.status_code == 201, response.text
+    written = yaml.safe_load(path.read_text(encoding="utf-8"))["plants"][-1]
+    assert written["piece"] == "jardin" and written["zone"] == "terrasse"
+    assert written["hivernage"] == "rentrer" and written["piece_hiver"] == "cuisine"
+    assert written["arrosage_exterieur"] == "tolère la sécheresse"
+    assert written["fragile_vent"] is True
+    body = client.get("/inventory", headers=HEADERS).json()
+    olivier = next(p for p in body["plants"] if p["id"] == "olivier")
+    assert olivier["zone"] == "terrasse" and olivier["mode"] == "pot"
+    assert olivier["fragile_vent"] is True
+    jardin = next(p for p in body["pieces"] if p["entity_id"] == "jardin")
+    # Fixture weather is a real reading: the outdoor room has a temperature
+    # and never a humidity (ADR 0014).
+    assert jardin["measured"] is True
+    assert jardin["measures"]["temperature"] is not None
+    assert jardin["measures"]["humidity"] is None
+    assert jardin["estimee"] is False
+
+
+def test_outdoor_plant_without_a_zone_is_a_422_and_nothing_is_written(harness, garden):
+    _store, path, client = harness
+    before = path.read_text(encoding="utf-8")
+    response = client.post(
+        "/inventory/plants", headers=HEADERS, json=_outdoor_payload(zone="  ")
+    )
+    assert response.status_code == 422
+    assert "zone" in response.text
+    assert path.read_text(encoding="utf-8") == before
