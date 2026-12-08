@@ -140,6 +140,19 @@ def test_unusable_payload_falls_through_to_the_next_link():
     assert result.link == "zai:glm-4.7-flash"
 
 
+def test_gemma_on_the_google_key_is_tried_before_gemini_flash():
+    router = _Router()
+    router.script("openrouter.ai", 429, 429)
+    router.script("api.z.ai", 429, 429)
+    router.script("generativelanguage.googleapis.com", 503, _fixture_bytes("llm_gemini_success.json"))
+    result = generate(SYSTEM, PROMPT, _settings(), transport=router.transport())
+    assert result.link == "google:gemini-flash-latest"
+    assert result.trace.echecs[-1].startswith("google:gemma-4-31b-it")
+    urls = [str(call.url) for call in router.calls["generativelanguage.googleapis.com"]]
+    assert "gemma-4-31b-it:generateContent" in urls[0]
+    assert "gemini-flash-latest:generateContent" in urls[1]
+
+
 def test_google_link_is_the_last_resort_and_parses_gemini_shape():
     router = _Router()
     router.script("openrouter.ai", 429, 429)
@@ -148,7 +161,9 @@ def test_google_link_is_the_last_resort_and_parses_gemini_shape():
         "generativelanguage.googleapis.com",
         _fixture_bytes("llm_gemini_success.json"),
     )
-    result = generate(SYSTEM, PROMPT, _settings(), transport=router.transport())
+    result = generate(
+        SYSTEM, PROMPT, _settings(google_model="gemini-flash-latest"), transport=router.transport()
+    )
     assert result.link == "google:gemini-flash-latest"
     assert "Conseil de test (fixture Google)" in result.text
     request = router.calls["generativelanguage.googleapis.com"][0]
@@ -169,6 +184,7 @@ def test_exhausted_chain_raises_an_explicit_error_without_leaking_secrets():
     # Explicit summary of every link, no invented text, no secret material.
     assert "openrouter:google/gemma-4-31b-it:free" in message
     assert "zai:glm-4.5-flash" in message
+    assert "google:gemma-4-31b-it" in message
     assert "google:gemini-flash-latest" in message
     assert "no text was produced" in message
     assert "test-openrouter-key" not in message
@@ -213,7 +229,7 @@ def test_fallback_trace_lists_the_fallen_links_and_gemini_tokens():
     router.script("openrouter.ai", 429, 429)
     router.script("api.z.ai", 500, httpx.ConnectTimeout("down"))
     router.script(
-        "generativelanguage.googleapis.com", _fixture_bytes("llm_gemini_success.json")
+        "generativelanguage.googleapis.com", 503, _fixture_bytes("llm_gemini_success.json")
     )
     trace = generate(SYSTEM, PROMPT, _settings(), transport=router.transport()).trace
     assert trace.maillon == "google:gemini-flash-latest"
@@ -222,6 +238,7 @@ def test_fallback_trace_lists_the_fallen_links_and_gemini_tokens():
         "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free: HTTP 429",
         "zai:glm-4.7-flash: HTTP 500",
         "zai:glm-4.5-flash: ConnectTimeout",
+        "google:gemma-4-31b-it: HTTP 503",
     )
     assert (trace.tokens_entree, trace.tokens_sortie) == (121, 38)
 
@@ -244,6 +261,6 @@ def test_exhausted_chain_error_carries_its_trace():
         generate(SYSTEM, PROMPT, _settings(), transport=router.transport())
     trace = excinfo.value.trace
     assert trace.maillon is None
-    assert len(trace.echecs) == 5
+    assert len(trace.echecs) == 6
     assert trace.echecs[-1] == "google:gemini-flash-latest: HTTP 503"
     assert all("test-" not in echec for echec in trace.echecs)

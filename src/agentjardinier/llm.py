@@ -5,12 +5,12 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
 
 - Three required keys - OpenRouter, z.ai platform, Google AI Studio (free
   tier; NOT Google Cloud). Secrets never logged, never in the repo.
-- Cascade of five links, ONE attempt each, 60 s timeout per call (starting
+- Cascade of six links, ONE attempt each, 60 s timeout per call (starting
   point, re-evaluated on dev measurements). The chain IS the retry:
   429 / timeout / 5xx / unusable payload -> next link; exhausted chain ->
   ``LlmError`` with an explicit summary, NEVER invented text.
-- Config lives in env, not in code (ADR 0006 promise): ``OPENROUTER_MODELS``
-  and ``ZAI_MODELS`` are comma cascades, ``GOOGLE_MODEL`` a single id.
+- Config lives in env, not in code (ADR 0006 promise): ``OPENROUTER_MODELS``,
+  ``ZAI_MODELS`` and ``GOOGLE_MODEL`` are comma cascades.
 - Two adapters only: OpenAI-compatible (OpenRouter + z.ai share the same
   protocol) and native Gemini (AI Studio has its own format). The z.ai
   coding-plan key stays excluded (ADR 0006).
@@ -18,8 +18,10 @@ Locked verdict (grilling 2026-11-18, traced on the issue):
   z.ai fallback runs on the z.ai platform directly; the only free Gemini
   access is AI Studio. z.ai free flash cascade ``glm-4.7-flash ->
   glm-4.5-flash`` (measured against docs.z.ai pricing); Google default
-  ``gemini-flash-latest`` (latest alias, hot-swapped with notice - the
-  anti-drift tool for a fallback link).
+  ``gemma-4-31b-it`` then ``gemini-flash-latest`` (latest alias, hot-swapped
+  with notice - the anti-drift tool for a fallback link). Gemma 4 31B is on
+  the AI Studio key: text, vision and ``systemInstruction`` measured on the
+  KNAS 2026-12-08, its own quota apart from Gemini Flash.
 - The winning link is returned with the result (traced by callers and
   stored with the Conseil in #11 - M5 evaluation surface).
 - Every call carries a ``Trace`` (ADR 0011, #23): winning link, fallen
@@ -207,22 +209,20 @@ def _links(settings: Settings) -> list[_Link]:
                 ),
             )
         )
-    links.append(
-        _Link(
-            name=f"google:{settings.google_model}",
-            call=_gemini_call(
-                url=(
-                    f"{GEMINI_BASE_URL}/models/{settings.google_model}"
-                    ":generateContent"
+    for model in _split_models(settings.google_model):
+        links.append(
+            _Link(
+                name=f"google:{model}",
+                call=_gemini_call(
+                    url=f"{GEMINI_BASE_URL}/models/{model}:generateContent",
+                    headers={
+                        **_SYSTEM_HEADERS,
+                        "x-goog-api-key": settings.google_api_key.get_secret_value(),
+                    },
+                    model=model,
                 ),
-                headers={
-                    **_SYSTEM_HEADERS,
-                    "x-goog-api-key": settings.google_api_key.get_secret_value(),
-                },
-                model=settings.google_model,
-            ),
+            )
         )
-    )
     return links
 
 

@@ -53,7 +53,8 @@ def test_default_vision_cascade_is_the_measured_one():
     assert _settings().vision_models == (
         "google:gemini-flash-lite-latest,"
         "openrouter:nvidia/nemotron-3.5-super-vl:free,"
-        "openrouter:google/gemma-4-31b-it:free"
+        "openrouter:google/gemma-4-31b-it:free,"
+        "google:gemma-4-31b-it"
     )
 
 
