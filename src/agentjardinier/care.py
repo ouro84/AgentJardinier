@@ -74,8 +74,13 @@ def due_care(
     last_declarations: dict[str, tuple[str, str | None]],
     calendar: Calendar,
     now: datetime,
+    pluie: bool = False,
 ) -> DueCare:
     """One plant's dues: retards (arrosage/engrais) + the missing-arrosage ask.
+
+    ``pluie`` (ADR 0014): rain, observed or forecast, postpones the watering
+    retard of an outdoor plant - the caller decides (``outdoor``), nothing is
+    declared. Engrais is not affected.
 
     ``month`` is taken from ``now`` (the service clock, UTC): month-based
     windows are full months, the one-day drift around month edges is
@@ -94,7 +99,7 @@ def due_care(
     if arrosage_record is not None:
         jours = _days_since(arrosage_record[0], now)
         frequence = calendar.arrosage_jours(plant.groupe, month)
-        if jours is not None and jours > frequence:
+        if jours is not None and jours > frequence and not pluie:
             retards.append(
                 Retard(plant, ARROSAGE, jours, frequence, saison)
             )

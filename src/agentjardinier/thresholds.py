@@ -53,6 +53,7 @@ class MeteoThresholds:
     vent_horizon_h: int = 24
     vent_fort_kmh: float = 50.0
     pluie_mm: float = 1.0
+    pluie_observee_h: int = 48
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,7 @@ def _meteo(raw: Any) -> MeteoThresholds:
         "vent_horizon_h",
         "vent_fort_kmh",
         "pluie_mm",
+        "pluie_observee_h",
     }
     if unknown:
         raise ValueError(f"meteo: unknown keys {sorted(unknown)}")
@@ -133,6 +135,9 @@ def _meteo(raw: Any) -> MeteoThresholds:
         vent_horizon_h=_horizon(raw, "vent_horizon_h", base.vent_horizon_h),
         vent_fort_kmh=_number(raw.get("vent_fort_kmh", base.vent_fort_kmh), "meteo.vent_fort_kmh"),
         pluie_mm=_number(raw.get("pluie_mm", base.pluie_mm), "meteo.pluie_mm"),
+        pluie_observee_h=_horizon(
+            raw, "pluie_observee_h", base.pluie_observee_h, maximum=168
+        ),
     )
     if meteo.gel >= meteo.canicule:
         raise ValueError("meteo: gel must be below canicule")
@@ -143,11 +148,13 @@ def _meteo(raw: Any) -> MeteoThresholds:
     return meteo
 
 
-def _horizon(raw: dict[str, Any], key: str, default: int) -> int:
-    """A forecast horizon in whole hours, within what the hourly forecast covers."""
+def _horizon(raw: dict[str, Any], key: str, default: int, maximum: int = 48) -> int:
+    """A horizon in whole hours: the forecast covers 48 h, observed rain 7 days."""
     value = raw.get(key, default)
-    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 48:
-        raise ValueError(f"meteo.{key} must be a whole number of hours in [1, 48], got {value!r}")
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum:
+        raise ValueError(
+            f"meteo.{key} must be a whole number of hours in [1, {maximum}], got {value!r}"
+        )
     return value
 
 

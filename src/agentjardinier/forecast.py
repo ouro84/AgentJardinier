@@ -20,6 +20,11 @@ HORIZON_HOURS = 48
 SHORT_HORIZON_HOURS = 24
 # Weather ``condition`` values for a storm or hail (HA weather integration).
 STORM_CONDITIONS = frozenset({"hail", "lightning", "lightning-rainy"})
+# Weather ``state`` values that count as rain actually falling (observed).
+RAIN_STATES = frozenset({"rainy", "pouring", "lightning-rainy", "snowy-rainy"})
+# How far back the polling looks for the last observed rain; readers apply
+# ``meteo.pluie_observee_h`` (at most this) against their own clock.
+RAIN_LOOKBACK_DAYS = 7
 
 
 def _number(value: Any) -> float | None:

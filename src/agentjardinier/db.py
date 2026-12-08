@@ -23,8 +23,10 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
+from agentjardinier.forecast import RAIN_STATES
 from agentjardinier.ha_client import HaState
 from agentjardinier.journal import validate_notation
+from agentjardinier.sources import WEATHER_ENTITY
 from dataclasses import dataclass, replace
 
 from agentjardinier.species import (
@@ -315,6 +317,17 @@ class SqliteSnapshotStore:
                         attributes=json.dumps(state.attributes, ensure_ascii=False),
                     )
                 )
+
+    def last_rain_since(self, cutoff: datetime) -> str | None:
+        """Latest weather snapshot at or after ``cutoff`` that reported rain."""
+        with self._session_factory() as session:
+            return session.scalar(
+                sa.select(sa.func.max(Snapshot.horodatage)).where(
+                    Snapshot.entity_id == WEATHER_ENTITY,
+                    Snapshot.state.in_(sorted(RAIN_STATES)),
+                    Snapshot.horodatage >= _utc_iso(cutoff),
+                )
+            )
 
     def purge_before(self, cutoff: datetime) -> int:
         cutoff_iso = _utc_iso(cutoff)

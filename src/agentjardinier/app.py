@@ -64,6 +64,7 @@ from agentjardinier.llm import LlmError, analyze_photo
 from agentjardinier.outdoor import (
     PREVISION_LABELS,
     forecast_states,
+    pluie_repousse_arrosage,
     prevision_ids,
     prevision_labels,
 )
@@ -1535,8 +1536,15 @@ def _plant_payload(
             # formula as recap.py and GET /calendar.
             "jours_retard": retard.jours - retard.frequence_jours,
         }
-        for retard in due_care(plant, last_declarations, calendar, now).retards
+        for retard in due_care(
+            plant,
+            last_declarations,
+            calendar,
+            now,
+            pluie_repousse_arrosage(plant, latest, thresholds, now) is not None,
+        ).retards
     ]
+    pluie = pluie_repousse_arrosage(plant, latest, thresholds, now)
     conseil = store.latest_advice(plant.nom)
 
     return {
@@ -1609,6 +1617,12 @@ def _plant_payload(
         ],
         "declarations": declarations,
         "retards": retards,
+        # Rain postponing the watering advice of an outdoor plant (ADR 0014).
+        "arrosage_repousse": (
+            None
+            if pluie is None
+            else {"raison": pluie.raison, "mm": pluie.mm, "quand": pluie.quand}
+        ),
         "conseil": (
             {"texte": conseil["texte"], "horodatage": conseil["horodatage"]}
             if conseil is not None

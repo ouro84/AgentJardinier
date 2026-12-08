@@ -40,6 +40,7 @@ from agentjardinier.inventory import Inventory, Plant
 from agentjardinier.evaluation import evaluation_payload
 from agentjardinier.journal import avec_reference, is_actionable, reference
 from agentjardinier.rooms import latest_with_estimates
+from agentjardinier.outdoor import pluie_repousse_arrosage
 from agentjardinier.thresholds import Thresholds
 
 
@@ -52,13 +53,24 @@ def _demande_line(nom: str) -> str:
 
 
 def _collect_dues(
-    inventory: Inventory, calendar: Calendar, store: Any, now: datetime
+    inventory: Inventory,
+    calendar: Calendar,
+    store: Any,
+    now: datetime,
+    thresholds: Thresholds,
+    latest: dict[str, tuple[str, str, dict[str, Any]]],
 ) -> tuple[list, list[str]]:
-    """(retards, demandes) over the whole inventory, inventory order."""
+    """(retards, demandes) over the whole inventory, inventory order.
+
+    Rain postpones an outdoor plant's watering retard (ADR 0014).
+    """
     retards: list = []
     demandes: list[str] = []
     for plant in inventory.plants:
-        due = due_care(plant, store.last_declaration_per_type(plant.nom), calendar, now)
+        pluie = pluie_repousse_arrosage(plant, latest, thresholds, now) is not None
+        due = due_care(
+            plant, store.last_declaration_per_type(plant.nom), calendar, now, pluie
+        )
         retards.extend(due.retards)
         demandes.extend(due.demandes_arrosage)
     return retards, demandes
@@ -152,7 +164,7 @@ def recap_payload(
     latest = latest_with_estimates(store.latest_per_entity())
     etats = etat_sollicitations(inventory, thresholds, latest)
     guidance = guidance_sollicitations(inventory, calendar, now)
-    retards, demandes = _collect_dues(inventory, calendar, store, now)
+    retards, demandes = _collect_dues(inventory, calendar, store, now, thresholds, latest)
 
     cutoff = (now - timedelta(days=7)).isoformat()
     declarations_semaine = store.count_declarations_since(cutoff)
