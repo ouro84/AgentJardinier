@@ -341,6 +341,12 @@ def test_the_thread_is_replayed_then_closed_after_five_exchanges(tmp_path, spies
     _ask(store, question="Et ensuite ?", fil=fil)
     _, prompt = spies.generate_calls[1]
     assert "Échanges précédents de ce fil" in prompt and "Première question ?" in prompt
+    # Only the first message of a thread is the structured Avis; the next ones converse.
+    assert spies.generate_calls[0][0] == avis.SYSTEM_AVIS
+    assert spies.generate_calls[1][0] == avis.SYSTEM_SUITE
+    assert "Pas de titres" in avis.SYSTEM_SUITE and "Règles absolues" in avis.SYSTEM_SUITE
+    assert "prends sa réponse pour acquise" in avis.SYSTEM_SUITE
+    assert "refais ton analyse" in avis.SYSTEM_SUITE and "ne ressors jamais la même réponse" in avis.SYSTEM_SUITE
     for _ in range(3):
         _ask(store, fil=fil)
     with pytest.raises(avis.AvisFilComplet):
@@ -448,3 +454,14 @@ def test_a_grave_question_gets_the_fixed_message_over_http(client, spies):
 
 def test_get_unknown_fil_is_404(client):
     assert client.get("/avis/nope", headers=HEADERS).status_code == 404
+
+
+def test_a_follow_up_does_not_repeat_the_species_mismatch_warning(tmp_path, spies):
+    store = _store(tmp_path)
+    spies.lecture = Observations(True, "Spathiphyllum wallisii", spies.lecture.observations)
+    first = _ask(store, image=IMAGE, mime="image/jpeg")
+    assert "signale-le et ne réponds pas comme si c'était la bonne plante" in spies.generate_calls[0][1]
+    _ask(store, question="C'est bien un arum", fil=first["fil"], image=IMAGE, mime="image/jpeg")
+    suite = spies.generate_calls[1][1]
+    assert "ne le répète pas" in suite and "tiens-la pour acquise" in suite
+    assert "signale-le et ne réponds pas" not in suite
