@@ -15,3 +15,5 @@ règle du projet. Le precedent client HA REST mocké respx est réutilisé.
 - La fraîcheur des données est bornée par l'intervalle de polling — suffisant pour du végétal.
 - Publier un jour les Conseils dans HA (entité sensor « conseil du jour », dashboard) est un choix
   post-PoC qui exigera l'accord explicite d'Arnaud ; hors scope du PoC.
+- Exception actée le 2026-12-08 : l'appel de service `weather.get_forecasts`, lecture pure des
+  prévisions météo, est autorisé seul (ADR 0015, plantes d'extérieur).

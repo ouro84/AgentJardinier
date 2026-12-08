@@ -4,14 +4,14 @@ Instructions pour tout agent de code (OpenCode, Claude, Hermes) travaillant dans
 
 ## Le projet
 
-PoC d'un agent IA d'accompagnement au jardinage : plantes d'intérieur d'abord, extérieures ensuite.
+PoC d'un agent IA d'accompagnement au jardinage : plantes d'intérieur d'abord, extérieures ensuite
+(jalon M6, #123).
 L'agent lit les Sources de données de la domotique (climat, météo, images) via l'API REST de Home
 Assistant (HA) et les traduit en conseils d'entretien (arrosage, lumière, rempotage…).
 
 La **boucle** — Sources HA → analyse → conseil — est le cœur du PoC : chaque contribution fait
 avancer la boucle ou l'affermir. Le plus simple qui prouve la boucle l'emporte toujours sur
-l'architecture préparée pour plus tard. Toute contribution sert la boucle intérieure tant qu'elle
-n'est pas prouvée ; les plantes d'extérieur attendront sa preuve.
+l'architecture préparée pour plus tard. Les plantes d'extérieur (M6) réutilisent la boucle telle quelle, sans second moteur.
 
 ## Ordre de lecture
 
@@ -28,7 +28,7 @@ n'est pas prouvée ; les plantes d'extérieur attendront sa preuve.
 ## Home Assistant — la source de données
 
 - Polling REST **lecture seule** (ADR 0005) : ne jamais appeler un service ni écrire un état sans
-  accord explicite d'Arnaud.
+  accord explicite d'Arnaud. Seule exception : `weather.get_forecasts` (ADR 0015).
 - Le token d'accès HA est un secret : jamais en dur, jamais en log, jamais en test. Il vit dans
   `.env` (gitignoré) ; le code doit échouer avec un message clair s'il est absent.
 
@@ -46,7 +46,7 @@ vocabulaire du domaine : plantes, arrosage, rempotage) : **français**.
 ## Conventions
 
 - Commits conventionnels (`feat:`, `fix:`, `docs:`), PR courtes et ciblées sur `main`.
-- Suivi courant : projet GitHub « AgentJardinier », jalons M0-M5 décrits dans `ROADMAP.md`.
+- Suivi courant : projet GitHub « AgentJardinier », jalons M0-M6 décrits dans `ROADMAP.md`.
 - Aucun secret dans le repo : tokens HA, adresse locale de l'instance, données personnelles des
   capteurs.
 - Les docs produit (`PRD.md`, `ROADMAP.md`) ne se modifient que sur décision explicite d'Arnaud.
@@ -55,7 +55,7 @@ vocabulaire du domaine : plantes, arrosage, rempotage) : **français**.
 
 ### Issue tracker
 
-GitHub Issues de ce repo via `gh` CLI — jalons M0-M5 et projet « AgentJardinier » déjà en place. See `docs/agents/issue-tracker.md`.
+GitHub Issues de ce repo via `gh` CLI — jalons M0-M6 et projet « AgentJardinier » déjà en place. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
