@@ -1,0 +1,88 @@
+---
+status: accepted
+---
+
+# Plans de la maison et du jardin : formes éditables et position des plantes
+
+> Acceptée par Arnaud le 2026-12-09 (grilling de la vue « plan »). Précise l'ADR 0013 (le registre
+> des Pièces) et l'ADR 0014 (Pièces extérieures et Zones) sans les contredire : elle lève le
+> « hors périmètre » de l'ADR 0014 (« le plan de la maison et du jardin avec la position des
+> plantes n'est pas traité ici »). Les « Précisions de mise en œuvre » en fin de document sont à
+> relire.
+
+Arnaud suit désormais des plantes dedans et dehors. Décision : **une vue « Plan » dans l'app, avec
+deux plans (intérieur et extérieur), où chaque plante est posée à sa place**. C'est une vue pour
+l'humain : elle ne change ni la Boucle, ni les États, ni les Conseils.
+
+## Règles
+
+- **Deux plans, un niveau chacun** : `interieur` et `exterieur`. Pas d'étages.
+- **Source des plans** : Arnaud fournit une image par plan lors d'une session Claude, qui la traduit
+  en formes simples (pièces, zones, murs). L'image n'est jamais stockée ni affichée en fond : le
+  plan est rendu en SVG à partir des formes.
+- **Formes** : la géométrie vit dans `config/plans.yaml` (rectangles ou polygones, coordonnées dans
+  le repère du plan). Une forme de pièce ou de zone porte l'id de `rooms.yaml` ; un mur ou un décor
+  n'en porte pas. Une forme porte un drapeau `masque`.
+- **Repère intérieur** : le plan intérieur reprend le repère en pixels de `rooms.yaml` (les `x`/`y`
+  des pièces, position du capteur sur le plan « plan-rendu4-annoté »). Ces `x`/`y` restent la
+  position du capteur pour l'estimation du climat ; ils ne sont pas la position des plantes.
+- **Position d'une plante** : champ optionnel `position` de l'Inventaire, `{x, y}` en pourcentage
+  de la boîte englobante du plan (0 à 100), donc indépendant de la taille d'affichage. Une plante
+  sans position est « à placer ». La position est de la donnée d'Inventaire : elle s'écrit par le
+  même chemin que le pot ou la pièce (ADR 0007), pas par un fichier à part.
+- **Lien avec la Pièce et la Zone** : poser une plante dans une forme de pièce ou de zone change sa
+  pièce (ou sa zone) comme le fait une Déclaration `rentree` ou `sortie` (ADR 0014) : même code
+  (`movement.py`), même trace dans les Déclarations. La Zone reste la seule référence de climat de
+  la plante : la position est de l'affichage, jamais une entrée d'une règle.
+- **Pastilles** : une pastille par plante, colorée selon son État (OK, à surveiller, alerte), nom au
+  toucher, clic qui ouvre la fiche existante. Pas d'image d'espèce sur le plan.
+- **Vue de gestion** : on y place et déplace les plantes (glisser-déposer, bac « à placer ») et on
+  y édite les formes : créer, modifier, supprimer, renommer, masquer.
+  - Créer une forme crée une Pièce estimée (plan intérieur) ou une Zone d'une Pièce extérieure
+    (plan extérieur), sans thermostat ni mesure. Une pièce créée reçoit pour `x`/`y` le centre de
+    sa forme et n'a pas de fenêtres : son climat estimé s'en déduit. Le rattachement d'un
+    thermostat Airzone reste manuel.
+  - **Masquer** est visuel : la forme disparaît du plan, la pièce ou la zone et ses plantes restent
+    dans les données ; les plantes qui n'ont plus de forme visible passent dans « à placer ».
+  - Supprimer une forme n'est permis que si la pièce ou la zone n'a plus de plante.
+- **Mobile d'abord** : glisser au doigt, zoom et déplacement du plan, bureau en bonus.
+- **Agent** : Hermes ne connaît pas les positions. Aucun nouveau tool MCP (l'ADR 0004 reste à 13).
+  Lecture, puis écriture, pourront s'ajouter par une décision ultérieure.
+
+## Précisions de mise en œuvre (à relire)
+
+- **`rooms.yaml` reste écrit à la main.** Il est annoté, lu au démarrage et il demande un
+  redémarrage pour changer (ADR 0013 et 0014). Le réécrire depuis l'app effacerait ses commentaires
+  et casserait cette règle. Les pièces et zones créées dans l'app vivent donc dans `plans.yaml`
+  (sections `pieces` et `zones`, mêmes champs que `rooms.yaml`) et le registre des Pièces fusionne
+  les deux fichiers à chaque écriture, sans redémarrage. Un id ne peut figurer que dans un seul des
+  deux fichiers ; en cas de doublon, le démarrage échoue avec un message clair.
+- **Écriture** : même mécanique que l'Inventaire (`inventory_writer.py`) : validation en mémoire,
+  puis remplacement atomique du fichier, puis échange de l'objet en mémoire. `config/` est déjà
+  inscriptible. Aucune écriture vers `rooms.yaml`, `thresholds.yaml` ni `calendar.yaml`.
+- **Sauvegarde** : `plans.yaml` est de la donnée d'usage comme `inventory.yaml` : à sauvegarder au
+  déploiement sur le KNAS (le tarball exclut `config/`).
+
+## Découpage
+
+1. **Docs** : cet ADR et l'entrée « Plan » du glossaire.
+2. **Modèle des plans** : `plans.yaml` (formes, pièces et zones créées), chargeur validé, fusion
+   dans le registre des Pièces, endpoint de lecture. Dépend des deux images d'Arnaud pour poser
+   les formes de départ.
+3. **Vue Plan en lecture** : onglet Plan, rendu SVG, bascule intérieur ou extérieur, zoom et
+   déplacement tactiles, pastilles d'État, fiche au clic. Les plantes sans position sont « à placer ».
+4. **Position des plantes** : champ `position` dans l'Inventaire (modèle, writer, endpoint),
+   glisser-déposer, bac « à placer », changement de pièce ou de zone en traversant une forme.
+5. **Éditeur de formes** : créer, déplacer, redimensionner, supprimer, renommer, masquer ; création
+   de la pièce estimée ou de la zone derrière.
+
+Chaque PR garde l'app utilisable : la 3 s'ouvre sans positions, la 4 sans éditeur.
+
+## Risques assumés
+
+- L'éditeur de formes est le gros morceau : formes libres au doigt sur mobile, validation d'un
+  polygone, chevauchements. Si la 5 s'enlise, la 4 suffit à rendre la vue utile (plans fixes).
+- Une pièce estimée créée sans fenêtres reçoit un climat sans terme d'ensoleillement : moins fidèle
+  qu'une pièce déclarée à la main dans `rooms.yaml`.
+- Poser une plante dans la mauvaise forme la change de pièce, donc de climat, donc de conseil. Le
+  changement passe par la même trace de Déclaration que la rentrée et la sortie, donc il se relit.

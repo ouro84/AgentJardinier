@@ -36,6 +36,12 @@ décalage de température non calibré (ADR 0014). La plante d'extérieur réfé
 directement une coordonnée.
 _Avoid_ : secteur, emplacement
 
+**Plan** :
+Une vue de la maison (intérieur) ou du jardin (extérieur) faite de formes dans `config/plans.yaml`
+(ADR 0017). Une forme de pièce ou de zone porte l'id de `rooms.yaml` ; la plante y a une position
+(`position` de l'Inventaire), pour l'affichage seulement : la Zone reste la référence de climat.
+_Avoid_ : carte, schéma
+
 **Source** :
 Une entrée de données de la boucle. Sources actées en mode dégradé : climat par pièce (Airzone),
 météo (met.no), image (caméra Netatmo).
