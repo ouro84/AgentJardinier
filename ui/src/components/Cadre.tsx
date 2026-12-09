@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icone, type NomIcone } from "./Icone";
+import { SelecteurStyle } from "./SelecteurStyle";
 import { apiFetch } from "@/lib/api";
 import { purgerToken } from "@/lib/auth";
 import { ageCourt } from "@/lib/format";
@@ -128,6 +129,7 @@ export function Cadre({
           ))}
         </nav>
         <EncartSources />
+        <SelecteurStyle />
         <div className="pied-lateral">
           <Icone nom="lock" taille={20} />
           Session PIN

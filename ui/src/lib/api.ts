@@ -44,6 +44,16 @@ export async function apiFetch<T>(chemin: string, init?: RequestInit): Promise<T
   return (await reponse.json()) as T;
 }
 
+/** An authenticated binary GET (an <img src> cannot carry the bearer). */
+export async function apiBlob(chemin: string): Promise<Blob> {
+  const token = lireToken();
+  const reponse = await fetch(chemin, {
+    headers: token !== null ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!reponse.ok) throw new ApiError(reponse.status, `Erreur ${reponse.status}`);
+  return reponse.blob();
+}
+
 export function apiPost<T>(chemin: string, corps: unknown): Promise<T> {
   return apiFetch<T>(chemin, { method: "POST", body: JSON.stringify(corps) });
 }

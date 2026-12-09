@@ -58,6 +58,8 @@ _ENV_KEYS = {
     "openrouter_api_key": "OPENROUTER_API_KEY",
     "zai_api_key": "ZAI_API_KEY",
     "google_api_key": "GOOGLE_API_KEY",
+    "cloudflare_account_id": "CLOUDFLARE_ACCOUNT_ID",
+    "cloudflare_api_token": "CLOUDFLARE_API_TOKEN",
     "openrouter_models": "OPENROUTER_MODELS",
     "zai_models": "ZAI_MODELS",
     "google_model": "GOOGLE_MODEL",
@@ -98,6 +100,8 @@ class Settings(BaseSettings):
     # absent, the daily Hermes job alone documents the Ébauches.
     hermes_webhook_url: str | None = None
     hermes_webhook_secret: SecretStr | None = None
+    cloudflare_account_id: str | None = None
+    cloudflare_api_token: SecretStr | None = None
     ui_dev_origin: str | None = None
     evaluation_start: date | None = None
 

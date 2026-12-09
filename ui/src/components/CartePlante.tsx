@@ -26,7 +26,7 @@ export function CartePlante({ plante, piece }: { plante: Plante; piece: string }
   return (
     <article className={`carte-plante${retard ? " carte-plante--retard" : ""}`}>
       <div className="identite">
-        <Illustration espece={plante.espece} feuille={etat.feuille} />
+        <Illustration espece={plante.espece} feuille={etat.feuille} illustration={plante.illustration} />
         <div style={{ minWidth: 0 }}>
           <div className="nom-ligne">
             <h2>

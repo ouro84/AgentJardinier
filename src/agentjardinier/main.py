@@ -12,6 +12,11 @@ from agentjardinier.inventory import load_inventory
 from agentjardinier.polling import PollingLoop
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import load_settings
+from agentjardinier.illustrations import (
+    CloudflareGenerator,
+    IllustrationService,
+    IllustrationStore,
+)
 from agentjardinier.rooms import configure as configure_rooms
 from agentjardinier.rooms import load_rooms
 from agentjardinier.thresholds import load_thresholds
@@ -20,6 +25,7 @@ DATABASE_PATH = Path("data/agentjardinier.db")  # compose mounts ./data at /app/
 THRESHOLDS_PATH = Path("config/thresholds.yaml")  # compose mounts ./config
 INVENTORY_PATH = Path("config/inventory.yaml")  # writable since M3 (grilling Q1)
 CALENDAR_PATH = Path("config/calendar.yaml")  # same mount (issue #26)
+ILLUSTRATIONS_PATH = Path("data/illustrations")  # in the data volume
 ROOMS_PATH = Path("config/rooms.yaml")  # rooms without a thermostat (ADR 0013)
 
 
@@ -68,6 +74,15 @@ def main() -> None:
         retention_days=settings.retention_days,
         meteo=thresholds.meteo,
     )
+    # Species illustrations: optional, off without the Cloudflare credentials
+    # (the UI then keeps its built-in SVG).
+    generator = None
+    if settings.cloudflare_account_id and settings.cloudflare_api_token:
+        generator = CloudflareGenerator(
+            settings.cloudflare_account_id,
+            settings.cloudflare_api_token.get_secret_value(),
+        )
+    illustrations = IllustrationService(IllustrationStore(ILLUSTRATIONS_PATH), generator)
     uvicorn.run(
         create_app(
             settings,
@@ -78,6 +93,7 @@ def main() -> None:
             inventory,
             calendar,
             inventory_path=INVENTORY_PATH,
+            illustrations=illustrations,
         ),
         host="0.0.0.0",
         port=settings.listen_port,

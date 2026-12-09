@@ -76,6 +76,7 @@ from agentjardinier.outdoor import (
     prevision_labels,
 )
 from agentjardinier.polling import PollingLoop
+from agentjardinier.illustrations import STYLES, IllustrationService, cle_espece
 from agentjardinier.rooms import (
     estimated_rooms,
     is_estimated,
@@ -438,6 +439,7 @@ def create_app(
     inventory: Inventory | None = None,
     calendar: Calendar | None = None,
     inventory_path: Path | None = None,
+    illustrations: IllustrationService | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
@@ -456,12 +458,16 @@ def create_app(
         # The MCP transport (#12) needs its session manager running for the
         # lifetime of the app; mounted surfaces keep their own lifecycles.
         session_manager = getattr(app.state, "mcp_session_manager", None)
+        if app.state.illustrations is not None:
+            app.state.illustrations.start()
         async with AsyncExitStack() as stack:
             if session_manager is not None:
                 await stack.enter_async_context(session_manager.run())
             try:
                 yield
             finally:
+                if app.state.illustrations is not None:
+                    app.state.illustrations.stop()
                 if task is not None:
                     task.cancel()
                     with suppress(asyncio.CancelledError):
@@ -490,6 +496,13 @@ def create_app(
         inventory = Inventory(inventory.raw_plants, snapshot_store.species_fiches())
     app.state.inventory = inventory
     app.state.calendar = calendar
+    app.state.illustrations = illustrations
+    if illustrations is not None:
+        illustrations.bind(
+            lambda: [p.espece for p in app.state.inventory.plants]
+            if app.state.inventory is not None
+            else []
+        )
 
     @app.get("/health")
     def health() -> dict[str, object]:
@@ -626,7 +639,10 @@ def create_app(
             raise HTTPException(status_code=503, detail=_NO_SNAPSHOT_DETAIL)
         now = datetime.now(UTC)
         plants = [
-            _plant_payload(plant, inventory, thresholds, store, calendar, now, latest)
+            {
+                **_plant_payload(plant, inventory, thresholds, store, calendar, now, latest),
+                "illustration": _illustration_info(plant),
+            }
             for plant in inventory.plants
         ]
         return {
@@ -649,6 +665,17 @@ def create_app(
         if any(s is None for s in (store, thresholds, inventory, calendar)):
             return None
         return store, thresholds, inventory, calendar
+
+    def _ensure_illustration(espece: str) -> None:
+        if app.state.illustrations is not None:
+            app.state.illustrations.ensure(espece)
+
+    def _illustration_info(plant: Plant) -> dict[str, object]:
+        """What the UI needs to show a species' image: its key and the styles on disk."""
+        cle = cle_espece(plant.espece)
+        service = app.state.illustrations
+        styles = service.store.styles_of(cle) if service is not None and cle else []
+        return {"cle": cle, "styles": styles}
 
     def _wake_if_ebauche(plant_id: str) -> None:
         """ADR 0009: an Ébauche (new, or its species corrected) wakes Hermes."""
@@ -704,15 +731,18 @@ def create_app(
             plant.nom
         )
         return {
-            "plante": _plant_payload(
-                plant,
-                inventory,
-                thresholds,
-                store,
-                calendar,
-                datetime.now(UTC),
-                latest,
-            ),
+            "plante": {
+                **_plant_payload(
+                    plant,
+                    inventory,
+                    thresholds,
+                    store,
+                    calendar,
+                    datetime.now(UTC),
+                    latest,
+                ),
+                "illustration": _illustration_info(plant),
+            },
             "historique": historique[max(offset, 0) : max(offset, 0) + max(limit, 0)],
             "total": total,
         }
@@ -735,6 +765,7 @@ def create_app(
         write_inventory(app.state.inventory_path, [*plants, plant])
         app.state.inventory = inventory.with_plants([*plants, plant])
         _wake_if_ebauche(plant.id)
+        _ensure_illustration(plant.espece)
         return {"id": plant.id, "nom": plant.nom}
 
     @app.put(
@@ -758,6 +789,7 @@ def create_app(
         write_inventory(app.state.inventory_path, replaced)
         app.state.inventory = inventory.with_plants(replaced)
         _wake_if_ebauche(plant_id)
+        _ensure_illustration(updated.espece)
         return {"id": plant_id, "nom": updated.nom}
 
     @app.post(
@@ -1152,6 +1184,48 @@ def create_app(
             return incidents.declarer(store, payload.detail, "ui", payload.survenu_le)
         except incidents.IncidentError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get(
+        "/illustrations/{cle}/{style}",
+        dependencies=[Depends(guard)],
+        description=(
+            "L'illustration d'une espèce dans un style (aquarelle ou photo),"
+            " générée une fois et stockée sur le volume de données. 404 tant"
+            " qu'elle n'existe pas : l'UI garde alors le SVG."
+        ),
+    )
+    def illustration_read(cle: str, style: str) -> FileResponse:
+        service = app.state.illustrations
+        if service is None or style not in STYLES or cle_espece(cle) != cle:
+            raise HTTPException(status_code=404, detail="No such illustration")
+        path = service.store.path(cle, style)
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="No such illustration")
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+    @app.post(
+        "/illustrations/{cle}/regenerate",
+        status_code=202,
+        dependencies=[Depends(guard)],
+        description=(
+            "Relance la génération des deux illustrations d'une espèce de"
+            " l'Inventaire (bouton « régénérer »). Les images actuelles sont"
+            " supprimées ; le SVG reprend la place jusqu'à la nouvelle image."
+        ),
+    )
+    def illustration_regenerate(cle: str) -> dict[str, str]:
+        service = app.state.illustrations
+        inventory = app.state.inventory
+        if service is None or not service.enabled:
+            raise HTTPException(status_code=503, detail="Image generation is not configured.")
+        espece = next(
+            (p.espece for p in (inventory.plants if inventory else []) if cle_espece(p.espece) == cle),
+            None,
+        )
+        if espece is None:
+            raise HTTPException(status_code=404, detail="No plant of this species")
+        service.regenerate(espece)
+        return {"cle": cle}
 
     # The UI static export (M3, #15): a GET catch-all declared BEFORE the
     # MCP mount. Explicit API routes above match first; POST /mcp falls

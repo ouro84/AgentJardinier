@@ -74,6 +74,8 @@ export interface Plante {
   declarations: Record<string, DeclarationParType | null>;
   retards: Retard[];
   conseil: ConseilPlante | null;
+  // Species illustration: storage key and the styles already generated.
+  illustration: { cle: string; styles: string[] };
   // M6 (ADR 0014): outdoor plants. All null/false for an indoor plant.
   zone: string | null;
   mode: "pot" | "pleine_terre" | null;
