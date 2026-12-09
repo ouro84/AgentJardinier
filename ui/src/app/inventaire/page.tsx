@@ -11,6 +11,7 @@ import { Cadre } from "@/components/Cadre";
 import { CartePlante } from "@/components/CartePlante";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Icone } from "@/components/Icone";
+import { SelecteurStyle } from "@/components/SelecteurStyle";
 import { useEcran } from "@/lib/hooks";
 import { nombreFr } from "@/lib/format";
 import { plantCorrespond } from "@/lib/recherche";
@@ -58,6 +59,10 @@ export default function InventairePage() {
       {donnees === null && erreur === null && <FeuilleAttente chargement={chargement} />}
       {donnees !== null && (
         <>
+          <div className="seulement-mobile">
+            <SelecteurStyle />
+          </div>
+
           <label className="champ-recherche">
             <Icone nom="search" taille={20} />
             <input

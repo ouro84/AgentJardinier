@@ -1,7 +1,12 @@
 // Botanical line drawings, one per Inventaire species with a generic
 // fallback (DA v3: drawn inside the white Stitch tile, offline). The stroke
 // is the ink token (it flips in dark), the leaf fill carries the État via
-// --feuille, the pot is terracotta.
+// --feuille, the pot is terracotta. A generated species image (aquarelle or
+// photo) replaces the drawing once it exists; the drawing is the fallback.
+
+"use client";
+
+import { useImageEspece } from "./ImageEspece";
 
 function Phlebodium() {
   // Fougère : trois frondes arquées sortant d'une couronne basse.
@@ -121,10 +126,26 @@ export function Miniature({ espece, feuille }: { espece: string; feuille?: strin
   );
 }
 
-export function Illustration({ espece, feuille }: { espece: string; feuille?: string }) {
+export function Illustration({
+  espece,
+  feuille,
+  illustration,
+}: {
+  espece: string;
+  feuille?: string;
+  illustration?: { cle: string; styles: string[] };
+}) {
+  // The generated image when there is one; the built-in SVG (leaf tinted by
+  // the État) stays as the fallback.
+  const url = useImageEspece(illustration ?? { cle: "", styles: [] });
   return (
     <span className="illustration">
-      <Miniature espece={espece} feuille={feuille} />
+      {url !== null ? (
+        // eslint-disable-next-line @next/next/no-img-element -- blob URL, no optimisation possible
+        <img src={url} alt="" />
+      ) : (
+        <Miniature espece={espece} feuille={feuille} />
+      )}
     </span>
   );
 }

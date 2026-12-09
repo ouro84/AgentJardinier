@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Cadre } from "@/components/Cadre";
 import { Icone } from "@/components/Icone";
+import { BoutonRegenerer } from "@/components/BoutonRegenerer";
 import { Illustration } from "@/components/Miniature";
 import { Notation } from "@/components/Notation";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
@@ -106,7 +107,7 @@ function FicheInterne() {
       {plante !== null && etat !== null && (
         <>
           <section className="carte tete-fiche" aria-label="Identité">
-            <Illustration espece={plante.espece} feuille={etat.feuille} />
+            <Illustration espece={plante.espece} feuille={etat.feuille} illustration={plante.illustration} />
             <div style={{ minWidth: 0 }}>
               <div className="pastilles">
                 <span className={`pastille pastille--${etat.teinte}`}>{etat.libelle}</span>
@@ -120,6 +121,7 @@ function FicheInterne() {
               <h2 className="espece" style={{ color: "var(--primaire)" }}>
                 {plante.espece}
               </h2>
+              {plante.illustration.cle !== "" && <BoutonRegenerer cle={plante.illustration.cle} />}
               <p className="meta">
                 {[
                   libellePiece,
