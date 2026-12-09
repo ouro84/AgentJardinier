@@ -46,6 +46,9 @@ function FicheInterne() {
   const finRetour = useCallback(() => setRetour(null), []);
   const router = useRouter();
   const enregistre = parametres.get("enregistre");
+  // Opened from the Plan (`de=plan`): back goes to that plan, the menu keeps Plan lit.
+  const dePlan = parametres.get("de") === "plan";
+  const lienPlan = `/plan?plan=${parametres.get("plan") === "exterieur" ? "exterieur" : "interieur"}`;
 
   useEffect(() => {
     if (motEnregistrement(enregistre) !== null) router.replace(`/plante?id=${encodeURIComponent(id)}`);
@@ -65,9 +68,10 @@ function FicheInterne() {
   return (
     <Cadre
       titre={plante?.nom ?? (id === "" ? "Aucune plante" : "Fiche plante")}
-      retour={{ href: "/inventaire", libelle: "Retour à l'Inventaire" }}
+      retour={dePlan ? { href: lienPlan, libelle: "Retour au Plan" } : { href: "/inventaire", libelle: "Retour à l'Inventaire" }}
+      section={dePlan ? "/plan" : undefined}
       fil={[
-        { href: "/inventaire", libelle: "Inventaire" },
+        dePlan ? { href: lienPlan, libelle: "Plan" } : { href: "/inventaire", libelle: "Inventaire" },
         ...(plante !== null ? [{ libelle: libellePiece }, { libelle: plante.nom }] : []),
       ]}
       actions={

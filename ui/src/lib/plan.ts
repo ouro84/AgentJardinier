@@ -234,3 +234,54 @@ export function coinRose(plan: PlanDonnees): Coin {
   }
   return meilleur;
 }
+
+// -- Clusters of pastilles (Google Maps style) --------------------------------
+
+export interface Repere {
+  id: string;
+  point: Point;
+}
+
+export interface Groupe {
+  ids: string[];
+  centre: Point;
+}
+
+// Pastilles closer than `rayon` (plan units, so the caller converts a screen
+// distance with the current zoom) merge into one group, placed at the mean of
+// its members. Zooming in shrinks `rayon`, so the group splits; zooming out
+// merges again. Deterministic: members are visited in id order.
+export function regrouper(reperes: Repere[], rayon: number): Groupe[] {
+  const groupes: { ids: string[]; somme: Point }[] = [];
+  for (const r of [...reperes].sort((a, b) => a.id.localeCompare(b.id))) {
+    const cible = groupes.find(
+      (g) => Math.hypot(g.somme.x / g.ids.length - r.point.x, g.somme.y / g.ids.length - r.point.y) <= rayon,
+    );
+    if (cible === undefined) {
+      groupes.push({ ids: [r.id], somme: { ...r.point } });
+    } else {
+      cible.ids.push(r.id);
+      cible.somme = { x: cible.somme.x + r.point.x, y: cible.somme.y + r.point.y };
+    }
+  }
+  return groupes.map((g) => ({ ids: g.ids, centre: { x: g.somme.x / g.ids.length, y: g.somme.y / g.ids.length } }));
+}
+
+// The view that opens a group: centred on it, at least twice closer than now
+// and wide enough to hold its members with some air around.
+export function vueSurGroupe(vue: Vue, complete: Vue, membres: Point[]): Vue {
+  const xs = membres.map((p) => p.x);
+  const ys = membres.map((p) => p.y);
+  const largeurMembres = Math.max(...xs) - Math.min(...xs);
+  const cible = Math.max(complete.w / ZOOM_MAX, Math.min(vue.w / 2.2, largeurMembres * 2.5 || vue.w));
+  const echelle = cible / vue.w;
+  const hauteur = vue.h * echelle;
+  const milieu = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  return borner({ x: milieu.x - cible / 2, y: milieu.y - hauteur / 2, w: cible, h: hauteur }, complete);
+}
+
+// Link to a plant's fiche from the plan: `de=plan` brings the back button and
+// the menu highlight back to the plan the person came from.
+export function lienFiche(plante: Pick<Plante, "id">, plan: PlanDonnees["id"]): string {
+  return `/plante?id=${encodeURIComponent(plante.id)}&de=plan&plan=${plan}`;
+}

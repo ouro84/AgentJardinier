@@ -87,6 +87,7 @@ export function Cadre({
   actions,
   fil,
   retour,
+  section,
   children,
 }: {
   titre: string;
@@ -94,9 +95,13 @@ export function Cadre({
   actions?: React.ReactNode;
   fil?: { href?: string; libelle: string }[];
   retour?: { href: string; libelle: string };
+  // The menu entry to highlight when it is not the one of the URL (a fiche
+  // opened from the Plan keeps the Plan lit).
+  section?: string;
   children: React.ReactNode;
 }) {
-  const chemin = usePathname();
+  const cheminUrl = usePathname();
+  const chemin = section ?? cheminUrl;
   const router = useRouter();
 
   function verrouiller() {
