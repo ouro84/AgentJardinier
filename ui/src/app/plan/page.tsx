@@ -9,7 +9,8 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { apiDelete, apiPost, apiPut } from "@/lib/api";
 import Link from "next/link";
 import { Cadre } from "@/components/Cadre";
@@ -22,12 +23,14 @@ import { etatPlante } from "@/lib/etat";
 import {
   aPlacer,
   ajouterSommet,
+  lienFiche,
   planDePlante,
   plantesDeForme,
   rectangleParDefaut,
   retirerSommet,
   type Point,
   type Points,
+  type PlanDonnees,
   type PlansReponse,
 } from "@/lib/plan";
 import type { Inventaire, Plante } from "@/lib/types";
@@ -35,6 +38,7 @@ import type { Inventaire, Plante } from "@/lib/types";
 function LignePlante({
   plante,
   lieu,
+  plan,
   edition,
   choisie,
   onChoisir,
@@ -42,6 +46,7 @@ function LignePlante({
 }: {
   plante: Plante;
   lieu: string;
+  plan: PlanDonnees["id"];
   edition: boolean;
   choisie: boolean;
   onChoisir: () => void;
@@ -74,7 +79,7 @@ function LignePlante({
   }
   return (
     <li>
-      <Link href={`/plante?id=${encodeURIComponent(plante.id)}`} className="plan-plante">
+      <Link href={lienFiche(plante, plan)} className="plan-plante">
         <span className="plan-plante-point" style={{ background: etat.feuille }} aria-hidden="true" />
         <span className="plan-plante-nom">{plante.nom}</span>
         <span className="douce">{lieu}</span>
@@ -84,10 +89,12 @@ function LignePlante({
   );
 }
 
-export default function PlanPage() {
+function PlanInterne() {
   const plans = useEcran<PlansReponse>("/plans");
   const inventaire = useEcran<Inventaire>("/inventory");
-  const [actif, setActif] = useState<"interieur" | "exterieur">("interieur");
+  // Back from a fiche: `?plan=exterieur` reopens the right tab.
+  const voulu = useSearchParams().get("plan");
+  const [actif, setActif] = useState<"interieur" | "exterieur">(voulu === "exterieur" ? "exterieur" : "interieur");
   const [selection, setSelection] = useState<string | null>(null);
   const [edition, setEdition] = useState(false);
   const [aPoser, setAPoser] = useState<string | null>(null);
@@ -215,6 +222,7 @@ export default function PlanPage() {
               aPoser={aPoser}
               onPoser={(position) => aPoser !== null && void poser(aPoser, position)}
               onDeplacer={(id, position) => void poser(id, position)}
+              lieu={lieu}
             />
             {probleme !== null && (
               <p className="plan-probleme" role="alert">
@@ -284,6 +292,7 @@ export default function PlanPage() {
                       key={p.id}
                       plante={p}
                       lieu={lieu(p)}
+                      plan={plan.id}
                       edition={edition}
                       choisie={aPoser === p.id}
                       onChoisir={() => setAPoser(aPoser === p.id ? null : p.id)}
@@ -298,5 +307,14 @@ export default function PlanPage() {
         </>
       )}
     </Cadre>
+  );
+}
+
+export default function PlanPage() {
+  // useSearchParams needs a Suspense boundary under static export.
+  return (
+    <Suspense fallback={<FeuilleAttente chargement />}>
+      <PlanInterne />
+    </Suspense>
   );
 }

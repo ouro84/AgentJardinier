@@ -7,9 +7,9 @@
 
 "use client";
 
-import { useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Icone } from "./Icone";
+import { MiniFichePlan } from "./MiniFichePlan";
 import { etatPlante } from "@/lib/etat";
 import {
   borner,
@@ -21,6 +21,9 @@ import {
   estPlacee,
   estZoome,
   plantesDeForme,
+  regrouper,
+  vueSurGroupe,
+  ZOOM_MAX,
   positionSurPlan,
   versPourcentage,
   vueComplete,
@@ -86,6 +89,7 @@ export function PlanVue({
   sommet = null,
   onSommet,
   onFormeChangee,
+  lieu = (p) => p.piece,
 }: {
   plan: PlanDonnees;
   plantes: Plante[];
@@ -103,6 +107,8 @@ export function PlanVue({
   sommet?: number | null;
   onSommet?: (index: number | null) => void;
   onFormeChangee?: (id: string, points: Points) => void;
+  // Where a plant lives, for the mini fiche.
+  lieu?: (plante: Plante) => string;
 }) {
   const complete = vueComplete(plan);
   const [vue, setVue] = useState<Vue>(complete);
@@ -111,6 +117,9 @@ export function PlanVue({
   const glisse = useRef(false);
   const ecartPincement = useRef<number | null>(null);
   // The pastille being dragged and where it is now (plan units).
+  // Plants whose mini fiche is open (one pastille, or a group that cannot split).
+  const [ouverts, setOuverts] = useState<string[] | null>(null);
+  const [largeurEcran, setLargeurEcran] = useState(600);
   const [tire, setTire] = useState<{ id: string; point: Point } | null>(null);
   const tireDepuis = useRef<Point | null>(null);
   // Shape being reshaped: its draft points, and where the drag started.
@@ -122,6 +131,15 @@ export function PlanVue({
     pointEcran: Point;
     points: Points;
   } | null>(null);
+
+  useEffect(() => {
+    const el = svg.current;
+    if (el === null || typeof ResizeObserver === "undefined") return;
+    const obs = new ResizeObserver(() => setLargeurEcran(el.getBoundingClientRect().width || 600));
+    obs.observe(el);
+    setLargeurEcran(el.getBoundingClientRect().width || 600);
+    return () => obs.disconnect();
+  }, []);
 
   const taille = Math.max(plan.largeur, plan.hauteur);
   const police = taille / 48;
@@ -191,7 +209,9 @@ export function PlanVue({
   }
 
   function surClic(e: React.MouseEvent) {
-    if (!edition || aPoser === null || glisse.current || onPoser === undefined) return;
+    if (glisse.current) return;
+    if (aPoser === null) setOuverts(null); // a tap on the plan closes the mini fiche
+    if (!edition || aPoser === null || onPoser === undefined) return;
     onPoser(versPourcentage(plan, versPlan(e.clientX, e.clientY)));
   }
 
@@ -213,6 +233,7 @@ export function PlanVue({
     const depart = tireDepuis.current;
     const bouge = depart !== null && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) >= SEUIL_GLISSE;
     if (bouge && onDeplacer !== undefined) onDeplacer(tire.id, versPourcentage(plan, tire.point));
+    if (!bouge) setOuverts([tire.id]);
     tireDepuis.current = null;
     setTire(null);
   }
@@ -275,8 +296,35 @@ export function PlanVue({
   const visibles = modeFormes ? plan.formes : plan.formes.filter((f) => !f.masque);
   const placees = plantes.filter((p) => estPlacee(p, plan));
 
+  // Pastilles keep the same size on screen whatever the zoom; close ones merge
+  // into a numbered group that splits as the plan is zoomed in.
+  const unite = vue.w / Math.max(largeurEcran, 1);
+  const rPastille = (edition ? 13 : 11) * unite;
+  const rGroupe = 16 * unite;
+  const reperes = placees.map((p) => ({
+    id: p.id,
+    point: tire !== null && tire.id === p.id ? tire.point : positionSurPlan(plan, p.position as Point),
+  }));
+  const groupes = [
+    ...regrouper(
+      reperes.filter((r) => tire === null || r.id !== tire.id),
+      rPastille * 2.4,
+    ),
+    ...reperes.filter((r) => tire !== null && r.id === tire.id).map((r) => ({ ids: [r.id], centre: r.point })),
+  ];
+
+  function ouvrirGroupe(ids: string[], centreGroupe: Point, peutSeparer: boolean) {
+    if (!peutSeparer) {
+      setOuverts(ids);
+      return;
+    }
+    const membres = reperes.filter((r) => ids.includes(r.id)).map((r) => r.point);
+    setVue((v) => vueSurGroupe(v, complete, membres.length > 0 ? membres : [centreGroupe]));
+  }
+
   return (
     <div className="plan-cadre">
+      <div className="plan-scene">
       <svg
         ref={svg}
         style={{ aspectRatio: `${complete.w} / ${complete.h}` }}
@@ -315,6 +363,7 @@ export function PlanVue({
           const largeurForme = Math.max(...points.map((p) => p[0])) - Math.min(...points.map((p) => p[0]));
           const taillePolice = Math.min(
             forme.type !== "decor" ? police : police * 0.8,
+            17 * unite, // never bigger than 17 px on screen: a zoomed-in plan stays readable
             Math.max(police * 0.5, largeurForme / (Math.max(libelle.length, 4) * 0.62)),
           );
           return (
@@ -387,18 +436,73 @@ export function PlanVue({
               ));
             })}
 
-        {placees.map((plante) => {
-          const enCours = tire !== null && tire.id === plante.id ? tire.point : null;
-          const spot = enCours ?? positionSurPlan(plan, plante.position as Point);
+        {groupes.map((g) => {
+          if (g.ids.length > 1) {
+            const peutSeparer = vue.w > complete.w / ZOOM_MAX + 1e-6;
+            return (
+              <g
+                key={g.ids.join("+")}
+                className="plan-groupe"
+                role="button"
+                tabIndex={0}
+                aria-label={`${g.ids.length} plantes, ${peutSeparer ? "zoomer pour les séparer" : "voir la liste"}`}
+                pointerEvents={modeFormes ? "none" : undefined}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  ouvrirGroupe(g.ids, g.centre, peutSeparer);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    ouvrirGroupe(g.ids, g.centre, peutSeparer);
+                  }
+                }}
+              >
+                <circle cx={g.centre.x} cy={g.centre.y} r={rGroupe} className="plan-groupe-rond" vectorEffect="non-scaling-stroke" />
+                <text
+                  x={g.centre.x}
+                  y={g.centre.y}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={rGroupe * 1.05}
+                  className="plan-groupe-nombre"
+                  pointerEvents="none"
+                >
+                  {g.ids.length}
+                </text>
+              </g>
+            );
+          }
+          const plante = placees.find((p) => p.id === g.ids[0]);
+          if (plante === undefined) return null;
+          const spot = g.centre;
           const etat = etatPlante(plante);
+          const choisie = ouverts !== null && ouverts.includes(plante.id);
           const rond = (
-            <circle
-              cx={spot.x}
-              cy={spot.y}
-              r={taille / (edition ? 60 : 80)}
-              className={`plan-pastille${edition ? " plan-pastille--mobile" : ""}`}
-              style={{ fill: etat.feuille }}
-            />
+            <>
+              {choisie && <circle cx={spot.x} cy={spot.y} r={rPastille * 1.7} className="plan-pastille-halo" vectorEffect="non-scaling-stroke" />}
+              <circle
+                cx={spot.x}
+                cy={spot.y}
+                r={rPastille}
+                className={`plan-pastille${edition ? " plan-pastille--mobile" : ""}`}
+                style={{ fill: etat.feuille }}
+              />
+              {choisie && (
+                <text
+                  x={spot.x + rPastille * 2.1}
+                  y={spot.y}
+                  dominantBaseline="central"
+                  fontSize={13 * unite}
+                  className="plan-libelle plan-libelle--plante"
+                  style={{ strokeWidth: 4 * unite }}
+                  pointerEvents="none"
+                >
+                  {plante.nom}
+                </text>
+              )}
+            </>
           );
           if (modeFormes) {
             return (
@@ -424,9 +528,27 @@ export function PlanVue({
             );
           }
           return (
-            <Link key={plante.id} href={`/plante?id=${encodeURIComponent(plante.id)}`} aria-label={`${plante.nom} · ${etat.libelle}`}>
+            <g
+              key={plante.id}
+              className="plan-point"
+              role="button"
+              tabIndex={0}
+              aria-pressed={choisie}
+              aria-label={`${plante.nom} · ${etat.libelle}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOuverts(choisie ? null : [plante.id]);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setOuverts(choisie ? null : [plante.id]);
+                }
+              }}
+            >
               {rond}
-            </Link>
+            </g>
           );
         })}
       </svg>
@@ -449,6 +571,15 @@ export function PlanVue({
           <Icone nom="grid_view" taille={20} />
         </button>
       </div>
+      </div>
+      {ouverts !== null && (
+        <MiniFichePlan
+          plantes={plantes.filter((p) => ouverts.includes(p.id))}
+          plan={plan.id}
+          lieu={lieu}
+          onFermer={() => setOuverts(null)}
+        />
+      )}
     </div>
   );
 }

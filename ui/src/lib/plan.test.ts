@@ -7,6 +7,8 @@ import {
   ajouterSommet,
   borner,
   centre,
+  regrouper,
+  vueSurGroupe,
   coinRose,
   deplacer,
   deplacerPoints,
@@ -165,5 +167,48 @@ describe("coinRose", () => {
 
   it("ignores hidden shapes", () => {
     expect(coinRose(plan([{ ...forme(carre(850, 0, 150)), masque: true }]))).toBe("haut-droite");
+  });
+});
+
+describe("regrouper", () => {
+  const r = (id: string, x: number, y: number) => ({ id, point: { x, y } });
+
+  it("keeps distant pastilles apart", () => {
+    const g = regrouper([r("a", 0, 0), r("b", 100, 0)], 30);
+    expect(g.map((x) => x.ids)).toEqual([["a"], ["b"]]);
+  });
+
+  it("merges close ones into one group at their mean", () => {
+    const g = regrouper([r("a", 0, 0), r("b", 10, 0), r("c", 500, 500)], 30);
+    expect(g).toHaveLength(2);
+    expect(g[0].ids).toEqual(["a", "b"]);
+    expect(g[0].centre).toEqual({ x: 5, y: 0 });
+  });
+
+  it("splits again when the radius shrinks (zoom in)", () => {
+    const pts = [r("a", 0, 0), r("b", 10, 0)];
+    expect(regrouper(pts, 30)).toHaveLength(1);
+    expect(regrouper(pts, 5)).toHaveLength(2);
+  });
+
+  it("does not depend on the input order", () => {
+    const a = regrouper([r("b", 10, 0), r("a", 0, 0)], 30);
+    const b = regrouper([r("a", 0, 0), r("b", 10, 0)], 30);
+    expect(a).toEqual(b);
+  });
+});
+
+describe("vueSurGroupe", () => {
+  const complete = { x: 0, y: 0, w: 1000, h: 500 };
+
+  it("zooms in on the group", () => {
+    const v = vueSurGroupe(complete, complete, [{ x: 500, y: 250 }, { x: 520, y: 250 }]);
+    expect(v.w).toBeLessThan(complete.w);
+    expect(v.x + v.w / 2).toBeCloseTo(510, 0);
+  });
+
+  it("never goes past the maximum zoom", () => {
+    const v = vueSurGroupe(complete, complete, [{ x: 500, y: 250 }]);
+    expect(v.w).toBeGreaterThanOrEqual(complete.w / 6 - 1e-6);
   });
 });
