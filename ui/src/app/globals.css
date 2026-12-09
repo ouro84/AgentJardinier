@@ -341,8 +341,8 @@ h3 {
   inset: auto 0 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(5, 1fr); /* five entries since the Plan */
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--surface) 95%, transparent);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--bord);
@@ -3567,7 +3567,7 @@ a.carte-signal:hover {
 /* Plan (ADR 0017): SVG plan, compass, zoom tools and the plant list */
 .plan-cadre {
   position: relative;
-  background: var(--conteneur);
+  background: var(--surface);
   border: 1px solid var(--bord);
   border-radius: var(--r-lg);
   overflow: hidden;
@@ -3576,45 +3576,82 @@ a.carte-signal:hover {
 .plan-svg {
   display: block;
   width: 100%;
-  height: min(62vh, 640px);
+  height: auto;
+  min-height: 300px; /* keeps the zoom buttons off the drawing on a phone */
+  max-height: 70vh;
   touch-action: none;
   user-select: none;
   cursor: grab;
 }
 
+.plan-grille-point {
+  fill: var(--bord-fort);
+}
+
+/* Walls: a room is a pale tile with a firm outline. */
 .plan-forme {
-  stroke-width: 1.5px;
-  stroke: var(--bord-fort);
+  stroke-width: 2px;
+  stroke: var(--outline);
+  stroke-linejoin: round;
   transition: fill var(--t-etat), stroke var(--t-etat);
 }
 
 .plan-forme--piece {
-  fill: var(--sauge);
+  fill: var(--tuile);
   cursor: pointer;
 }
 
 .plan-forme--zone {
-  fill: var(--teal-fond);
-  stroke: var(--teal);
-  stroke-dasharray: 6 4;
+  fill: var(--sauge);
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-dasharray: 7 5;
   cursor: pointer;
 }
 
 .plan-forme--decor {
   fill: var(--conteneur-haut);
-  stroke: var(--outline);
+  stroke: var(--bord-fort);
+  stroke-width: 1.5px;
   pointer-events: none;
+}
+
+.plan-forme--jardin {
+  fill: var(--sauge);
+  stroke: var(--secondaire);
+  stroke-width: 1.5px;
+  opacity: 0.85;
+}
+
+.plan-forme--bati {
+  fill: var(--terre-fond);
+  stroke: var(--terre);
+  stroke-width: 2.5px;
+}
+
+.plan-forme--eau {
+  fill: var(--teal-fond);
+  stroke: var(--teal);
+  stroke-width: 2px;
+}
+
+.plan-forme--dalle {
+  fill: var(--conteneur);
+  stroke: var(--outline);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 4;
 }
 
 .plan-forme--piece:hover,
 .plan-forme--zone:hover {
+  fill: var(--sauge);
   stroke: var(--primaire);
 }
 
 .plan-forme--active {
-  fill: var(--tuile);
+  fill: var(--sauge);
   stroke: var(--primaire);
-  stroke-width: 3px;
+  stroke-width: 3.5px;
   stroke-dasharray: none;
 }
 
@@ -3627,15 +3664,17 @@ a.carte-signal:hover {
   fill: var(--encre);
   font-family: var(--f-texte);
   font-weight: 600;
+  letter-spacing: 0.01em;
   paint-order: stroke;
   stroke: var(--surface);
-  stroke-width: 3px;
+  stroke-width: 4px;
   stroke-linejoin: round;
 }
 
 .plan-libelle--decor {
   fill: var(--encre-douce);
   font-weight: 500;
+  font-style: italic;
 }
 
 .plan-compte {
@@ -3645,24 +3684,50 @@ a.carte-signal:hover {
 
 .plan-pastille {
   stroke: var(--surface);
-  stroke-width: 2px;
+  stroke-width: 2.5px;
   vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
 }
 
+/* Compass rose: sits in the emptiest corner of the plan. */
 .plan-rose {
   position: absolute;
+  width: 76px;
+  height: 76px;
+  pointer-events: none;
+}
+
+.plan-rose--haut-droite {
   top: 10px;
   right: 10px;
-  width: 56px;
-  height: 56px;
-  pointer-events: none;
+}
+
+.plan-rose--bas-droite {
+  bottom: 10px;
+  right: 10px;
+}
+
+.plan-rose--haut-gauche {
+  top: 10px;
+  left: 10px;
+}
+
+.plan-rose--bas-gauche {
+  bottom: 10px;
+  left: 64px;
 }
 
 .plan-rose-fond {
   fill: var(--tuile);
   stroke: var(--bord-fort);
   stroke-width: 1px;
-  opacity: 0.92;
+  opacity: 0.94;
+}
+
+.plan-rose-graduation {
+  stroke: var(--outline);
+  stroke-width: 0.8px;
+  stroke-linecap: round;
 }
 
 .plan-rose-nord {
@@ -3671,13 +3736,19 @@ a.carte-signal:hover {
 
 .plan-rose-sud {
   fill: var(--outline);
-  opacity: 0.55;
+  opacity: 0.4;
+}
+
+.plan-rose-centre {
+  fill: var(--tuile);
+  stroke: var(--outline);
+  stroke-width: 0.6px;
 }
 
 .plan-rose-lettre {
-  fill: var(--encre);
+  fill: var(--terre);
   font-family: var(--f-texte);
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
 }
 

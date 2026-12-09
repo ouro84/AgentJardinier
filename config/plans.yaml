@@ -26,7 +26,10 @@
 # en-tête ; un changement à la main demande un docker restart.
 #
 # Formes de départ tracées d'après les captures d'Arnaud (2026-12-09) ; les
-# zones extérieures sont posées « à peu près », à ajuster dans l'éditeur.
+# zones extérieures sont posées « à peu près », à ajuster dans l'éditeur. La
+# maison du plan extérieur reprend le contour du scan LiDAR du plan intérieur,
+# tourné, mis à l'échelle et calé sur le toit du satellite (recouvrement 88 %).
+# `style` (decor seulement) : jardin, bati, eau ou dalle.
 
 plans:
   interieur:
@@ -55,9 +58,9 @@ plans:
     hauteur: 1458
     nord: 0
     formes:
-      - {id: parcelle, type: decor, label: Parcelle, points: [[283, 682], [1135, 28], [1743, 833], [703, 1428]]}
-      - {id: piscine, type: decor, label: Piscine, points: [[715, 880], [935, 765], [1060, 975], [865, 1125]]}
-      - {id: maison, type: decor, label: Maison, points: [[848, 448], [1070, 318], [1245, 628], [1285, 610], [1348, 730], [1157, 846], [1140, 852]]}
-      - {id: terrasse_sud, type: decor, label: Terrasse, points: [[1157, 846], [1340, 750], [1375, 810], [1180, 905]]}
+      - {id: parcelle, type: decor, style: jardin, label: Parcelle, points: [[283, 682], [1135, 28], [1743, 833], [703, 1428]]}
+      - {id: piscine, type: decor, style: eau, label: Piscine, points: [[715, 880], [935, 765], [1060, 975], [865, 1125]]}
+      - {id: maison, type: decor, style: bati, label: Maison, points: [[1056, 321], [1261, 635], [1280, 623], [1349, 728], [1201, 824], [1133, 718], [1067, 761], [863, 447]]}
+      - {id: dalle_sud, type: decor, style: dalle, label: Dalle sud, points: [[1357, 740], [1209, 836], [1242, 886], [1390, 790]]}
       - {id: massif, type: zone, ref: massif, points: [[1120, 120], [1330, 300], [1470, 540], [1290, 600], [1090, 320]]}
-      - {id: terrasse, type: zone, ref: terrasse, points: [[857, 604], [918, 573], [1145, 850], [1041, 918]]}
+      - {id: terrasse, type: zone, ref: terrasse, points: [[924, 541], [1100, 811], [1029, 857], [853, 587]]}

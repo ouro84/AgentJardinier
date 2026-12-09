@@ -37,6 +37,8 @@ def serialize(registry: PlanRegistry, header: str = _HEADER) -> str:
             if shape.label is not None:
                 entry["label"] = shape.label
             entry["points"] = [[_num(x), _num(y)] for x, y in shape.points]
+            if shape.style is not None:
+                entry["style"] = shape.style
             if shape.masque:
                 entry["masque"] = True
             formes.append(entry)

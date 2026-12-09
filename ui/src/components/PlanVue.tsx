@@ -14,6 +14,7 @@ import { etatPlante } from "@/lib/etat";
 import {
   borner,
   centre,
+  coinRose,
   deplacer,
   deplacerPoints,
   deplacerSommet,
@@ -24,6 +25,7 @@ import {
   versPourcentage,
   vueComplete,
   zoomer,
+  type Coin,
   type FormePlan,
   type PlanDonnees,
   type Point,
@@ -35,17 +37,38 @@ import type { Plante } from "@/lib/types";
 // A press that moves less than this (px) is a tap, not a drag.
 const SEUIL_GLISSE = 5;
 
-function Rose({ nord }: { nord: number }) {
+// The compass rose: a fine ring with eight ticks and a slim needle turned to
+// the north of the plan; the N stays upright beside the needle's tip.
+function Rose({ nord, coin }: { nord: number; coin: Coin }) {
+  const a = (nord * Math.PI) / 180;
+  const lettre = { x: 21.5 * Math.sin(a), y: -21.5 * Math.cos(a) };
   return (
-    <svg className="plan-rose" viewBox="-30 -30 60 60" role="img" aria-label="Rose des vents : le nord est indiqué par la flèche">
-      <circle r="27" className="plan-rose-fond" />
+    <svg
+      className={`plan-rose plan-rose--${coin}`}
+      viewBox="-32 -32 64 64"
+      role="img"
+      aria-label="Rose des vents : le nord est indiqué par la flèche rouge"
+    >
+      <circle r="30" className="plan-rose-fond" />
       <g transform={`rotate(${nord})`}>
-        <path d="M0 -22 L7 4 L0 0 L-7 4 Z" className="plan-rose-nord" />
-        <path d="M0 22 L7 -4 L0 0 L-7 -4 Z" className="plan-rose-sud" />
-        <text y="-24" textAnchor="middle" className="plan-rose-lettre">
-          N
-        </text>
+        {Array.from({ length: 8 }, (_, k) => (
+          <line
+            key={k}
+            x1="0"
+            x2="0"
+            y1="-27.5"
+            y2={k % 2 === 0 ? -24.5 : -26}
+            transform={`rotate(${k * 45})`}
+            className="plan-rose-graduation"
+          />
+        ))}
+        <path d="M0 -16 L4 0 L-4 0 Z" className="plan-rose-nord" />
+        <path d="M0 16 L4 0 L-4 0 Z" className="plan-rose-sud" />
+        <circle r="1.6" className="plan-rose-centre" />
       </g>
+      <text x={lettre.x} y={lettre.y} textAnchor="middle" dominantBaseline="central" className="plan-rose-lettre">
+        N
+      </text>
     </svg>
   );
 }
@@ -256,6 +279,7 @@ export function PlanVue({
     <div className="plan-cadre">
       <svg
         ref={svg}
+        style={{ aspectRatio: `${complete.w} / ${complete.h}` }}
         className={`plan-svg${edition && aPoser !== null ? " plan-svg--pose" : ""}`}
         viewBox={`${vue.x} ${vue.y} ${vue.w} ${vue.h}`}
         role="group"
@@ -267,6 +291,19 @@ export function PlanVue({
         onPointerUp={surRelache}
         onPointerCancel={surRelache}
       >
+        <defs>
+          <pattern id="plan-grille" width={taille / 40} height={taille / 40} patternUnits="userSpaceOnUse">
+            <circle cx={taille / 80} cy={taille / 80} r={taille / 1100} className="plan-grille-point" />
+          </pattern>
+        </defs>
+        <rect
+          x={complete.x}
+          y={complete.y}
+          width={complete.w}
+          height={complete.h}
+          fill="url(#plan-grille)"
+          pointerEvents="none"
+        />
         {visibles.map((forme) => {
           const interactive = forme.type !== "decor" || modeFormes;
           const dedans = plantesDeForme(forme, plantes).length;
@@ -274,11 +311,17 @@ export function PlanVue({
           const milieu = centre(points);
           const actif = selection === forme.id;
           const libelle = forme.label ?? "";
+          // A name never runs past its shape: the type shrinks to the width.
+          const largeurForme = Math.max(...points.map((p) => p[0])) - Math.min(...points.map((p) => p[0]));
+          const taillePolice = Math.min(
+            forme.type !== "decor" ? police : police * 0.8,
+            Math.max(police * 0.5, largeurForme / (Math.max(libelle.length, 4) * 0.62)),
+          );
           return (
             <g key={forme.id}>
               <polygon
                 points={points.map((p) => p.join(",")).join(" ")}
-                className={`plan-forme plan-forme--${forme.type}${actif ? " plan-forme--active" : ""}${forme.masque ? " plan-forme--masque" : ""}`}
+                className={`plan-forme plan-forme--${forme.type}${forme.style !== null ? ` plan-forme--${forme.style}` : ""}${actif ? " plan-forme--active" : ""}${forme.masque ? " plan-forme--masque" : ""}`}
                 vectorEffect="non-scaling-stroke"
                 role={interactive ? "button" : undefined}
                 tabIndex={interactive ? 0 : undefined}
@@ -307,12 +350,12 @@ export function PlanVue({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   className={`plan-libelle${forme.type !== "decor" ? "" : " plan-libelle--decor"}`}
-                  fontSize={forme.type !== "decor" ? police : police * 0.8}
+                  fontSize={taillePolice}
                   pointerEvents="none"
                 >
                   {libelle}
                   {forme.type !== "decor" && dedans > 0 && (
-                    <tspan x={milieu.x} dy={police * 1.25} className="plan-compte" fontSize={police * 0.85}>
+                    <tspan x={milieu.x} dy={taillePolice * 1.3} className="plan-compte" fontSize={taillePolice * 0.8}>
                       {dedans} plante{dedans > 1 ? "s" : ""}
                     </tspan>
                   )}
@@ -388,7 +431,7 @@ export function PlanVue({
         })}
       </svg>
 
-      <Rose nord={plan.nord} />
+      <Rose nord={plan.nord} coin={coinRose(plan)} />
 
       <div className="plan-outils" role="group" aria-label="Zoom du plan">
         <button type="button" onClick={() => zoomerAuCentre(1.5)} aria-label="Zoom avant">

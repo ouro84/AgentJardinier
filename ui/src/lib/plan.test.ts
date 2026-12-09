@@ -7,6 +7,7 @@ import {
   ajouterSommet,
   borner,
   centre,
+  coinRose,
   deplacer,
   deplacerPoints,
   deplacerSommet,
@@ -24,9 +25,9 @@ import {
 } from "./plan";
 import type { Plante } from "./types";
 
-const salon: FormePlan = { id: "salon", type: "piece", ref: "climate.salon", label: "Salon", points: [[0, 0], [100, 0], [100, 50]], masque: false };
-const massif: FormePlan = { id: "massif", type: "zone", ref: "massif", label: "Massif", points: [[0, 0], [10, 0], [10, 10]], masque: false };
-const mur: FormePlan = { id: "mur", type: "decor", ref: null, label: null, points: [[0, 0], [10, 0], [10, 10]], masque: false };
+const salon: FormePlan = { id: "salon", type: "piece", ref: "climate.salon", label: "Salon", points: [[0, 0], [100, 0], [100, 50]], masque: false, style: null };
+const massif: FormePlan = { id: "massif", type: "zone", ref: "massif", label: "Massif", points: [[0, 0], [10, 0], [10, 10]], masque: false, style: null };
+const mur: FormePlan = { id: "mur", type: "decor", ref: null, label: null, points: [[0, 0], [10, 0], [10, 10]], masque: false, style: null };
 
 const interieur: PlanDonnees = { id: "interieur", label: "Maison", largeur: 200, hauteur: 100, nord: 315, formes: [salon, mur] };
 const exterieur: PlanDonnees = { id: "exterieur", label: "Jardin", largeur: 200, hauteur: 100, nord: 0, formes: [massif] };
@@ -146,5 +147,23 @@ describe("shape editing", () => {
   it("keeps at least three vertices", () => {
     expect(retirerSommet(carre, 0)).toHaveLength(3);
     expect(retirerSommet(retirerSommet(carre, 0), 0)).toHaveLength(3);
+  });
+});
+
+describe("coinRose", () => {
+  const carre = (x: number, y: number, c: number): [number, number][] => [[x, y], [x + c, y], [x + c, y + c], [x, y + c]];
+  const forme = (points: [number, number][]): FormePlan => ({ ...salon, points });
+  const plan = (formes: FormePlan[]): PlanDonnees => ({ ...interieur, largeur: 1000, hauteur: 600, formes });
+
+  it("keeps the top right when nothing is under it", () => {
+    expect(coinRose(plan([forme(carre(100, 100, 300))]))).toBe("haut-droite");
+  });
+
+  it("moves the compass off a shape that sits in the top right corner", () => {
+    expect(coinRose(plan([forme(carre(850, 0, 150))]))).toBe("bas-droite");
+  });
+
+  it("ignores hidden shapes", () => {
+    expect(coinRose(plan([{ ...forme(carre(850, 0, 150)), masque: true }]))).toBe("haut-droite");
   });
 });

@@ -26,6 +26,8 @@ DEFAULT_PLANS_PATH = Path("config/plans.yaml")
 
 PLAN_IDS = ("interieur", "exterieur")
 SHAPE_TYPES = ("piece", "zone", "decor")
+# How a decor shape is drawn: garden ground, building, water, paving.
+DECOR_STYLES = ("jardin", "bati", "eau", "dalle")
 ABRIS_VALEURS = rooms.ABRIS
 _ID_PATTERN = re.compile(r"[a-z0-9_]+")
 _TOP_KEYS = {"plans", "pieces", "zones"}  # pieces/zones are read by rooms.py
@@ -41,6 +43,7 @@ class Shape:
     # registry gives (a hand-written room can be renamed on the plan only).
     label: str | None = None
     masque: bool = False  # visual only: hidden shapes stay in the data
+    style: str | None = None  # decor only, one of DECOR_STYLES
 
 
 @dataclass(frozen=True)
@@ -91,7 +94,7 @@ def _points(raw: Any, where: str, largeur: float, hauteur: float) -> tuple[tuple
 def _shape(raw: Any, where: str, plan_id: str, largeur: float, hauteur: float) -> Shape:
     if not isinstance(raw, dict):
         raise ValueError(f"{where} must be a mapping")
-    unknown = set(raw) - {"id", "type", "ref", "label", "points", "masque"}
+    unknown = set(raw) - {"id", "type", "ref", "label", "points", "masque", "style"}
     if unknown:
         raise ValueError(f"{where}: unknown fields {sorted(unknown)}")
     shape_id = raw.get("id")
@@ -122,6 +125,9 @@ def _shape(raw: Any, where: str, plan_id: str, largeur: float, hauteur: float) -
                 raise ValueError(f"{where}: a zone shape belongs to the 'exterieur' plan")
             if rooms.zone_by_id(ref) is None:
                 raise ValueError(f"{where}: {ref!r} is not a zone of the registry")
+    style = raw.get("style")
+    if style is not None and (shape_type != "decor" or style not in DECOR_STYLES):
+        raise ValueError(f"{where}: 'style' applies to a decor shape and is one of {list(DECOR_STYLES)}")
     masque = raw.get("masque", False)
     if not isinstance(masque, bool):
         raise ValueError(f"{where}: 'masque' must be a boolean")
@@ -132,6 +138,7 @@ def _shape(raw: Any, where: str, plan_id: str, largeur: float, hauteur: float) -
         ref=ref,
         label=None if label is None else label.strip(),
         masque=masque,
+        style=style,
     )
 
 
@@ -229,6 +236,7 @@ def plans_payload(registry: PlanRegistry) -> dict[str, object]:
                         "label": label(s),
                         "points": [list(p) for p in s.points],
                         "masque": s.masque,
+                        "style": s.style,
                     }
                     for s in plan.shapes
                 ],

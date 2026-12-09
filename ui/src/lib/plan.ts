@@ -15,6 +15,8 @@ export interface FormePlan {
   label: string | null;
   points: [number, number][];
   masque: boolean;
+  // Decor only: how it is drawn (garden ground, building, water, paving).
+  style: "jardin" | "bati" | "eau" | "dalle" | null;
 }
 
 export interface PlanDonnees {
@@ -188,4 +190,47 @@ export function ajouterSommet(points: Points): Points {
 // A shape keeps at least three vertices.
 export function retirerSommet(points: Points, index: number): Points {
   return points.length <= 3 ? points : points.filter((_, i) => i !== index);
+}
+
+// -- Compass rose corner ----------------------------------------------------------
+
+export type Coin = "haut-droite" | "bas-droite" | "haut-gauche" | "bas-gauche";
+
+export function dansPolygone(point: Point, points: Points): boolean {
+  let dedans = false;
+  points.forEach(([x1, y1], i) => {
+    const [x2, y2] = points[(i + 1) % points.length];
+    if (y1 > point.y !== y2 > point.y && point.x < ((x2 - x1) * (point.y - y1)) / (y2 - y1) + x1) dedans = !dedans;
+  });
+  return dedans;
+}
+
+// The corner of the plan with the least drawing under it, so that the compass
+// never hides a room. Ties keep the order top right, bottom right, top left,
+// bottom left.
+export function coinRose(plan: PlanDonnees): Coin {
+  const cote = Math.max(plan.largeur, plan.hauteur) * 0.14;
+  const coins: { coin: Coin; x0: number; y0: number }[] = [
+    { coin: "haut-droite", x0: plan.largeur - cote, y0: 0 },
+    { coin: "bas-droite", x0: plan.largeur - cote, y0: plan.hauteur - cote },
+    { coin: "haut-gauche", x0: 0, y0: 0 },
+    { coin: "bas-gauche", x0: 0, y0: plan.hauteur - cote },
+  ];
+  const formes = plan.formes.filter((f) => !f.masque);
+  let meilleur = coins[0].coin;
+  let moins = Infinity;
+  for (const { coin, x0, y0 } of coins) {
+    let sous = 0;
+    for (let i = 0; i < 6; i++) {
+      for (let j = 0; j < 6; j++) {
+        const p = { x: x0 + ((i + 0.5) / 6) * cote, y: y0 + ((j + 0.5) / 6) * cote };
+        if (formes.some((f) => dansPolygone(p, f.points))) sous++;
+      }
+    }
+    if (sous < moins) {
+      moins = sous;
+      meilleur = coin;
+    }
+  }
+  return meilleur;
 }
