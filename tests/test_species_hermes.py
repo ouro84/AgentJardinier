@@ -6,7 +6,7 @@ write tool will set it after opening the URLs.
 
 import pytest
 
-from agentjardinier.species import AUTEUR_HERMES, SourceCitee, SpeciesError, fiche_depuis_dict
+from agentjardinier.species import AUTEUR_HERMES, SourceCitee, SpeciesError, contenu_de, fiche_depuis_dict
 
 DATE = "2026-11-30T10:00:00+00:00"
 
@@ -196,3 +196,40 @@ def test_seed_texts_keep_their_inline_quotes():
         revise_le=DATE,
     )
     assert "«" in fiche.arrosage
+
+
+# --- Outdoor species: winter text (ADR 0014 amendment, 2026-12-09) ---
+
+
+def test_fiche_may_carry_a_winter_text_and_a_hardiness_threshold():
+    fiche = fiche_depuis_dict(
+        _brut(exigences={"froid": -5}, hivernage="Rustique en pleine terre ; en pot, à abriter de la pluie."),
+        auteur=AUTEUR_HERMES,
+        revise_le=DATE,
+    )
+    assert fiche.hivernage == "Rustique en pleine terre ; en pot, à abriter de la pluie."
+    assert fiche.exigences["froid"] == -5.0
+    assert contenu_de(fiche)["hivernage"] == fiche.hivernage
+
+
+def test_fiche_without_winter_text_has_none():
+    assert fiche_depuis_dict(_brut(), auteur=AUTEUR_HERMES, revise_le=DATE).hivernage is None
+    assert fiche_depuis_dict(_brut(hivernage="  "), auteur=AUTEUR_HERMES, revise_le=DATE).hivernage is None
+
+
+def test_hermes_winter_text_stays_short_and_unquoted():
+    with pytest.raises(SpeciesError, match="hivernage"):
+        fiche_depuis_dict(_brut(hivernage="x" * 301), auteur=AUTEUR_HERMES, revise_le=DATE)
+    with pytest.raises(SpeciesError, match="hivernage"):
+        fiche_depuis_dict(_brut(hivernage="« hardy to -5 »"), auteur=AUTEUR_HERMES, revise_le=DATE)
+
+
+def test_winter_text_must_be_a_text():
+    with pytest.raises(SpeciesError, match="hivernage"):
+        fiche_depuis_dict(_brut(hivernage=["dehors"]), auteur=AUTEUR_HERMES, revise_le=DATE)
+
+
+def test_the_served_schema_asks_for_the_winter_text():
+    from agentjardinier.enrichment import SCHEMA_FICHE
+
+    assert "hivernage" in SCHEMA_FICHE

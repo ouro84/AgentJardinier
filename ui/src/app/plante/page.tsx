@@ -585,6 +585,11 @@ function Exigences({
         <div className="exigence exigence--large">
           <span>Fiche de l&apos;espèce</span>
           {plante.fiche.note !== null && <b>{plante.fiche.note}</b>}
+          {plante.fiche.hivernage != null && (
+            <b>
+              Hiver : {plante.fiche.hivernage}
+            </b>
+          )}
           <small>
             Sources :{" "}
             {plante.fiche.citations.map((c, i) => (

@@ -17,6 +17,8 @@ export interface FicheResume {
   auteur: string;
   revise_le: string;
   note: string | null;
+  // Outdoor species: hardiness and winter care, written by the fiche (ADR 0014).
+  hivernage?: string | null;
 }
 
 export interface Exigence {

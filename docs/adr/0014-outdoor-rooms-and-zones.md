@@ -33,6 +33,11 @@ suivre avec le même Inventaire, les mêmes États, les mêmes Conseils et les m
   (texte, descriptif, jamais lu par une règle) et `fragile_vent` (booléen, `false` par défaut). Une
   plante d'une Pièce extérieure doit avoir une `zone` ; une plante d'une pièce d'intérieur ne peut
   pas en avoir. Seuils d'espèce : la rusticité est `exigences.froid` (précédence inchangée).
+  *Amendement du 2026-12-09* : la méthode des fiches interdisait ce seuil (écrite pour l'intérieur),
+  et les premières fiches extérieures sont sorties sans `froid` ni conduite hivernale. La méthode
+  l'autorise désormais pour une espèce de plein air (minimum supporté dehors, borne prudente) et
+  la fiche gagne une rubrique texte `hivernage` (rusticité, conduite l'hiver), affichée sur la fiche
+  plante. L'`hivernage` de l'Inventaire reste une déclaration d'Arnaud : la fiche ne le fixe pas.
 - **États** : les États `air_sec` et `air_humide` n'existent pas pour une Pièce extérieure (dehors,
   une humidité de 35 % ou de 90 % est normale). `froid` et `chaud` s'appliquent par espèce à la
   température courante de la Zone. Trois États s'y ajoutent, calculés sur les prévisions
