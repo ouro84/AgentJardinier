@@ -58,6 +58,7 @@ _OPTIONAL_FIELDS = (
     "piece_hiver",
     "arrosage_exterieur",
     "fragile_vent",
+    "position",
 )
 # Identity fields added by the DA-redesign grilling (Q13, 2026-11-22): all
 # optional, all descriptive, none read by a rule (the État computation is
@@ -108,6 +109,9 @@ class Plant:
     piece_hiver: str | None = None
     arrosage_exterieur: str | None = None
     fragile_vent: bool = False
+    # ADR 0017: where the plant sits on its plan, % of the plan's width and
+    # height (display only, never read by a rule); None = still to place.
+    position: tuple[float, float] | None = None
     a_documenter: bool = False
     # From the species fiche only (ADR 0009): calendar windows and guidance
     # that override config/calendar.yaml; never written to the YAML.
@@ -299,6 +303,23 @@ def _requirement(values: Any, context: str) -> PlantRequirements:
     return PlantRequirements(**numbers)
 
 
+def _position(raw: Any, context: str) -> tuple[float, float] | None:
+    """``position: {x, y}`` in percent of the plan (ADR 0017), or None."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or set(raw) != {"x", "y"}:
+        raise ValueError(f"{context}: 'position' must be a mapping with 'x' and 'y'")
+    values = []
+    for axis in ("x", "y"):
+        value = raw[axis]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{context}: position.{axis} must be a number, got {value!r}")
+        if not 0 <= value <= 100:
+            raise ValueError(f"{context}: position.{axis} must be within [0, 100]")
+        values.append(float(value))
+    return values[0], values[1]
+
+
 def _outdoor_fields(
     raw: dict[str, Any], piece: str, context: str
 ) -> tuple[str | None, str | None, str | None, str | None, bool]:
@@ -409,6 +430,8 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
         raw, piece, context
     )
 
+    position = _position(raw.get("position"), context)
+
     return Plant(
         id=plant_id,
         nom=nom,
@@ -432,6 +455,7 @@ def plant_from_raw(raw: Any, index: int) -> Plant:
         piece_hiver=piece_hiver,
         arrosage_exterieur=_optional_text(raw, "arrosage_exterieur", context),
         fragile_vent=fragile_vent,
+        position=position,
         a_documenter=a_documenter,
     )
 

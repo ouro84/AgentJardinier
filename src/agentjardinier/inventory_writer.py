@@ -80,6 +80,8 @@ def serialize(plants: list[Plant]) -> str:
                 entry[key] = getattr(plant, key)
         if plant.fragile_vent:
             entry["fragile_vent"] = True
+        if plant.position is not None:
+            entry["position"] = {"x": plant.position[0], "y": plant.position[1]}
         if plant.a_documenter:
             entry["a_documenter"] = True
         data.append(entry)

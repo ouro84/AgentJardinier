@@ -61,6 +61,16 @@ l'humain : elle ne change ni la Boucle, ni les États, ni les Conseils.
   (sections `pieces` et `zones`, mêmes champs que `rooms.yaml`) et le registre des Pièces fusionne
   les deux fichiers à chaque écriture, sans redémarrage. Un id ne peut figurer que dans un seul des
   deux fichiers ; en cas de doublon, le démarrage échoue avec un message clair.
+- **Placer** : `PUT /inventory/plants/{id}/position` (`plan`, `x`, `y` en %) et `DELETE` du même
+  chemin. Le serveur décide : la dernière forme de pièce ou de zone visible sous le point (le décor
+  n'est jamais un lieu) donne la pièce ou la zone de la plante. Poser une plante dans une autre pièce
+  (ou une autre zone du jardin) change sa pièce (sa zone) comme le formulaire d'édition, sans
+  Déclaration. Sortir ou rentrer une plante n'est pas un placement : un point de l'autre côté est
+  refusé et renvoie vers les Déclarations `sortie` et `rentree`, qui effacent la position. Éditer la
+  plante par le formulaire garde sa position tant que sa pièce et sa zone ne changent pas.
+- **Gestes** : au toucher, on choisit une plante dans le bac puis on touche le plan pour la poser ;
+  on déplace une plante déjà posée en glissant sa pastille. Le glisser-déposer depuis le bac n'existe
+  pas (le glisser natif ne marche pas au doigt).
 - **Écriture** : même mécanique que l'Inventaire (`inventory_writer.py`) : validation en mémoire,
   puis remplacement atomique du fichier, puis échange de l'objet en mémoire. `config/` est déjà
   inscriptible. Aucune écriture vers `rooms.yaml`, `thresholds.yaml` ni `calendar.yaml`.

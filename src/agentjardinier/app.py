@@ -23,6 +23,7 @@ import re
 import unicodedata
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -66,6 +67,7 @@ from agentjardinier.journal import (
 )
 from agentjardinier.inventory_writer import serialize, write_inventory
 from agentjardinier.movement import MOVEMENT_TYPES, MovementError, apply_movement
+from agentjardinier.placement import PlacementError, place, unplace
 from agentjardinier.light import light_overview
 from agentjardinier.llm import LlmError, analyze_photo
 from agentjardinier.outdoor import (
@@ -147,6 +149,14 @@ class DeclarationInput(BaseModel):
         except ValueError as exc:
             raise ValueError("date must be an ISO8601 timestamp") from exc
         return value
+
+
+class PositionInput(BaseModel):
+    """Where a plant is dropped on a plan (ADR 0017): percent of its size."""
+
+    plan: Literal["interieur", "exterieur"]
+    x: float = Field(ge=0, le=100)
+    y: float = Field(ge=0, le=100)
 
 
 class PlantInput(BaseModel):
@@ -794,12 +804,61 @@ def create_app(
             raise HTTPException(status_code=404, detail="Unknown plant")
         plants = list(inventory.raw_plants)
         updated = _plant_from_input(payload, plants, plant_id=plant_id, fiches=inventory.fiches)
+        before = next(p for p in plants if p.id == plant_id)
+        if (before.piece, before.zone) == (updated.piece, updated.zone):
+            # The form does not carry the position: keep it while the plant
+            # stays in the same place (ADR 0017).
+            updated = replace(updated, position=before.position)
         replaced = [updated if p.id == plant_id else p for p in plants]
         write_inventory(app.state.inventory_path, replaced)
         app.state.inventory = inventory.with_plants(replaced)
         _wake_if_ebauche(plant_id)
         _ensure_illustration(updated.espece)
         return {"id": plant_id, "nom": updated.nom}
+
+    @app.put(
+        "/inventory/plants/{plant_id}/position",
+        dependencies=[Depends(guard)],
+        description=(
+            "Pose une plante sur un plan (ADR 0017) : x et y en % du plan. La"
+            " pièce ou la Zone sous le point décide de sa place ; la poser"
+            " dans une autre pièce (ou une autre Zone) change sa pièce (sa"
+            " Zone). Sortir ou rentrer une plante reste la Déclaration"
+            " sortie ou rentrée. Même écriture atomique que l'Inventaire."
+        ),
+    )
+    def plant_place(plant_id: str, payload: PositionInput) -> dict[str, object]:
+        inventory = _writable_inventory()
+        if inventory.get(plant_id) is None:
+            raise HTTPException(status_code=404, detail="Unknown plant")
+        try:
+            plants, placed, label = place(
+                list(inventory.raw_plants),
+                plant_id,
+                app.state.plans,
+                payload.plan,
+                payload.x,
+                payload.y,
+            )
+            write_inventory(app.state.inventory_path, plants)
+        except (PlacementError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        app.state.inventory = inventory.with_plants(plants)
+        return {"id": plant_id, "piece": placed.piece, "zone": placed.zone, "lieu": label}
+
+    @app.delete(
+        "/inventory/plants/{plant_id}/position",
+        status_code=204,
+        dependencies=[Depends(guard)],
+        description="Retire une plante du plan : elle revient dans « à placer » (ADR 0017).",
+    )
+    def plant_unplace(plant_id: str) -> None:
+        inventory = _writable_inventory()
+        if inventory.get(plant_id) is None:
+            raise HTTPException(status_code=404, detail="Unknown plant")
+        plants, _ = unplace(list(inventory.raw_plants), plant_id)
+        write_inventory(app.state.inventory_path, plants)
+        app.state.inventory = inventory.with_plants(plants)
 
     @app.post(
         "/inventory/photo-analysis",
@@ -1734,6 +1793,9 @@ def _plant_payload(
         "piece_hiver": plant.piece_hiver,
         "arrosage_exterieur": plant.arrosage_exterieur,
         "fragile_vent": plant.fragile_vent,
+        "position": (
+            None if plant.position is None else {"x": plant.position[0], "y": plant.position[1]}
+        ),
         "arrosage_frequence_jours": (
             calendar.arrosage_jours(plant.groupe, now.month) if plant.groupe is not None else None
         ),

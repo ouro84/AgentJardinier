@@ -71,7 +71,8 @@ def _rentree(plant: Plant, destination: str | None) -> tuple[Plant, str]:
             f"Pièce d'arrivée inconnue ou extérieure : {room!r} - une plante se rentre"
             " dans une pièce d'intérieur."
         )
-    return replace(plant, piece=room, zone=None), room_label(room)
+    # A new place: the position on the old plan means nothing (ADR 0017).
+    return replace(plant, piece=room, zone=None, position=None), room_label(room)
 
 
 def _sortie(plant: Plant, destination: str | None) -> tuple[Plant, str]:
@@ -86,4 +87,5 @@ def _sortie(plant: Plant, destination: str | None) -> tuple[Plant, str]:
     if found is None:
         raise MovementError(f"Zone inconnue : {destination!r}.")
     room, zone = found
-    return replace(plant, piece=room.id, zone=zone.id), f"{zone.label} ({room.label})"
+    moved = replace(plant, piece=room.id, zone=zone.id, position=None)
+    return moved, f"{zone.label} ({room.label})"

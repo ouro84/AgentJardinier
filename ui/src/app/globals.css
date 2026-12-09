@@ -3757,3 +3757,46 @@ a.carte-signal:hover {
   color: var(--encre-douce);
   text-align: right;
 }
+
+.plan-svg--pose {
+  cursor: crosshair;
+}
+
+.plan-pastille--mobile {
+  cursor: grab;
+  stroke-width: 3px;
+}
+
+.plan-probleme {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--r);
+  background: var(--rouge-fond);
+  color: var(--rouge);
+  font-weight: 600;
+}
+
+.plan-aide {
+  margin: 10px 0 0;
+}
+
+.plan-plante-edition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-plante-edition .plan-plante {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.plan-plante[aria-pressed="true"] {
+  background: var(--sauge);
+  outline: 2px solid var(--primaire);
+}
+
+.plan-plante:disabled {
+  opacity: 0.7;
+}
