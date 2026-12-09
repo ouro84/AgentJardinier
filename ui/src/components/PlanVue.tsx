@@ -18,6 +18,7 @@ import {
   estZoome,
   plantesDeForme,
   positionSurPlan,
+  versPourcentage,
   vueComplete,
   zoomer,
   type FormePlan,
@@ -50,11 +51,21 @@ export function PlanVue({
   plantes,
   selection,
   onChoisir,
+  edition = false,
+  aPoser = null,
+  onPoser,
+  onDeplacer,
 }: {
   plan: PlanDonnees;
   plantes: Plante[];
   selection: string | null;
   onChoisir: (id: string | null) => void;
+  // Management view (ADR 0017): a plant picked in the tray is dropped where
+  // the plan is tapped; a placed pastille is dragged. Positions in percent.
+  edition?: boolean;
+  aPoser?: string | null;
+  onPoser?: (position: Point) => void;
+  onDeplacer?: (id: string, position: Point) => void;
 }) {
   const complete = vueComplete(plan);
   const [vue, setVue] = useState<Vue>(complete);
@@ -62,6 +73,9 @@ export function PlanVue({
   const pointeurs = useRef(new Map<number, Point>());
   const glisse = useRef(false);
   const ecartPincement = useRef<number | null>(null);
+  // The pastille being dragged and where it is now (plan units).
+  const [tire, setTire] = useState<{ id: string; point: Point } | null>(null);
+  const tireDepuis = useRef<Point | null>(null);
 
   const taille = Math.max(plan.largeur, plan.hauteur);
   const police = taille / 48;
@@ -130,8 +144,36 @@ export function PlanVue({
     }, 0);
   }
 
+  function surClic(e: React.MouseEvent) {
+    if (!edition || aPoser === null || glisse.current || onPoser === undefined) return;
+    onPoser(versPourcentage(plan, versPlan(e.clientX, e.clientY)));
+  }
+
+  function appuiPastille(e: React.PointerEvent, plante: Plante, spot: Point) {
+    if (!edition) return;
+    e.stopPropagation(); // not a pan of the plan
+    e.currentTarget.setPointerCapture(e.pointerId);
+    tireDepuis.current = { x: e.clientX, y: e.clientY };
+    setTire({ id: plante.id, point: spot });
+  }
+
+  function mouvementPastille(e: React.PointerEvent) {
+    if (tire === null) return;
+    setTire({ id: tire.id, point: versPlan(e.clientX, e.clientY) });
+  }
+
+  function relachePastille(e: React.PointerEvent) {
+    if (tire === null) return;
+    const depart = tireDepuis.current;
+    const bouge = depart !== null && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) >= SEUIL_GLISSE;
+    if (bouge && onDeplacer !== undefined) onDeplacer(tire.id, versPourcentage(plan, tire.point));
+    tireDepuis.current = null;
+    setTire(null);
+  }
+
   function choisir(forme: FormePlan) {
     if (glisse.current || forme.type === "decor") return;
+    if (edition && aPoser !== null) return; // the tap places the plant
     onChoisir(selection === forme.id ? null : forme.id);
   }
 
@@ -142,11 +184,12 @@ export function PlanVue({
     <div className="plan-cadre">
       <svg
         ref={svg}
-        className="plan-svg"
+        className={`plan-svg${edition && aPoser !== null ? " plan-svg--pose" : ""}`}
         viewBox={`${vue.x} ${vue.y} ${vue.w} ${vue.h}`}
         role="group"
         aria-label={`Plan : ${plan.label}`}
         onWheel={surMolette}
+        onClick={surClic}
         onPointerDown={surAppui}
         onPointerMove={surMouvement}
         onPointerUp={surRelache}
@@ -203,11 +246,37 @@ export function PlanVue({
         })}
 
         {placees.map((plante) => {
-          const spot = positionSurPlan(plan, plante.position as Point);
+          const enCours = tire !== null && tire.id === plante.id ? tire.point : null;
+          const spot = enCours ?? positionSurPlan(plan, plante.position as Point);
           const etat = etatPlante(plante);
+          const rond = (
+            <circle
+              cx={spot.x}
+              cy={spot.y}
+              r={taille / (edition ? 60 : 80)}
+              className={`plan-pastille${edition ? " plan-pastille--mobile" : ""}`}
+              style={{ fill: etat.feuille }}
+            />
+          );
+          if (edition) {
+            return (
+              <g
+                key={plante.id}
+                role="img"
+                aria-label={`${plante.nom} · ${etat.libelle} (glisser pour déplacer)`}
+                onPointerDown={(e) => appuiPastille(e, plante, spot)}
+                onPointerMove={mouvementPastille}
+                onPointerUp={relachePastille}
+                onPointerCancel={relachePastille}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {rond}
+              </g>
+            );
+          }
           return (
             <Link key={plante.id} href={`/plante?id=${encodeURIComponent(plante.id)}`} aria-label={`${plante.nom} · ${etat.libelle}`}>
-              <circle cx={spot.x} cy={spot.y} r={taille / 80} className="plan-pastille" style={{ fill: etat.feuille }} />
+              {rond}
             </Link>
           );
         })}

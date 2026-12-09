@@ -11,6 +11,7 @@ import {
   estZoome,
   plantesDeForme,
   positionSurPlan,
+  versPourcentage,
   vueComplete,
   zoomer,
   type FormePlan,
@@ -72,6 +73,18 @@ describe("zoom and pan", () => {
 describe("positions", () => {
   it("converts a percentage to plan units", () => {
     expect(positionSurPlan(interieur, { x: 50, y: 25 })).toEqual({ x: 100, y: 25 });
+  });
+});
+
+describe("versPourcentage", () => {
+  it("is the inverse of positionSurPlan", () => {
+    const point = { x: 100, y: 25 };
+    expect(versPourcentage(interieur, point)).toEqual({ x: 50, y: 25 });
+    expect(positionSurPlan(interieur, versPourcentage(interieur, point))).toEqual(point);
+  });
+
+  it("clamps a point dropped outside the plan", () => {
+    expect(versPourcentage(interieur, { x: -50, y: 900 })).toEqual({ x: 0, y: 100 });
   });
 });
 

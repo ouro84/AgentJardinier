@@ -92,6 +92,12 @@ export function positionSurPlan(plan: Pick<PlanDonnees, "largeur" | "hauteur">, 
   return { x: (position.x / 100) * plan.largeur, y: (position.y / 100) * plan.hauteur };
 }
 
+// The inverse: a point in plan units to a position in percent, clamped to the plan.
+export function versPourcentage(plan: Pick<PlanDonnees, "largeur" | "hauteur">, point: Point): Point {
+  const borne = (v: number) => Math.min(100, Math.max(0, v));
+  return { x: borne((point.x / plan.largeur) * 100), y: borne((point.y / plan.hauteur) * 100) };
+}
+
 export function plantesDeForme(forme: FormePlan, plantes: Plante[]): Plante[] {
   if (forme.ref === null) return [];
   if (forme.type === "zone") return plantes.filter((p) => p.zone === forme.ref);
