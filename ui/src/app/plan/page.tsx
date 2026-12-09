@@ -4,19 +4,32 @@
 // tray then tap the plan to drop it, drag a placed pastille to move it, or
 // take it off the plan. Dropping into another room or Zone changes the
 // plant's room or Zone (the server decides, from the shape under the point).
+// The « Formes » tool draws, reshapes, renames, hides and deletes the shapes
+// (a drawn room or Zone becomes a real one on the server).
 
 "use client";
 
 import { useState } from "react";
-import { apiDelete, apiPut } from "@/lib/api";
+import { apiDelete, apiPost, apiPut } from "@/lib/api";
 import Link from "next/link";
 import { Cadre } from "@/components/Cadre";
 import { FeuilleAttente } from "@/components/FeuilleAttente";
 import { Onglets, idPanneau } from "@/components/Onglets";
+import { PanneauFormes, type Abri, type TypeForme } from "@/components/PanneauFormes";
 import { PlanVue } from "@/components/PlanVue";
 import { useEcran } from "@/lib/hooks";
 import { etatPlante } from "@/lib/etat";
-import { aPlacer, planDePlante, plantesDeForme, type Point, type PlansReponse } from "@/lib/plan";
+import {
+  aPlacer,
+  ajouterSommet,
+  planDePlante,
+  plantesDeForme,
+  rectangleParDefaut,
+  retirerSommet,
+  type Point,
+  type Points,
+  type PlansReponse,
+} from "@/lib/plan";
 import type { Inventaire, Plante } from "@/lib/types";
 
 function LignePlante({
@@ -80,6 +93,8 @@ export default function PlanPage() {
   const [aPoser, setAPoser] = useState<string | null>(null);
   const [probleme, setProbleme] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
+  const [outil, setOutil] = useState<"plantes" | "formes">("plantes");
+  const [sommet, setSommet] = useState<number | null>(null);
 
   const erreur = plans.erreur ?? inventaire.erreur;
   const donneesPlans = plans.donnees?.plans ?? [];
@@ -95,18 +110,44 @@ export default function PlanPage() {
     return zone ?? libellesPieces.get(plante.piece) ?? plante.piece;
   }
 
-  async function enregistrer(action: () => Promise<unknown>) {
+  async function enregistrer<T>(action: () => Promise<T>): Promise<T | undefined> {
     setOccupe(true);
     setProbleme(null);
     try {
-      await action();
+      const resultat = await action();
+      // A drawn room or Zone is a real one now: both screens' data change.
       inventaire.recharger();
+      plans.recharger();
       setAPoser(null);
+      return resultat;
     } catch (e) {
       setProbleme(e instanceof Error ? e.message : "Erreur inconnue");
+      return undefined;
     } finally {
       setOccupe(false);
     }
+  }
+
+  const chemin = (id: string) => `/plans/${plan?.id}/formes/${encodeURIComponent(id)}`;
+  const changer = (id: string, corps: Record<string, unknown>) => enregistrer(() => apiPut(chemin(id), corps));
+  async function ajouterForme(type: TypeForme, nom: string, abri: Abri) {
+    if (plan === null) return;
+    const cree = await enregistrer(() =>
+      apiPost<{ id: string }>(`/plans/${plan.id}/formes`, {
+        type,
+        label: nom,
+        points: rectangleParDefaut(plan),
+        abri,
+      }),
+    );
+    if (cree !== undefined) {
+      setSelection(cree.id);
+      setSommet(null);
+    }
+  }
+  async function pointsChanges(id: string, points: Points) {
+    setSommet(null);
+    await changer(id, { points });
   }
 
   const poser = (id: string, position: Point) =>
@@ -117,7 +158,9 @@ export default function PlanPage() {
   function basculerEdition() {
     setEdition((v) => !v);
     setAPoser(null);
+    setSommet(null);
     setProbleme(null);
+    setOutil("plantes");
   }
 
   const liste = plan === null ? [] : forme !== null ? plantesDeForme(forme, plantes) : aPlacer(plan, plantes);
@@ -164,7 +207,11 @@ export default function PlanPage() {
               plantes={plantes}
               selection={selection}
               onChoisir={setSelection}
-              edition={edition && !occupe}
+              edition={edition && outil === "plantes" && !occupe}
+              modeFormes={edition && outil === "formes" && !occupe}
+              sommet={sommet}
+              onSommet={setSommet}
+              onFormeChangee={(id, points) => void pointsChanges(id, points)}
               aPoser={aPoser}
               onPoser={(position) => aPoser !== null && void poser(aPoser, position)}
               onDeplacer={(id, position) => void poser(id, position)}
@@ -175,6 +222,16 @@ export default function PlanPage() {
               </p>
             )}
             {edition && (
+              <div className="plan-outils-mode" role="group" aria-label="Outil">
+                <button type="button" className="puce" aria-pressed={outil === "plantes"} onClick={() => setOutil("plantes")}>
+                  Plantes
+                </button>
+                <button type="button" className="puce" aria-pressed={outil === "formes"} onClick={() => setOutil("formes")}>
+                  Formes
+                </button>
+              </div>
+            )}
+            {edition && outil === "plantes" && (
               <p className="douce plan-aide">
                 {aPoser !== null
                   ? "Touche le plan pour poser la plante. Touche-la de nouveau dans la liste pour annuler."
@@ -182,6 +239,28 @@ export default function PlanPage() {
               </p>
             )}
 
+            {edition && outil === "formes" ? (
+              <PanneauFormes
+                key={plan.id}
+                plan={plan}
+                forme={forme}
+                sommet={sommet}
+                nbPlantes={forme === null ? 0 : plantesDeForme(forme, plantes).length}
+                occupe={occupe}
+                onAjouter={(type, nom, abri) => void ajouterForme(type, nom, abri)}
+                onRenommer={(nom) => forme !== null && void changer(forme.id, { label: nom })}
+                onMasquer={(masque) => forme !== null && void changer(forme.id, { masque })}
+                onAjouterSommet={() => forme !== null && void pointsChanges(forme.id, ajouterSommet(forme.points))}
+                onRetirerSommet={() =>
+                  forme !== null && sommet !== null && void pointsChanges(forme.id, retirerSommet(forme.points, sommet))
+                }
+                onSupprimer={() => {
+                  if (forme === null) return;
+                  setSelection(null);
+                  void enregistrer(() => apiDelete(chemin(forme.id)));
+                }}
+              />
+            ) : (
             <section className="carte plan-liste" aria-live="polite">
               <div className="carte-tete">
                 <h2>
@@ -214,6 +293,7 @@ export default function PlanPage() {
                 </ul>
               )}
             </section>
+            )}
           </div>
         </>
       )}

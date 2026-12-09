@@ -67,6 +67,24 @@ def test_north_points_up_left_on_the_house_and_up_on_the_garden():
     assert by_id["exterieur"].nord == 0
 
 
+def test_the_garden_house_is_the_lidar_outline_of_the_indoor_plan():
+    outdoor = next(p for p in load_plans(PLANS_PATH).plans if p.id == "exterieur")
+    maison = next(s for s in outdoor.shapes if s.id == "maison")
+    assert len(maison.points) == 8  # the indoor footprint: main block, cellier jut and notch
+    assert maison.style == "bati"
+
+
+def test_decor_styles_are_closed_and_only_for_decor(tmp_path):
+    ok = _indoor(f"{{id: a, type: decor, style: eau, {SQUARE}}}")
+    assert load_plans(_plans_file(tmp_path, ok)).plans[0].shapes[0].style == "eau"
+    for bad in (
+        f"{{id: a, type: decor, style: lave, {SQUARE}}}",
+        f"{{id: a, type: piece, ref: wc, style: eau, {SQUARE}}}",
+    ):
+        with pytest.raises(SystemExit):
+            load_plans(_plans_file(tmp_path, _indoor(bad)))
+
+
 def test_missing_file_gives_no_plan(tmp_path):
     assert load_plans(tmp_path / "absent.yaml").plans == ()
 
@@ -78,7 +96,7 @@ def test_missing_file_gives_no_plan(tmp_path):
         f"{{id: a, type: piece, ref: jardin, {SQUARE}}}",  # outdoor room, not a piece
         f"{{id: a, type: zone, ref: massif, {SQUARE}}}",  # zone on the indoor plan
         f"{{id: a, type: decor, ref: wc, {SQUARE}}}",  # decor with a ref
-        f"{{id: a, type: piece, ref: wc, label: WC, {SQUARE}}}",  # label on a piece
+        f"{{id: a, type: piece, ref: wc, label: '', {SQUARE}}}",  # empty label
         "{id: a, type: piece, ref: wc, points: [[0, 0], [10, 0]]}",  # < 3 points
         "{id: a, type: piece, ref: wc, points: [[0, 0], [10, 0], [500, 5]]}",  # outside
         f"{{id: A, type: piece, ref: wc, {SQUARE}}}",  # id not a slug

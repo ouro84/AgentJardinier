@@ -4,13 +4,19 @@ import { describe, expect, it } from "vitest";
 import {
   ZOOM_MAX,
   aPlacer,
+  ajouterSommet,
   borner,
   centre,
+  coinRose,
   deplacer,
+  deplacerPoints,
+  deplacerSommet,
   estPlacee,
   estZoome,
   plantesDeForme,
   positionSurPlan,
+  rectangleParDefaut,
+  retirerSommet,
   versPourcentage,
   vueComplete,
   zoomer,
@@ -19,9 +25,9 @@ import {
 } from "./plan";
 import type { Plante } from "./types";
 
-const salon: FormePlan = { id: "salon", type: "piece", ref: "climate.salon", label: "Salon", points: [[0, 0], [100, 0], [100, 50]], masque: false };
-const massif: FormePlan = { id: "massif", type: "zone", ref: "massif", label: "Massif", points: [[0, 0], [10, 0], [10, 10]], masque: false };
-const mur: FormePlan = { id: "mur", type: "decor", ref: null, label: null, points: [[0, 0], [10, 0], [10, 10]], masque: false };
+const salon: FormePlan = { id: "salon", type: "piece", ref: "climate.salon", label: "Salon", points: [[0, 0], [100, 0], [100, 50]], masque: false, style: null };
+const massif: FormePlan = { id: "massif", type: "zone", ref: "massif", label: "Massif", points: [[0, 0], [10, 0], [10, 10]], masque: false, style: null };
+const mur: FormePlan = { id: "mur", type: "decor", ref: null, label: null, points: [[0, 0], [10, 0], [10, 10]], masque: false, style: null };
 
 const interieur: PlanDonnees = { id: "interieur", label: "Maison", largeur: 200, hauteur: 100, nord: 315, formes: [salon, mur] };
 const exterieur: PlanDonnees = { id: "exterieur", label: "Jardin", largeur: 200, hauteur: 100, nord: 0, formes: [massif] };
@@ -109,5 +115,55 @@ describe("plants and shapes", () => {
   it("lists, per plan, the plants still to place", () => {
     expect(aPlacer(interieur, [pothos, tomate])).toEqual([pothos]);
     expect(aPlacer(exterieur, [pothos, tomate])).toEqual([tomate]);
+  });
+});
+
+describe("shape editing", () => {
+  const carre: [number, number][] = [[10, 10], [60, 10], [60, 60], [10, 60]];
+
+  it("starts a new shape as a square at the centre of the plan", () => {
+    const [a, , c] = rectangleParDefaut(interieur);
+    expect((a[0] + c[0]) / 2).toBeCloseTo(100, -1);
+    expect((a[1] + c[1]) / 2).toBeCloseTo(50, -1);
+  });
+
+  it("moves a shape but never out of the plan", () => {
+    expect(deplacerPoints(carre, 5, 5, interieur)[0]).toEqual([15, 15]);
+    const colle = deplacerPoints(carre, 10_000, -10_000, interieur);
+    expect(Math.max(...colle.map((p) => p[0]))).toBe(200);
+    expect(Math.min(...colle.map((p) => p[1]))).toBe(0);
+  });
+
+  it("moves one vertex, kept inside the plan", () => {
+    expect(deplacerSommet(carre, 2, { x: 80, y: 70 }, interieur)[2]).toEqual([80, 70]);
+    expect(deplacerSommet(carre, 2, { x: 999, y: -5 }, interieur)[2]).toEqual([200, 0]);
+  });
+
+  it("adds a vertex in the middle of the longest edge", () => {
+    const rect: [number, number][] = [[0, 0], [100, 0], [100, 20], [0, 20]];
+    expect(ajouterSommet(rect)).toEqual([[0, 0], [50, 0], [100, 0], [100, 20], [0, 20]]);
+  });
+
+  it("keeps at least three vertices", () => {
+    expect(retirerSommet(carre, 0)).toHaveLength(3);
+    expect(retirerSommet(retirerSommet(carre, 0), 0)).toHaveLength(3);
+  });
+});
+
+describe("coinRose", () => {
+  const carre = (x: number, y: number, c: number): [number, number][] => [[x, y], [x + c, y], [x + c, y + c], [x, y + c]];
+  const forme = (points: [number, number][]): FormePlan => ({ ...salon, points });
+  const plan = (formes: FormePlan[]): PlanDonnees => ({ ...interieur, largeur: 1000, hauteur: 600, formes });
+
+  it("keeps the top right when nothing is under it", () => {
+    expect(coinRose(plan([forme(carre(100, 100, 300))]))).toBe("haut-droite");
+  });
+
+  it("moves the compass off a shape that sits in the top right corner", () => {
+    expect(coinRose(plan([forme(carre(850, 0, 150))]))).toBe("bas-droite");
+  });
+
+  it("ignores hidden shapes", () => {
+    expect(coinRose(plan([{ ...forme(carre(850, 0, 150)), masque: true }]))).toBe("haut-droite");
   });
 });
