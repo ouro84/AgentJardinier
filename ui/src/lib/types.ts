@@ -85,6 +85,8 @@ export interface Plante {
   fragile_vent: boolean;
   previsions: PrevisionEtat[];
   arrosage_repousse: { raison: "prevue" | "observee"; mm: number | null; quand: string | null } | null;
+  // ADR 0017: position on the plan, % of its width and height (absent until set).
+  position?: { x: number; y: number } | null;
 }
 
 // A forecast State of an outdoor plant with the figures behind it (ADR 0015).

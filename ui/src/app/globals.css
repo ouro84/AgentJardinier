@@ -3563,3 +3563,197 @@ a.carte-signal:hover {
   opacity: 0.6;
   cursor: default;
 }
+
+/* Plan (ADR 0017): SVG plan, compass, zoom tools and the plant list */
+.plan-cadre {
+  position: relative;
+  background: var(--conteneur);
+  border: 1px solid var(--bord);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.plan-svg {
+  display: block;
+  width: 100%;
+  height: min(62vh, 640px);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.plan-forme {
+  stroke-width: 1.5px;
+  stroke: var(--bord-fort);
+  transition: fill var(--t-etat), stroke var(--t-etat);
+}
+
+.plan-forme--piece {
+  fill: var(--sauge);
+  cursor: pointer;
+}
+
+.plan-forme--zone {
+  fill: var(--teal-fond);
+  stroke: var(--teal);
+  stroke-dasharray: 6 4;
+  cursor: pointer;
+}
+
+.plan-forme--decor {
+  fill: var(--conteneur-haut);
+  stroke: var(--outline);
+  pointer-events: none;
+}
+
+.plan-forme--piece:hover,
+.plan-forme--zone:hover {
+  stroke: var(--primaire);
+}
+
+.plan-forme--active {
+  fill: var(--tuile);
+  stroke: var(--primaire);
+  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+
+.plan-forme:focus-visible {
+  outline: 2px solid var(--primaire);
+  outline-offset: 2px;
+}
+
+.plan-libelle {
+  fill: var(--encre);
+  font-family: var(--f-texte);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.plan-libelle--decor {
+  fill: var(--encre-douce);
+  font-weight: 500;
+}
+
+.plan-compte {
+  fill: var(--encre-douce);
+  font-weight: 500;
+}
+
+.plan-pastille {
+  stroke: var(--surface);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-rose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+}
+
+.plan-rose-fond {
+  fill: var(--tuile);
+  stroke: var(--bord-fort);
+  stroke-width: 1px;
+  opacity: 0.92;
+}
+
+.plan-rose-nord {
+  fill: var(--terre);
+}
+
+.plan-rose-sud {
+  fill: var(--outline);
+  opacity: 0.55;
+}
+
+.plan-rose-lettre {
+  fill: var(--encre);
+  font-family: var(--f-texte);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.plan-outils {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-outils button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: var(--tuile);
+  border: 1px solid var(--bord-fort);
+  color: var(--encre);
+}
+
+.plan-outils button:disabled {
+  opacity: 0.45;
+}
+
+.plan-moins {
+  display: block;
+  width: 14px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.plan-liste {
+  margin-top: 16px;
+}
+
+.plan-plantes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.plan-plante {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--r);
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-plante:hover {
+  background: var(--conteneur-haut);
+}
+
+.plan-plante-point {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.plan-plante-nom {
+  font-weight: 600;
+}
+
+.plan-plante-etat {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--encre-douce);
+  text-align: right;
+}
