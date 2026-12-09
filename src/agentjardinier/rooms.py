@@ -27,7 +27,7 @@ its room's temperature plus its Zone offset (``plant_row``).
 
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -257,8 +257,50 @@ def _room(raw: Any, index: int) -> Room:
     )
 
 
-def load_rooms(path: Path = DEFAULT_ROOMS_PATH) -> RoomRegistry:
-    """Load ``rooms.yaml``. Absent file = no estimated room; invalid = exit."""
+def _read_plans_extras(plans_path: Path | None) -> tuple[list[Any], list[Any]]:
+    """Rooms and zones created from the app, kept in ``plans.yaml`` (ADR 0017)."""
+    if plans_path is None:
+        return [], []
+    try:
+        raw = yaml.safe_load(plans_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return [], []
+    except yaml.YAMLError as exc:
+        raise SystemExit(f"Plans file {plans_path} is not valid YAML: {exc}") from exc
+    if not isinstance(raw, dict):
+        return [], []
+    pieces, zones = raw.get("pieces") or [], raw.get("zones") or []
+    if not isinstance(pieces, list) or not isinstance(zones, list):
+        raise SystemExit(f"Plans file {plans_path}: 'pieces' and 'zones' must be lists")
+    return pieces, zones
+
+
+def _merge_plan_zones(rooms_: tuple[Room, ...], zones_raw: list[Any]) -> tuple[Room, ...]:
+    """Append each ``{piece: <outdoor room id>, ...zone fields}`` to its room."""
+    extra: dict[str, list[Zone]] = {}
+    for i, item in enumerate(zones_raw):
+        where = f"zones[{i}]"
+        if not isinstance(item, dict):
+            raise ValueError(f"{where} must be a mapping")
+        fields = {k: v for k, v in item.items() if k != "piece"}
+        parent = item.get("piece")
+        if not any(r.id == parent and r.exterieur for r in rooms_):
+            raise ValueError(f"{where}: 'piece' must be an outdoor room, got {parent!r}")
+        extra.setdefault(parent, []).append(_zone(fields, where))
+    return tuple(
+        replace(r, zones=(*r.zones, *extra.get(r.id, ()))) if r.id in extra else r
+        for r in rooms_
+    )
+
+
+def load_rooms(
+    path: Path = DEFAULT_ROOMS_PATH, plans_path: Path | None = None
+) -> RoomRegistry:
+    """Load ``rooms.yaml``. Absent file = no estimated room; invalid = exit.
+
+    ``plans_path`` adds the rooms and zones created from the app, which live in
+    ``plans.yaml`` so that ``rooms.yaml`` stays hand-written (ADR 0017).
+    """
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -269,6 +311,7 @@ def load_rooms(path: Path = DEFAULT_ROOMS_PATH) -> RoomRegistry:
         return EMPTY
     if not isinstance(raw, dict):
         raise SystemExit(f"Rooms file {path} must contain a mapping.")
+    extra_pieces, extra_zones = _read_plans_extras(plans_path)
     try:
         model_raw = raw.get("modele") or {}
         if not isinstance(model_raw, dict):
@@ -290,7 +333,10 @@ def load_rooms(path: Path = DEFAULT_ROOMS_PATH) -> RoomRegistry:
         pieces_raw = raw.get("pieces") or []
         if not isinstance(pieces_raw, list):
             raise ValueError("'pieces' must be a list")
-        rooms = tuple(_room(item, i) for i, item in enumerate(pieces_raw))
+        rooms = tuple(
+            _room(item, i) for i, item in enumerate([*pieces_raw, *extra_pieces])
+        )
+        rooms = _merge_plan_zones(rooms, extra_zones)
         ids = [room.id for room in rooms]
         if len(set(ids)) != len(ids):
             raise ValueError("duplicate room id")

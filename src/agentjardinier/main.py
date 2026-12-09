@@ -9,6 +9,7 @@ from agentjardinier.calendar import load_calendar
 from agentjardinier.db import SqliteSnapshotStore
 from agentjardinier.ha_client import HaClient
 from agentjardinier.inventory import load_inventory
+from agentjardinier.plans import load_plans
 from agentjardinier.polling import PollingLoop
 from agentjardinier.runtime import RuntimeStatus
 from agentjardinier.settings import load_settings
@@ -27,6 +28,7 @@ INVENTORY_PATH = Path("config/inventory.yaml")  # writable since M3 (grilling Q1
 CALENDAR_PATH = Path("config/calendar.yaml")  # same mount (issue #26)
 ILLUSTRATIONS_PATH = Path("data/illustrations")  # in the data volume
 ROOMS_PATH = Path("config/rooms.yaml")  # rooms without a thermostat (ADR 0013)
+PLANS_PATH = Path("config/plans.yaml")  # house and garden plans (ADR 0017)
 
 
 def main() -> None:
@@ -47,7 +49,8 @@ def main() -> None:
     # The rooms registry is data too and must load BEFORE the thresholds and
     # the inventory, which validate their room keys against it. A missing
     # file means no estimated room; an invalid one exits with a clear message.
-    configure_rooms(load_rooms(ROOMS_PATH))
+    configure_rooms(load_rooms(ROOMS_PATH, PLANS_PATH))
+    plans = load_plans(PLANS_PATH)  # shapes reference the registry just loaded
 
     # Thresholds are data, read once at startup (issue #6, arbitrage 1);
     # load_thresholds exits with a clear message if the file is missing/broken.
@@ -94,6 +97,7 @@ def main() -> None:
             calendar,
             inventory_path=INVENTORY_PATH,
             illustrations=illustrations,
+            plans=plans,
         ),
         host="0.0.0.0",
         port=settings.listen_port,

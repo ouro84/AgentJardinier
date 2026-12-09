@@ -1,0 +1,61 @@
+# Plans de la maison et du jardin — AgentJardinier (ADR 0017)
+#
+# Une vue pour l'humain : rien ici n'alimente la Boucle. Chaque plan est une
+# liste de formes (polygones) dans le repère PROPRE du plan : x vers la droite,
+# y vers le bas, de 0 à `largeur` / `hauteur`. Ce repère n'est PAS celui des
+# x/y de rooms.yaml (position du capteur, estimation du climat).
+#
+# Types de forme :
+#   piece  : `ref` = id d'une pièce intérieure (rooms.yaml), plan `interieur`
+#   zone   : `ref` = id d'une zone d'une pièce extérieure, plan `exterieur`
+#   decor  : mur, placard, piscine... ni `ref` ni plante ; `label` facultatif
+# `masque: true` cache la forme (visuel seulement). Une pièce ou une zone n'a
+# qu'une forme par plan. Les formes se dessinent dans l'ordre : la dernière
+# est au-dessus.
+#
+# `nord` : direction du nord sur le plan, en degrés dans le sens horaire depuis
+# le haut. Intérieur : le haut du plan est au nord-est (voir rooms.yaml), donc
+# le nord pointe en haut à gauche (315). Extérieur : capture Google Maps, le
+# nord est en haut (0).
+#
+# Sections facultatives `pieces:` et `zones:` (écrites par l'app, mêmes champs
+# que rooms.yaml ; une zone ajoute `piece: <id de la pièce extérieure>`) : le
+# registre des pièces les fusionne à celles de rooms.yaml. Rien à y mettre à la
+# main. Modifier ce fichier à la main = docker restart.
+#
+# Formes de départ tracées d'après les captures d'Arnaud (2026-12-09) ; les
+# zones extérieures sont posées « à peu près », à ajuster dans l'éditeur.
+
+plans:
+  interieur:
+    label: Maison
+    largeur: 2466
+    hauteur: 1288
+    nord: 315
+    formes:
+      - {id: nathan, type: piece, ref: climate.bureau, points: [[78, 131], [555, 131], [555, 648], [78, 648]]}
+      - {id: salle_de_bain, type: piece, ref: salle_de_bain, points: [[555, 131], [800, 131], [800, 540], [555, 540]]}
+      - {id: bastien, type: piece, ref: climate.ch_bastien, points: [[800, 131], [1248, 131], [1248, 657], [800, 657]]}
+      - {id: hall_nuit, type: piece, ref: hall_nuit, points: [[555, 540], [800, 540], [800, 780], [555, 780]]}
+      - {id: salon, type: piece, ref: climate.salon, points: [[1248, 131], [1802, 131], [1802, 1192], [1150, 1192], [1150, 657], [1248, 657]]}
+      - {id: entree, type: piece, ref: entree, points: [[800, 657], [1150, 657], [1150, 1192], [800, 1192], [800, 968], [800, 780]]}
+      - {id: cellier, type: piece, ref: cellier, points: [[1802, 24], [2380, 24], [2380, 297], [1802, 297]]}
+      - {id: cuisine, type: piece, ref: cuisine, points: [[1802, 297], [2380, 297], [2380, 832], [1802, 832]]}
+      - {id: parents, type: piece, ref: climate.ch_parents, points: [[78, 648], [555, 648], [555, 1192], [78, 1192]]}
+      - {id: salle_d_eau, type: piece, ref: salle_d_eau, points: [[262, 648], [498, 648], [498, 785], [262, 785]]}
+      - {id: wc, type: piece, ref: wc, points: [[655, 968], [800, 968], [800, 1192], [655, 1192]]}
+      - {id: placards, type: decor, label: Placards, points: [[655, 780], [800, 780], [800, 968], [655, 968]]}
+      - {id: couloir_parents, type: decor, label: Couloir, points: [[555, 780], [655, 780], [655, 1192], [555, 1192]]}
+
+  exterieur:
+    label: Jardin
+    largeur: 1975
+    hauteur: 1458
+    nord: 0
+    formes:
+      - {id: parcelle, type: decor, label: Parcelle, points: [[283, 682], [1135, 28], [1743, 833], [703, 1428]]}
+      - {id: piscine, type: decor, label: Piscine, points: [[715, 880], [935, 765], [1060, 975], [865, 1125]]}
+      - {id: maison, type: decor, label: Maison, points: [[848, 448], [1070, 318], [1245, 628], [1285, 610], [1348, 730], [1157, 846], [1140, 852]]}
+      - {id: terrasse_sud, type: decor, label: Terrasse, points: [[1157, 846], [1340, 750], [1375, 810], [1180, 905]]}
+      - {id: massif, type: zone, ref: massif, points: [[1120, 120], [1330, 300], [1470, 540], [1290, 600], [1090, 320]]}
+      - {id: terrasse, type: zone, ref: terrasse, points: [[857, 604], [918, 573], [1145, 850], [1041, 918]]}

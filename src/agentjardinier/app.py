@@ -77,6 +77,8 @@ from agentjardinier.outdoor import (
 )
 from agentjardinier.polling import PollingLoop
 from agentjardinier.illustrations import STYLES, IllustrationService, cle_espece
+from agentjardinier.plans import EMPTY as EMPTY_PLANS
+from agentjardinier.plans import PlanRegistry, plans_payload
 from agentjardinier.rooms import (
     estimated_rooms,
     is_estimated,
@@ -440,6 +442,7 @@ def create_app(
     calendar: Calendar | None = None,
     inventory_path: Path | None = None,
     illustrations: IllustrationService | None = None,
+    plans: PlanRegistry | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
@@ -497,6 +500,7 @@ def create_app(
     app.state.inventory = inventory
     app.state.calendar = calendar
     app.state.illustrations = illustrations
+    app.state.plans = plans if plans is not None else EMPTY_PLANS
     if illustrations is not None:
         illustrations.bind(
             lambda: [p.espece for p in app.state.inventory.plants]
@@ -528,6 +532,11 @@ def create_app(
                 "loaded" if app.state.calendar is not None else runtime.calendar
             ),
         }
+
+    @app.get("/plans", dependencies=[Depends(guard)])
+    def get_plans() -> dict[str, object]:
+        """Shapes of the house and garden plans (ADR 0017), read-only."""
+        return plans_payload(app.state.plans)
 
     @app.get("/states", dependencies=[Depends(guard)])
     def states() -> dict[str, object]:

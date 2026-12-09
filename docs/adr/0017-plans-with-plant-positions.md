@@ -23,9 +23,12 @@ l'humain : elle ne change ni la Boucle, ni les États, ni les Conseils.
 - **Formes** : la géométrie vit dans `config/plans.yaml` (rectangles ou polygones, coordonnées dans
   le repère du plan). Une forme de pièce ou de zone porte l'id de `rooms.yaml` ; un mur ou un décor
   n'en porte pas. Une forme porte un drapeau `masque`.
-- **Repère intérieur** : le plan intérieur reprend le repère en pixels de `rooms.yaml` (les `x`/`y`
-  des pièces, position du capteur sur le plan « plan-rendu4-annoté »). Ces `x`/`y` restent la
-  position du capteur pour l'estimation du climat ; ils ne sont pas la position des plantes.
+- **Repère des plans** : chaque plan a son propre repère (x vers la droite, y vers le bas, de 0 à
+  `largeur` et `hauteur`), celui de l'image dont il est tiré. Le repère intérieur n'est pas celui des
+  `x`/`y` de `rooms.yaml` (position du capteur sur un autre rendu du plan, qui sert à l'estimation
+  du climat) : les deux ne se mélangent pas. Chaque plan porte `nord`, la direction du nord en
+  degrés dans le sens horaire depuis le haut, pour afficher une rose des vents : 315 sur le plan
+  intérieur (son haut est au nord-est, comme dans `rooms.yaml`), 0 sur le plan extérieur.
 - **Position d'une plante** : champ optionnel `position` de l'Inventaire, `{x, y}` en pourcentage
   de la boîte englobante du plan (0 à 100), donc indépendant de la taille d'affichage. Une plante
   sans position est « à placer ». La position est de la donnée d'Inventaire : elle s'écrit par le
@@ -39,8 +42,9 @@ l'humain : elle ne change ni la Boucle, ni les États, ni les Conseils.
 - **Vue de gestion** : on y place et déplace les plantes (glisser-déposer, bac « à placer ») et on
   y édite les formes : créer, modifier, supprimer, renommer, masquer.
   - Créer une forme crée une Pièce estimée (plan intérieur) ou une Zone d'une Pièce extérieure
-    (plan extérieur), sans thermostat ni mesure. Une pièce créée reçoit pour `x`/`y` le centre de
-    sa forme et n'a pas de fenêtres : son climat estimé s'en déduit. Le rattachement d'un
+    (plan extérieur), sans thermostat ni mesure. Ses `x`/`y` pour l'estimation du climat se déduisent du
+    centre de sa forme, converti dans le repère de `rooms.yaml` (à trancher en PR 5, voir « Risques »),
+    et elle n'a pas de fenêtres. Le rattachement d'un
     thermostat Airzone reste manuel.
   - **Masquer** est visuel : la forme disparaît du plan, la pièce ou la zone et ses plantes restent
     dans les données ; les plantes qui n'ont plus de forme visible passent dans « à placer ».
@@ -82,6 +86,9 @@ Chaque PR garde l'app utilisable : la 3 s'ouvre sans positions, la 4 sans édite
 
 - L'éditeur de formes est le gros morceau : formes libres au doigt sur mobile, validation d'un
   polygone, chevauchements. Si la 5 s'enlise, la 4 suffit à rendre la vue utile (plans fixes).
+- Les deux repères (plan et `rooms.yaml`) diffèrent : créer une pièce estimée exige de convertir
+  la position de sa forme, ou de recaler les `x`/`y` de `rooms.yaml` sur le plan, ce qui changerait
+  les estimations de climat actuelles. À décider avant la PR 5.
 - Une pièce estimée créée sans fenêtres reçoit un climat sans terme d'ensoleillement : moins fidèle
   qu'une pièce déclarée à la main dans `rooms.yaml`.
 - Poser une plante dans la mauvaise forme la change de pièce, donc de climat, donc de conseil. Le
