@@ -32,7 +32,7 @@ SCHEMA_FICHE: dict[str, Any] = {
     "lumiere": "français, 300 caractères max, sans citation ni guillemet",
     "arrosage": "français, 300 caractères max, signal d'abord, sans citation",
     "saisonnalite": "français, 300 caractères max (rempotage, bouturage, taille, engrais)",
-    "exigences": {"froid": "°C, optionnel", "chaud": "°C, optionnel",
+    "exigences": {"froid": "°C, optionnel ; pour une espèce de plein air : le minimum supporté dehors, si une source le chiffre", "chaud": "°C, optionnel",
                   "air_sec": "% HR, optionnel", "air_humide": "% HR, optionnel"},
     "sources": [
         {
@@ -43,6 +43,7 @@ SCHEMA_FICHE: dict[str, Any] = {
     ],
     "fenetres": {"taille": ["mois 1-12, optionnel, seulement si une source contredit le défaut"]},
     "guidance": {"fenetre": ["mois 1-12"], "texte": "consigne ponctuelle sourcée, optionnelle"},
+    "hivernage": "plantes de plein air : rusticité et conduite l'hiver (dehors, voile, à rentrer, annuelle ou vivace), 300 caractères max, sans citation ; optionnel pour une plante d'intérieur",
     "note": "français, 400 caractères max : toxicité, particularités (optionnel)",
 }
 

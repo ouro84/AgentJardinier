@@ -79,6 +79,8 @@ class FicheEspece:
     auteur: str
     revise_le: str
     note: str | None = None
+    # Outdoor species only (ADR 0014): hardiness and what to do in winter.
+    hivernage: str | None = None
     fenetres: dict[str, tuple[int, ...]] = field(default_factory=dict, hash=False)
     guidance: Guidance | None = None
     revision_id: int | None = None  # set by the store, never serialised
@@ -200,7 +202,7 @@ def _textes_lisibles(textes: dict[str, str | None], contexte: str) -> None:
     for cle, texte in textes.items():
         if texte is None:
             continue
-        limite = MAX_NOTE_HERMES if cle == "note" else MAX_TEXTE_HERMES
+        limite = MAX_NOTE_HERMES if cle == "note" else MAX_TEXTE_HERMES  # hivernage: 300
         if len(texte) > limite:
             raise SpeciesError(
                 f"{contexte}: {cle} must stay under {limite} characters"
@@ -270,6 +272,10 @@ def fiche_depuis_dict(brut: Any, auteur: str, revise_le: str) -> FicheEspece:
             raise SpeciesError(f"{contexte}: exigences.{cle} must be a number")
         exigences[cle] = float(valeur)
     note = brut.get("note")
+    hivernage_brut = brut.get("hivernage")
+    if hivernage_brut is not None and not isinstance(hivernage_brut, str):
+        raise SpeciesError(f"{contexte}: hivernage must be a text")
+    hivernage = hivernage_brut.strip() if isinstance(hivernage_brut, str) and hivernage_brut.strip() else None
     if auteur == AUTEUR_HERMES:
         _textes_lisibles(
             {
@@ -277,6 +283,7 @@ def fiche_depuis_dict(brut: Any, auteur: str, revise_le: str) -> FicheEspece:
                 "arrosage": textes["arrosage"],
                 "saisonnalite": textes["saisonnalite"],
                 "note": note.strip() if isinstance(note, str) else None,
+                "hivernage": hivernage,
             },
             contexte,
         )
@@ -294,6 +301,7 @@ def fiche_depuis_dict(brut: Any, auteur: str, revise_le: str) -> FicheEspece:
         auteur=auteur,
         revise_le=revise_le,
         note=note.strip() if isinstance(note, str) and note.strip() else None,
+        hivernage=hivernage,
         fenetres=_fenetres(brut, contexte),
         guidance=_guidance(brut, contexte),
     )

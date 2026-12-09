@@ -71,6 +71,10 @@ garder à peine humide.`
   mars-mai, taille mars-avril, bouturage avril-juin, engrais avril-septembre). Sinon, omets-les.
 - **Note de guidance** (optionnelle) : une consigne ponctuelle propre à l'espèce, sur une fenêtre
   de mois, sourcée (ex. photopériode du Kalanchoé).
+- **Hivernage** (espèces de plein air ; optionnel en intérieur) : rusticité et conduite l'hiver, en
+  une ou deux phrases sourcées, 300 caractères au plus : reste dehors, voile d'hivernage, à
+  rentrer, annuelle ou vivace. Pas de dosage ni de produit. Ce texte informe Arnaud ; la décision
+  (`hivernage` de l'Inventaire : dehors, protéger ou rentrer) reste la sienne.
 - **Note** : toxicité, particularités utiles au soin, divergences notables entre sources,
   en quelques mots.
 
@@ -79,7 +83,10 @@ garder à peine humide.`
 - Quand les sources divergent, donne une **plage** et dis-le en quelques mots dans la note
   (12-15 °C selon les sources).
 - Un seuil chiffré prend la borne **la plus prudente** des sources, la plage reste dans le texte.
-- Les seuils valent **pour une plante d'intérieur**. Une rusticité en pleine terre (zone USDA, gel
-  supporté dehors) n'est pas un seuil `froid` : omets-le plutôt que de l'y mettre.
+- Les seuils valent **pour une plante d'intérieur**, sauf pour une **espèce de plein air** (celles qu'Arnaud
+  cultive dehors, ou que les sources décrivent comme de plein air) : son
+  `froid` est alors le **minimum supporté dehors** (rusticité), s'il est chiffré par une source ;
+  prends la borne la plus prudente et dis la plage dans l'`hivernage`. La zone USDA seule ne suffit
+  pas : convertis-la en °C ou omets le seuil.
 - Une valeur qu'aucune source ne donne n'existe pas. Un champ optionnel vide vaut mieux qu'un
   chiffre plausible.
