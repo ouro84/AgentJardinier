@@ -79,7 +79,9 @@ from agentjardinier.outdoor import (
 )
 from agentjardinier.polling import PollingLoop
 from agentjardinier.illustrations import STYLES, IllustrationService, cle_espece
+from agentjardinier.plan_edit import PlanEditError, PlanNotFound, add_shape, delete_shape, update_shape
 from agentjardinier.plans import EMPTY as EMPTY_PLANS
+from agentjardinier.plans_writer import write_plans
 from agentjardinier.plans import PlanRegistry, plans_payload
 from agentjardinier.rooms import (
     estimated_rooms,
@@ -157,6 +159,25 @@ class PositionInput(BaseModel):
     plan: Literal["interieur", "exterieur"]
     x: float = Field(ge=0, le=100)
     y: float = Field(ge=0, le=100)
+
+
+class ShapeCreate(BaseModel):
+    """A shape drawn on a plan (ADR 0017); a piece or a zone creates its room."""
+
+    type: Literal["piece", "zone", "decor"]
+    label: str = Field(min_length=1, max_length=60)
+    points: list[tuple[float, float]] = Field(min_length=3, max_length=64)
+    piece: str | None = None  # a zone's outdoor room (optional when there is only one)
+    exposition: str | None = Field(default=None, max_length=120)
+    abri: Literal["decouvert", "abrite", "sous_abri"] = "decouvert"
+
+
+class ShapeUpdate(BaseModel):
+    points: list[tuple[float, float]] | None = Field(default=None, min_length=3, max_length=64)
+    label: str | None = Field(default=None, min_length=1, max_length=60)
+    masque: bool | None = None
+    exposition: str | None = Field(default=None, max_length=120)
+    abri: Literal["decouvert", "abrite", "sous_abri"] | None = None
 
 
 class PlantInput(BaseModel):
@@ -453,6 +474,8 @@ def create_app(
     inventory_path: Path | None = None,
     illustrations: IllustrationService | None = None,
     plans: PlanRegistry | None = None,
+    plans_path: Path | None = None,
+    rooms_path: Path | None = None,
 ) -> FastAPI:
     runtime = runtime or RuntimeStatus()
     guard = bearer_guard(settings.api_bearer_token)
@@ -511,6 +534,8 @@ def create_app(
     app.state.calendar = calendar
     app.state.illustrations = illustrations
     app.state.plans = plans if plans is not None else EMPTY_PLANS
+    app.state.plans_path = plans_path
+    app.state.rooms_path = rooms_path
     if illustrations is not None:
         illustrations.bind(
             lambda: [p.espece for p in app.state.inventory.plants]
@@ -547,6 +572,97 @@ def create_app(
     def get_plans() -> dict[str, object]:
         """Shapes of the house and garden plans (ADR 0017), read-only."""
         return plans_payload(app.state.plans)
+
+    def _commit_plans(candidate: PlanRegistry) -> None:
+        if app.state.plans_path is None or app.state.rooms_path is None:
+            raise HTTPException(status_code=503, detail="Plans write surface unavailable.")
+        try:
+            fresh, _ = write_plans(app.state.plans_path, app.state.rooms_path, candidate)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        app.state.plans = fresh
+
+    def _plan_edit(action: Callable[[], PlanRegistry]) -> None:
+        try:
+            _commit_plans(action())
+        except PlanNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PlanEditError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post(
+        "/plans/{plan_id}/formes",
+        status_code=201,
+        dependencies=[Depends(guard)],
+        description=(
+            "Dessine une forme (ADR 0017). Une pièce crée une pièce estimée,"
+            " une zone crée une Zone d'une pièce extérieure ; le décor ne crée"
+            " rien. Écrit config/plans.yaml (validé avant, atomique), sans"
+            " redémarrage."
+        ),
+    )
+    def shape_create(plan_id: str, payload: ShapeCreate) -> dict[str, object]:
+        before = {s.id for p in app.state.plans.plans if p.id == plan_id for s in p.shapes}
+        _plan_edit(
+            lambda: add_shape(
+                app.state.plans,
+                plan_id,
+                type=payload.type,
+                label=payload.label,
+                points=tuple(payload.points),
+                parent=payload.piece,
+                exposition=payload.exposition,
+                abri=payload.abri,
+            )
+        )
+        plan = next(p for p in app.state.plans.plans if p.id == plan_id)
+        created = next(s for s in plan.shapes if s.id not in before)
+        return {"id": created.id, "ref": created.ref}
+
+    @app.put(
+        "/plans/{plan_id}/formes/{shape_id}",
+        dependencies=[Depends(guard)],
+        description=(
+            "Modifie une forme : points, nom, masquée ou non (visuel seulement)."
+            " Renommer une pièce ou une zone de rooms.yaml ne change que le nom"
+            " sur le plan."
+        ),
+    )
+    def shape_update(plan_id: str, shape_id: str, payload: ShapeUpdate) -> dict[str, str]:
+        _plan_edit(
+            lambda: update_shape(
+                app.state.plans,
+                plan_id,
+                shape_id,
+                points=None if payload.points is None else tuple(payload.points),
+                label=payload.label,
+                masque=payload.masque,
+                exposition=payload.exposition,
+                abri=payload.abri,
+            )
+        )
+        return {"id": shape_id}
+
+    @app.delete(
+        "/plans/{plan_id}/formes/{shape_id}",
+        status_code=204,
+        dependencies=[Depends(guard)],
+        description=(
+            "Supprime une forme, et la pièce ou la zone créée avec elle. Refusé"
+            " tant que des plantes y vivent."
+        ),
+    )
+    def shape_delete(plan_id: str, shape_id: str) -> None:
+        inventory = app.state.inventory
+        plants = [] if inventory is None else inventory.raw_plants
+        plan = next((p for p in app.state.plans.plans if p.id == plan_id), None)
+        shape = None if plan is None else next((s for s in plan.shapes if s.id == shape_id), None)
+        occupied = shape is not None and any(
+            (p.zone == shape.ref) if shape.type == "zone" else (p.piece == shape.ref and p.zone is None)
+            for p in plants
+            if shape.type != "decor"
+        )
+        _plan_edit(lambda: delete_shape(app.state.plans, plan_id, shape_id, occupied))
 
     @app.get("/states", dependencies=[Depends(guard)])
     def states() -> dict[str, object]:

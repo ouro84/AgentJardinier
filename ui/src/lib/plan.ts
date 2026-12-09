@@ -120,3 +120,72 @@ export function estPlacee(plante: Plante, plan: PlanDonnees): boolean {
 export function aPlacer(plan: PlanDonnees, plantes: Plante[]): Plante[] {
   return plantes.filter((p) => planDePlante(p) === plan.id && !estPlacee(p, plan));
 }
+
+// -- Shape editing (ADR 0017): pure helpers on a polygon's points ---------------
+
+export type Points = [number, number][];
+
+const dansPlan = (plan: Pick<PlanDonnees, "largeur" | "hauteur">, [x, y]: [number, number]): [number, number] => [
+  Math.min(plan.largeur, Math.max(0, x)),
+  Math.min(plan.hauteur, Math.max(0, y)),
+];
+
+// A new shape starts as a square (15% of the plan's larger side) at the centre.
+export function rectangleParDefaut(plan: Pick<PlanDonnees, "largeur" | "hauteur">): Points {
+  const cote = Math.max(plan.largeur, plan.hauteur) * 0.15;
+  const x = (plan.largeur - cote) / 2;
+  const y = (plan.hauteur - cote) / 2;
+  return [
+    [x, y],
+    [x + cote, y],
+    [x + cote, y + cote],
+    [x, y + cote],
+  ].map(([a, b]) => [Math.round(a), Math.round(b)]) as Points;
+}
+
+// Move a whole shape; the move is cut short so that no point leaves the plan.
+export function deplacerPoints(
+  points: Points,
+  dx: number,
+  dy: number,
+  plan: Pick<PlanDonnees, "largeur" | "hauteur">,
+): Points {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const mx = Math.min(plan.largeur - Math.max(...xs), Math.max(-Math.min(...xs), dx));
+  const my = Math.min(plan.hauteur - Math.max(...ys), Math.max(-Math.min(...ys), dy));
+  return points.map(([x, y]) => [Math.round(x + mx), Math.round(y + my)]);
+}
+
+export function deplacerSommet(
+  points: Points,
+  index: number,
+  point: Point,
+  plan: Pick<PlanDonnees, "largeur" | "hauteur">,
+): Points {
+  const [x, y] = dansPlan(plan, [Math.round(point.x), Math.round(point.y)]);
+  return points.map((p, i) => (i === index ? [x, y] : p));
+}
+
+// A vertex in the middle of the longest edge: the way to give a shape a notch or a bay.
+export function ajouterSommet(points: Points): Points {
+  let meilleur = 0;
+  let longueur = -1;
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length];
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d > longueur) {
+      longueur = d;
+      meilleur = i;
+    }
+  });
+  const a = points[meilleur];
+  const b = points[(meilleur + 1) % points.length];
+  const milieu: [number, number] = [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)];
+  return [...points.slice(0, meilleur + 1), milieu, ...points.slice(meilleur + 1)];
+}
+
+// A shape keeps at least three vertices.
+export function retirerSommet(points: Points, index: number): Points {
+  return points.length <= 3 ? points : points.filter((_, i) => i !== index);
+}

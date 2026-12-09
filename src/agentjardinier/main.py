@@ -98,6 +98,8 @@ def main() -> None:
             inventory_path=INVENTORY_PATH,
             illustrations=illustrations,
             plans=plans,
+            plans_path=PLANS_PATH,
+            rooms_path=ROOMS_PATH,
         ),
         host="0.0.0.0",
         port=settings.listen_port,

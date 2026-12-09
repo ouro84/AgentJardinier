@@ -26,6 +26,7 @@ DEFAULT_PLANS_PATH = Path("config/plans.yaml")
 
 PLAN_IDS = ("interieur", "exterieur")
 SHAPE_TYPES = ("piece", "zone", "decor")
+ABRIS_VALEURS = rooms.ABRIS
 _ID_PATTERN = re.compile(r"[a-z0-9_]+")
 _TOP_KEYS = {"plans", "pieces", "zones"}  # pieces/zones are read by rooms.py
 
@@ -36,7 +37,9 @@ class Shape:
     type: str  # one of SHAPE_TYPES
     points: tuple[tuple[float, float], ...]
     ref: str | None = None  # room id (piece) or zone id (zone); None for decor
-    label: str | None = None  # decor only: a piece/zone is labelled by the registry
+    # A decor shape's name; on a piece/zone shape, an override of the name the
+    # registry gives (a hand-written room can be renamed on the plan only).
+    label: str | None = None
     masque: bool = False  # visual only: hidden shapes stay in the data
 
 
@@ -54,6 +57,11 @@ class Plan:
 @dataclass(frozen=True)
 class PlanRegistry:
     plans: tuple[Plan, ...] = ()
+    # Rooms and zones created from the app, as written in the file; they are
+    # parsed by ``rooms.load_rooms`` (ADR 0017) and only carried here so that
+    # a write gives them back.
+    pieces: tuple[dict[str, Any], ...] = ()
+    zones: tuple[dict[str, Any], ...] = ()
 
 
 EMPTY = PlanRegistry()
@@ -102,8 +110,8 @@ def _shape(raw: Any, where: str, plan_id: str, largeur: float, hauteur: float) -
     else:
         if not isinstance(ref, str):
             raise ValueError(f"{where}: a {shape_type} shape needs a 'ref'")
-        if label is not None:
-            raise ValueError(f"{where}: only a decor shape has a 'label'")
+        if label is not None and (not isinstance(label, str) or not label.strip()):
+            raise ValueError(f"{where}: 'label' must be a non-empty string")
         if shape_type == "piece":
             if plan_id != "interieur":
                 raise ValueError(f"{where}: a piece shape belongs to the 'interieur' plan")
@@ -185,15 +193,19 @@ def load_plans(path: Path = DEFAULT_PLANS_PATH) -> PlanRegistry:
         if not isinstance(plans_raw, dict):
             raise ValueError("'plans' must be a mapping")
         plans = tuple(_plan(str(plan_id), item) for plan_id, item in plans_raw.items())
+        pieces = tuple(raw.get("pieces") or [])
+        zones = tuple(raw.get("zones") or [])
     except ValueError as exc:
         raise SystemExit(f"Plans file {path} is invalid: {exc}") from exc
-    return PlanRegistry(plans=plans)
+    return PlanRegistry(plans=plans, pieces=pieces, zones=zones)
 
 
 def plans_payload(registry: PlanRegistry) -> dict[str, object]:
     """The ``GET /plans`` body: labels resolved from the rooms registry."""
 
     def label(shape: Shape) -> str | None:
+        if shape.label is not None:
+            return shape.label
         if shape.type == "piece" and shape.ref is not None:
             return rooms.room_label(shape.ref)
         if shape.type == "zone":

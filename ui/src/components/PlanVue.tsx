@@ -1,8 +1,9 @@
 // The plan itself (ADR 0017): polygon shapes in the plan's own space, drawn as
 // SVG with touch-first zoom and pan (pinch, drag, wheel, buttons), the plants
 // already positioned as pastilles coloured by État, and a compass rose
-// pointing to the north of the plan. Read-only: placing and editing come
-// with the next PRs.
+// pointing to the north of the plan. In the management view plants are placed
+// and moved, and in the shapes mode the selected shape is moved by dragging
+// its body and reshaped by dragging its vertices.
 
 "use client";
 
@@ -14,6 +15,8 @@ import {
   borner,
   centre,
   deplacer,
+  deplacerPoints,
+  deplacerSommet,
   estPlacee,
   estZoome,
   plantesDeForme,
@@ -24,6 +27,7 @@ import {
   type FormePlan,
   type PlanDonnees,
   type Point,
+  type Points,
   type Vue,
 } from "@/lib/plan";
 import type { Plante } from "@/lib/types";
@@ -55,6 +59,10 @@ export function PlanVue({
   aPoser = null,
   onPoser,
   onDeplacer,
+  modeFormes = false,
+  sommet = null,
+  onSommet,
+  onFormeChangee,
 }: {
   plan: PlanDonnees;
   plantes: Plante[];
@@ -66,6 +74,12 @@ export function PlanVue({
   aPoser?: string | null;
   onPoser?: (position: Point) => void;
   onDeplacer?: (id: string, position: Point) => void;
+  // Shapes mode: every shape (decor and hidden ones too) is selectable; a
+  // dragged shape or vertex is committed with its new points when released.
+  modeFormes?: boolean;
+  sommet?: number | null;
+  onSommet?: (index: number | null) => void;
+  onFormeChangee?: (id: string, points: Points) => void;
 }) {
   const complete = vueComplete(plan);
   const [vue, setVue] = useState<Vue>(complete);
@@ -76,6 +90,15 @@ export function PlanVue({
   // The pastille being dragged and where it is now (plan units).
   const [tire, setTire] = useState<{ id: string; point: Point } | null>(null);
   const tireDepuis = useRef<Point | null>(null);
+  // Shape being reshaped: its draft points, and where the drag started.
+  const [brouillon, setBrouillon] = useState<{ id: string; points: Points } | null>(null);
+  const geste = useRef<{
+    type: "corps" | "sommet";
+    index: number;
+    pointPlan: Point;
+    pointEcran: Point;
+    points: Points;
+  } | null>(null);
 
   const taille = Math.max(plan.largeur, plan.hauteur);
   const police = taille / 48;
@@ -171,13 +194,62 @@ export function PlanVue({
     setTire(null);
   }
 
+  function debutGeste(
+    e: React.PointerEvent,
+    forme: FormePlan,
+    type: "corps" | "sommet",
+    index: number,
+  ) {
+    e.stopPropagation(); // not a pan of the plan
+    e.currentTarget.setPointerCapture(e.pointerId);
+    geste.current = {
+      type,
+      index,
+      pointPlan: versPlan(e.clientX, e.clientY),
+      pointEcran: { x: e.clientX, y: e.clientY },
+      points: forme.points,
+    };
+    setBrouillon({ id: forme.id, points: forme.points });
+    if (type === "sommet") onSommet?.(index);
+  }
+
+  function mouvementGeste(e: React.PointerEvent) {
+    const g = geste.current;
+    if (g === null || brouillon === null) return;
+    const ici = versPlan(e.clientX, e.clientY);
+    setBrouillon({
+      id: brouillon.id,
+      points:
+        g.type === "corps"
+          ? deplacerPoints(g.points, ici.x - g.pointPlan.x, ici.y - g.pointPlan.y, plan)
+          : deplacerSommet(g.points, g.index, ici, plan),
+    });
+  }
+
+  function finGeste(e: React.PointerEvent) {
+    const g = geste.current;
+    geste.current = null;
+    if (g === null || brouillon === null) return;
+    const bouge = Math.hypot(e.clientX - g.pointEcran.x, e.clientY - g.pointEcran.y) >= SEUIL_GLISSE;
+    if (bouge) {
+      glisse.current = true; // the release must not also be a tap on a shape
+      onFormeChangee?.(brouillon.id, brouillon.points);
+    }
+    setBrouillon(null);
+  }
+
   function choisir(forme: FormePlan) {
-    if (glisse.current || forme.type === "decor") return;
+    if (glisse.current) return;
+    if (modeFormes) {
+      onChoisir(forme.id);
+      return;
+    }
+    if (forme.type === "decor") return;
     if (edition && aPoser !== null) return; // the tap places the plant
     onChoisir(selection === forme.id ? null : forme.id);
   }
 
-  const visibles = plan.formes.filter((f) => !f.masque);
+  const visibles = modeFormes ? plan.formes : plan.formes.filter((f) => !f.masque);
   const placees = plantes.filter((p) => estPlacee(p, plan));
 
   return (
@@ -196,16 +268,17 @@ export function PlanVue({
         onPointerCancel={surRelache}
       >
         {visibles.map((forme) => {
-          const interactive = forme.type !== "decor";
+          const interactive = forme.type !== "decor" || modeFormes;
           const dedans = plantesDeForme(forme, plantes).length;
-          const milieu = centre(forme.points);
+          const points = brouillon !== null && brouillon.id === forme.id ? brouillon.points : forme.points;
+          const milieu = centre(points);
           const actif = selection === forme.id;
           const libelle = forme.label ?? "";
           return (
             <g key={forme.id}>
               <polygon
-                points={forme.points.map((p) => p.join(",")).join(" ")}
-                className={`plan-forme plan-forme--${forme.type}${actif ? " plan-forme--active" : ""}`}
+                points={points.map((p) => p.join(",")).join(" ")}
+                className={`plan-forme plan-forme--${forme.type}${actif ? " plan-forme--active" : ""}${forme.masque ? " plan-forme--masque" : ""}`}
                 vectorEffect="non-scaling-stroke"
                 role={interactive ? "button" : undefined}
                 tabIndex={interactive ? 0 : undefined}
@@ -216,6 +289,10 @@ export function PlanVue({
                     : undefined
                 }
                 onClick={() => choisir(forme)}
+                onPointerDown={modeFormes && actif ? (e) => debutGeste(e, forme, "corps", -1) : undefined}
+                onPointerMove={modeFormes && actif ? mouvementGeste : undefined}
+                onPointerUp={modeFormes && actif ? finGeste : undefined}
+                onPointerCancel={modeFormes && actif ? finGeste : undefined}
                 onKeyDown={(e) => {
                   if (interactive && (e.key === "Enter" || e.key === " ")) {
                     e.preventDefault();
@@ -229,12 +306,12 @@ export function PlanVue({
                   y={milieu.y}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  className={`plan-libelle${interactive ? "" : " plan-libelle--decor"}`}
-                  fontSize={interactive ? police : police * 0.8}
+                  className={`plan-libelle${forme.type !== "decor" ? "" : " plan-libelle--decor"}`}
+                  fontSize={forme.type !== "decor" ? police : police * 0.8}
                   pointerEvents="none"
                 >
                   {libelle}
-                  {interactive && dedans > 0 && (
+                  {forme.type !== "decor" && dedans > 0 && (
                     <tspan x={milieu.x} dy={police * 1.25} className="plan-compte" fontSize={police * 0.85}>
                       {dedans} plante{dedans > 1 ? "s" : ""}
                     </tspan>
@@ -244,6 +321,28 @@ export function PlanVue({
             </g>
           );
         })}
+
+        {modeFormes &&
+          visibles
+            .filter((f) => f.id === selection)
+            .flatMap((forme) => {
+              const points = brouillon !== null && brouillon.id === forme.id ? brouillon.points : forme.points;
+              return points.map((p, i) => (
+                <circle
+                  key={`${forme.id}-${i}`}
+                  cx={p[0]}
+                  cy={p[1]}
+                  r={taille / 70}
+                  className={`plan-sommet${sommet === i ? " plan-sommet--choisi" : ""}`}
+                  vectorEffect="non-scaling-stroke"
+                  onPointerDown={(e) => debutGeste(e, forme, "sommet", i)}
+                  onPointerMove={mouvementGeste}
+                  onPointerUp={finGeste}
+                  onPointerCancel={finGeste}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ));
+            })}
 
         {placees.map((plante) => {
           const enCours = tire !== null && tire.id === plante.id ? tire.point : null;
@@ -258,6 +357,13 @@ export function PlanVue({
               style={{ fill: etat.feuille }}
             />
           );
+          if (modeFormes) {
+            return (
+              <g key={plante.id} pointerEvents="none" aria-hidden="true">
+                {rond}
+              </g>
+            );
+          }
           if (edition) {
             return (
               <g

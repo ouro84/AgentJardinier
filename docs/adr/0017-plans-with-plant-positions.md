@@ -43,8 +43,8 @@ l'humain : elle ne change ni la Boucle, ni les États, ni les Conseils.
   y édite les formes : créer, modifier, supprimer, renommer, masquer.
   - Créer une forme crée une Pièce estimée (plan intérieur) ou une Zone d'une Pièce extérieure
     (plan extérieur), sans thermostat ni mesure. Ses `x`/`y` pour l'estimation du climat se déduisent du
-    centre de sa forme, converti dans le repère de `rooms.yaml` (à trancher en PR 5, voir « Risques »),
-    et elle n'a pas de fenêtres. Le rattachement d'un
+    centre de sa forme, converti dans le repère de `rooms.yaml` (voir « Précisions »), et elle n'a pas
+    de fenêtres. Le rattachement d'un
     thermostat Airzone reste manuel.
   - **Masquer** est visuel : la forme disparaît du plan, la pièce ou la zone et ses plantes restent
     dans les données ; les plantes qui n'ont plus de forme visible passent dans « à placer ».
@@ -71,6 +71,26 @@ l'humain : elle ne change ni la Boucle, ni les États, ni les Conseils.
 - **Gestes** : au toucher, on choisit une plante dans le bac puis on touche le plan pour la poser ;
   on déplace une plante déjà posée en glissant sa pastille. Le glisser-déposer depuis le bac n'existe
   pas (le glisser natif ne marche pas au doigt).
+- **Formes** : `POST /plans/{plan}/formes`, `PUT` et `DELETE /plans/{plan}/formes/{id}`. Une pièce ou
+  une zone dessinée existe aussitôt (le registre est rechargé à l'écriture, sans redémarrage) et le
+  fichier est validé avant d'être remplacé : un dessin refusé ne change rien. Un id vient du nom
+  (`Véranda` donne `veranda`, suffixé s'il existe déjà).
+- **Pièces et zones de `rooms.yaml`** : elles ne se modifient pas depuis l'app. Les renommer change
+  seulement le nom sur le plan (un `label` sur la forme) ; leur exposition et leur abri se changent à
+  la main. Seules celles créées dans l'app (`plans.yaml`) se renomment pour de bon, se règlent (abri,
+  exposition) et disparaissent avec leur forme.
+- **Supprimer** : refusé tant que des plantes vivent dans la pièce ou la zone. Supprimer la forme
+  d'une pièce de `rooms.yaml` retire la forme seulement : la pièce reste.
+- **Repère converti** : `x`/`y` d'une pièce créée = centre de sa forme, converti par un ajustement
+  aux moindres carrés (une échelle, un décalage, pas de rotation) sur les pièces écrites à la main
+  qui ont une forme. Il est recalculé à chaque création, jamais stocké, et n'est précis qu'à environ
+  une pièce près (les capteurs ne sont pas au centre des pièces). Sans au moins deux pièces de
+  référence, on garde le centre en unités du plan.
+- **`plans.yaml` est écrit par l'app** : son en-tête est remplacé par un en-tête canonique à la
+  première écriture ; les commentaires libres n'y survivent pas.
+- **Gestes** : on déplace une forme en la glissant, on la remodèle en glissant ses points, on ajoute
+  un point au milieu de la plus longue arête (« Ajouter un point ») et on en retire un en le
+  choisissant. Une forme neuve naît en carré au centre du plan.
 - **Écriture** : même mécanique que l'Inventaire (`inventory_writer.py`) : validation en mémoire,
   puis remplacement atomique du fichier, puis échange de l'objet en mémoire. `config/` est déjà
   inscriptible. Aucune écriture vers `rooms.yaml`, `thresholds.yaml` ni `calendar.yaml`.
@@ -96,9 +116,9 @@ Chaque PR garde l'app utilisable : la 3 s'ouvre sans positions, la 4 sans édite
 
 - L'éditeur de formes est le gros morceau : formes libres au doigt sur mobile, validation d'un
   polygone, chevauchements. Si la 5 s'enlise, la 4 suffit à rendre la vue utile (plans fixes).
-- Les deux repères (plan et `rooms.yaml`) diffèrent : créer une pièce estimée exige de convertir
-  la position de sa forme, ou de recaler les `x`/`y` de `rooms.yaml` sur le plan, ce qui changerait
-  les estimations de climat actuelles. À décider avant la PR 5.
+- Les deux repères (plan et `rooms.yaml`) diffèrent : la conversion d'une pièce créée est
+  approximative. Recaler les `x`/`y` de `rooms.yaml` sur le plan serait plus propre mais changerait
+  les estimations de climat actuelles : non fait.
 - Une pièce estimée créée sans fenêtres reçoit un climat sans terme d'ensoleillement : moins fidèle
   qu'une pièce déclarée à la main dans `rooms.yaml`.
 - Poser une plante dans la mauvaise forme la change de pièce, donc de climat, donc de conseil. Le

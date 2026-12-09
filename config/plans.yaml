@@ -21,7 +21,9 @@
 # Sections facultatives `pieces:` et `zones:` (écrites par l'app, mêmes champs
 # que rooms.yaml ; une zone ajoute `piece: <id de la pièce extérieure>`) : le
 # registre des pièces les fusionne à celles de rooms.yaml. Rien à y mettre à la
-# main. Modifier ce fichier à la main = docker restart.
+# main. `label` sur une forme piece/zone = nom affiché sur le plan seulement.
+# L'app réécrit ce fichier (vue Plan, mode modification) avec son propre
+# en-tête ; un changement à la main demande un docker restart.
 #
 # Formes de départ tracées d'après les captures d'Arnaud (2026-12-09) ; les
 # zones extérieures sont posées « à peu près », à ajuster dans l'éditeur.

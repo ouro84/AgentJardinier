@@ -3800,3 +3800,72 @@ a.carte-signal:hover {
 .plan-plante:disabled {
   opacity: 0.7;
 }
+
+.plan-forme--masque {
+  opacity: 0.4;
+  stroke-dasharray: 3 5;
+}
+
+.plan-sommet {
+  fill: var(--tuile);
+  stroke: var(--primaire);
+  stroke-width: 2.5px;
+  cursor: move;
+}
+
+.plan-sommet--choisi {
+  fill: var(--primaire);
+}
+
+.plan-outils-mode {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.plan-formulaire {
+  display: grid;
+  gap: 12px;
+}
+
+.plan-ajout {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bord);
+}
+
+.plan-ajout h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.plan-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.plan-ligne--boutons {
+  align-items: stretch;
+}
+
+.plan-champ {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 180px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--encre-douce);
+}
+
+.plan-champ input,
+.plan-champ select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  border: 1px solid var(--bord-fort);
+  background: var(--tuile);
+  color: var(--encre);
+  font: inherit;
+}

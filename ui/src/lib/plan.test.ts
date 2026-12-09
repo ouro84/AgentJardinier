@@ -4,13 +4,18 @@ import { describe, expect, it } from "vitest";
 import {
   ZOOM_MAX,
   aPlacer,
+  ajouterSommet,
   borner,
   centre,
   deplacer,
+  deplacerPoints,
+  deplacerSommet,
   estPlacee,
   estZoome,
   plantesDeForme,
   positionSurPlan,
+  rectangleParDefaut,
+  retirerSommet,
   versPourcentage,
   vueComplete,
   zoomer,
@@ -109,5 +114,37 @@ describe("plants and shapes", () => {
   it("lists, per plan, the plants still to place", () => {
     expect(aPlacer(interieur, [pothos, tomate])).toEqual([pothos]);
     expect(aPlacer(exterieur, [pothos, tomate])).toEqual([tomate]);
+  });
+});
+
+describe("shape editing", () => {
+  const carre: [number, number][] = [[10, 10], [60, 10], [60, 60], [10, 60]];
+
+  it("starts a new shape as a square at the centre of the plan", () => {
+    const [a, , c] = rectangleParDefaut(interieur);
+    expect((a[0] + c[0]) / 2).toBeCloseTo(100, -1);
+    expect((a[1] + c[1]) / 2).toBeCloseTo(50, -1);
+  });
+
+  it("moves a shape but never out of the plan", () => {
+    expect(deplacerPoints(carre, 5, 5, interieur)[0]).toEqual([15, 15]);
+    const colle = deplacerPoints(carre, 10_000, -10_000, interieur);
+    expect(Math.max(...colle.map((p) => p[0]))).toBe(200);
+    expect(Math.min(...colle.map((p) => p[1]))).toBe(0);
+  });
+
+  it("moves one vertex, kept inside the plan", () => {
+    expect(deplacerSommet(carre, 2, { x: 80, y: 70 }, interieur)[2]).toEqual([80, 70]);
+    expect(deplacerSommet(carre, 2, { x: 999, y: -5 }, interieur)[2]).toEqual([200, 0]);
+  });
+
+  it("adds a vertex in the middle of the longest edge", () => {
+    const rect: [number, number][] = [[0, 0], [100, 0], [100, 20], [0, 20]];
+    expect(ajouterSommet(rect)).toEqual([[0, 0], [50, 0], [100, 0], [100, 20], [0, 20]]);
+  });
+
+  it("keeps at least three vertices", () => {
+    expect(retirerSommet(carre, 0)).toHaveLength(3);
+    expect(retirerSommet(retirerSommet(carre, 0), 0)).toHaveLength(3);
   });
 });

@@ -78,7 +78,7 @@ def test_missing_file_gives_no_plan(tmp_path):
         f"{{id: a, type: piece, ref: jardin, {SQUARE}}}",  # outdoor room, not a piece
         f"{{id: a, type: zone, ref: massif, {SQUARE}}}",  # zone on the indoor plan
         f"{{id: a, type: decor, ref: wc, {SQUARE}}}",  # decor with a ref
-        f"{{id: a, type: piece, ref: wc, label: WC, {SQUARE}}}",  # label on a piece
+        f"{{id: a, type: piece, ref: wc, label: '', {SQUARE}}}",  # empty label
         "{id: a, type: piece, ref: wc, points: [[0, 0], [10, 0]]}",  # < 3 points
         "{id: a, type: piece, ref: wc, points: [[0, 0], [10, 0], [500, 5]]}",  # outside
         f"{{id: A, type: piece, ref: wc, {SQUARE}}}",  # id not a slug
