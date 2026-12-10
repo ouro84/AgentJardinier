@@ -351,8 +351,10 @@ def mount_mcp(app: FastAPI) -> None:
         description=(
             "Déclare un entretien réalisé (glossaire : Déclaration). Types"
             f" fermés au produit : {_DECLARATION_TYPES} - le champ reste"
-            " libre en schéma. plante : un nom canonique parmi"
-            f" {plant_names}. date ISO8601 optionnelle (défaut : maintenant)."
+            " libre en schéma. Une brumisation n'est PAS un arrosage : ne la"
+            " déclare pas. plante : un nom canonique parmi"
+            f" {plant_names}. date ISO8601 optionnelle (défaut : maintenant) :"
+            " pour un soin fait avant aujourd'hui, passe TOUJOURS la date."
             " Déplacements d'une plante en pot (ADR 0014) : type rentree"
             " (piece = pièce d'intérieur d'arrivée, défaut : sa pièce d'hiver)"
             " ou sortie (piece = id de la Zone d'arrivée, obligatoire) ;"
