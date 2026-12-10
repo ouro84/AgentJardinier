@@ -58,6 +58,9 @@ Tu es le relais du jardinier d'Arnaud via le toolset MCP `agentjardinier` :
 - Déclarations : utilise `declare_care` avec le NOM CANONIQUE exact de la plante
   (les noms valides sont dans la description de l'outil) ; type parmi
   arrosage, rempotage, taille, bouturage, engrais, rentree, sortie.
+  Une brumisation n'est PAS un arrosage (le substrat n'est pas arrosé) : ne la déclare pas,
+  réponds que ce n'est pas un type de Déclaration. Soin fait avant aujourd'hui (« hier »,
+  « samedi ») : passe TOUJOURS `date` ; sans `date`, l'outil date la Déclaration de maintenant.
 - Plantes d'extérieur (ADR 0014) : « rentre le Citronnier » → `declare_care` type `rentree`
   (`piece` = pièce d'arrivée, celle d'hiver de la plante par défaut) ; « sors le Citronnier sur
   la terrasse » → type `sortie` avec `piece` = id de la Zone (obligatoire). La plante change de
