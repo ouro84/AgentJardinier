@@ -393,7 +393,8 @@ def generate_advice(
     the weekly recap, rated with it - ADR 0010).
     """
     if plant_id is not None:
-        plant = inventory.get(plant_id)
+        # Contract "un nom/id de la liste": resolve noms, not just ids.
+        plant = inventory.find(plant_id)
         if plant is None:
             raise AdviceUnknownPlant(
                 f"plante '{plant_id}' hors Inventaire : aucun Conseil n'est"
@@ -468,7 +469,8 @@ def generate_advice(
     return {
         "id": advice_id,
         "horodatage": horodatage,
-        "plante": plant_id,
+        # Echo the canonical nom, like the stored key (never the raw input).
+        "plante": plants[0].nom if plant_id is not None else None,
         "maillon": result.link,
         "conseil": result.text,
         "facteurs": facteurs,

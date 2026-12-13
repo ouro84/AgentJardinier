@@ -299,6 +299,19 @@ def test_get_advice_unknown_plant_is_an_explicit_error(harness):
     assert "hors Inventaire" in payload["erreur"]
 
 
+def test_get_advice_resolves_the_canonical_nom(harness):
+    store, spy, client = harness
+    payload = _call(client, "get_advice", {"plante": "Grand Pothos"})
+    assert payload["conseil"].startswith("Conseil de test")
+    assert payload["plante"] == "Grand Pothos"  # echoed on the canonical nom
+    assert spy.calls == 1
+    with store._engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT plante FROM advice_log ORDER BY id DESC")
+        ).first()
+    assert row == ("Grand Pothos",)  # stored on the nom, never the raw key
+
+
 def test_get_recap_returns_the_weekly_text(harness):
     store, spy, client = harness
     payload = _call(client, "get_recap")

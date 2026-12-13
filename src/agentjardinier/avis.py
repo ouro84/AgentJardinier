@@ -376,7 +376,7 @@ def poser_question(
 ) -> dict[str, Any]:
     """One exchange: guard, ceiling, vision, Avis; stored as text, never the photo."""
     now = now or datetime.now(UTC)
-    plant = inventory.get(plant_id)
+    plant = inventory.find(plant_id)
     if plant is None:
         raise AvisPlanteInconnue(
             f"plante '{plant_id}' hors Inventaire : aucun Avis sur une plante non suivie"

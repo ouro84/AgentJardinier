@@ -206,11 +206,20 @@ def _ask(store, question="Des taches brunes, c'est grave ?", **kwargs):
         store,
         load_thresholds(REPO_ROOT / "config" / "thresholds.yaml"),
         load_calendar(REPO_ROOT / "config" / "calendar.yaml"),
-        plant_id="grand_pothos",
+        plant_id=kwargs.pop("plant_id", "grand_pothos"),
         question=question,
         now=kwargs.pop("now", NOW),
         **kwargs,
     )
+
+
+def test_a_question_targets_the_plant_by_nom_too(tmp_path, spies):
+    store = _store(tmp_path)
+    result = _ask(store, plant_id="Grand Pothos")
+    _, prompt = spies.generate_calls[0]
+    assert "Grand Pothos" in prompt
+    [stored] = store.avis_du_fil(result["fil"])
+    assert stored["plante"] == "Grand Pothos"
 
 
 def test_a_text_question_is_answered_from_the_context_without_vision(tmp_path, spies):

@@ -172,6 +172,19 @@ class Inventory:
     def get(self, plant_id: str) -> Plant | None:
         return self.by_id.get(plant_id)
 
+    def find(self, plant_key: str) -> Plant | None:
+        """A plant by exact ``id`` or canonical ``nom``, case-insensitively.
+
+        The MCP tools take "un nom/id de cette liste" (get_advice,
+        poser_question): callers pass the canonical noms the descriptions
+        list - ``Arum Jaune`` - or the stable id. The nom is the canonical
+        key of Déclarations and Conseils (verdict #9): a renamed plant
+        keeps its id, its nom must still resolve.
+        """
+        return self.by_id.get(plant_key) or self.by_nom.get(
+            plant_key.strip().casefold()
+        )
+
     def resolved_thresholds(
         self, plant: Plant, thresholds: Thresholds
     ) -> RoomThresholds:
