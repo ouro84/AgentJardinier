@@ -163,6 +163,35 @@ def test_unknown_plant_is_an_explicit_404(harness):
     assert "hors Inventaire" in response.json()["detail"]
 
 
+def test_advice_resolves_the_canonical_nom(harness):
+    store, spy, client = harness
+    _with_snapshots(store)
+    response = client.get(
+        "/advice", params={"plante": "Grand Pothos"}, headers=HEADERS
+    )
+    assert response.status_code == 200
+    assert response.json()["plante"] == "Grand Pothos"
+    assert len(spy.calls) == 1
+
+
+def test_advice_plant_key_matches_id_nom_case_and_accents(harness):
+    store, spy, client = harness
+    _with_snapshots(store)
+    cases = {
+        "grand_pothos": "Grand Pothos",  # id, exact
+        "GRAND POTHOS": "Grand Pothos",  # nom, any case
+        "kalanchoe": "Kalanchoé",  # id without the accent
+        "kalanchoé": "Kalanchoé",  # nom, lowercase + accent
+    }
+    for key, expected_nom in cases.items():
+        response = client.get(
+            "/advice", params={"plante": key}, headers=HEADERS
+        )
+        assert response.status_code == 200, key
+        assert response.json()["plante"] == expected_nom, key
+    assert len(spy.calls) == len(cases)
+
+
 def test_global_advice_contains_exactly_the_arbitrated_inputs(harness):
     store, spy, client = harness
     _with_snapshots(store)
@@ -229,7 +258,8 @@ def test_targeted_advice_covers_one_plant_only(harness):
     response = client.get("/advice?plante=grand_pothos", headers=HEADERS)
     assert response.status_code == 200
     body = response.json()
-    assert body["plante"] == "grand_pothos"
+    # Asked by id, echoed on the canonical nom (the stored key).
+    assert body["plante"] == "Grand Pothos"
     _system, prompt = spy.calls[0]
     assert "Grand Pothos" in prompt
     assert "Kalanchoé" not in prompt
