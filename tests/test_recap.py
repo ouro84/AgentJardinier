@@ -116,14 +116,17 @@ def test_recap_sections_in_locked_order_and_closing_action(tmp_path, monkeypatch
     payload, store = _payload(tmp_path, store=store)
     texte = payload["texte"]
     assert texte.startswith("Récap hebdo des plantes du ")
-    # Locked section order (verdict #25).
-    positions = [
-        texte.index("Entretiens dus :"),
-        texte.index("Plantes hors zone :"),
-        texte.index("Guidance :"),
-        texte.index("La semaine :"),
-        texte.index("Conseil de la semaine :"),
+    # Locked section order (verdict #25), over the sections that exist:
+    # the guidance section only exists when something is worth reading
+    # (Arnaud, 2026-12-13).
+    sections = [
+        "Entretiens dus :",
+        "Plantes hors zone :",
+        "Guidance :",
+        "La semaine :",
+        "Conseil de la semaine :",
     ]
+    positions = [texte.index(section) for section in sections if section in texte]
     assert positions == sorted(positions)
     # Opener: the retard + the missing declaration (verdict #25 demande).
     assert "arrosage en retard (40 jours" in texte
@@ -246,3 +249,74 @@ def test_recap_says_nothing_to_rate_before_the_period(tmp_path, monkeypatch, cle
     _push(store, 2)
     payload, _ = _payload(tmp_path, store=store)
     assert "À noter" not in payload["texte"]
+
+
+def _recap_at(tmp_path, monkeypatch, clean_env, now, humidity: float = 35.0):
+    """A recap for a synthetic date: deterministic guidance content."""
+    _env(clean_env)
+    monkeypatch.setattr("agentjardinier.llm.generate", _Spy())
+    store = _store(tmp_path, humidity)
+    store.create_declaration(
+        plante="Grand Pothos",
+        type_="arrosage",
+        date_declaree=(now - timedelta(days=40)).isoformat(),
+    )
+    settings = load_settings(env_file=None)
+    payload = recap_payload(
+        _inventory(),
+        load_thresholds(REPO_ROOT / "config" / "thresholds.yaml"),
+        load_calendar(REPO_ROOT / "config" / "calendar.yaml"),
+        store,
+        now,
+        settings,
+        transport=None,
+    )
+    return payload
+
+
+def test_guidance_recap_drops_the_standing_review(tmp_path, monkeypatch, clean_env):
+    # Mid-repos week (December): the season line and the open windows were
+    # already said - no one-by-one review (Arnaud, 2026-12-13). The défauts
+    # still open the recap.
+    now = datetime(2026, 12, 13, tzinfo=UTC)
+    payload = _recap_at(tmp_path, monkeypatch, clean_env, now)
+    texte = payload["texte"]
+    assert "Guidance :" not in texte
+    assert "repos hivernal" not in texte
+    assert "Entretiens dus :" in texte
+    assert "arrosage en retard" in texte
+
+
+def test_guidance_recap_keeps_the_season_shift_week(tmp_path, monkeypatch, clean_env):
+    # First week of October: croissance -> transition happened during the
+    # past week, that is worth one line per plant - and only that.
+    now = datetime(2026, 10, 5, tzinfo=UTC)
+    payload = _recap_at(tmp_path, monkeypatch, clean_env, now)
+    texte = payload["texte"]
+    assert "Guidance :" in texte
+    assert "la croissance ralentit" in texte
+    assert "repos hivernal" not in texte
+    assert "fenêtre de" not in texte  # nothing opens within 14 days
+
+
+def test_guidance_recap_announces_windows_opening_within_14_days(
+    tmp_path, monkeypatch, clean_env
+):
+    # February 20: rempotage (mars-mai) and taille (mars-avril) open in
+    # 9-10 days. Engrais (avril) and the Kalanchoé photoperiod note are not
+    # close enough; the pothos bouturage window is open all year (already
+    # said) and the repos line is not repeated.
+    now = datetime(2026, 2, 20, tzinfo=UTC)
+    payload = _recap_at(tmp_path, monkeypatch, clean_env, now)
+    texte = payload["texte"]
+    assert (
+        "Grand Pothos : la fenêtre de rempotage approche (ouverture en mars)."
+        in texte
+    )
+    assert (
+        "Grand Pothos : la fenêtre de taille approche (ouverture en mars)."
+        in texte
+    )
+    assert "fenêtre d'engrais" not in texte
+    assert "photopériode" not in texte
+    assert "repos hivernal" not in texte

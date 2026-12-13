@@ -218,7 +218,9 @@ ADR 0004 · issue #14.
 
 **F11 — Guidance saisonnière.** La main tendue (P5). Entrées : calendrier saisonnier en data
 (espèce × fenêtres rempotage/taille/bouturage/engrais, issu de `docs/knowledge/`) × Inventaire.
-Sorties : nudges dans le récap + Sollicitation dédiée à l'ouverture d'une fenêtre. Limites :
+Sorties : Sollicitation dédiée à l'ouverture d'une fenêtre + nudge dans le récap seulement s'il
+se lit (décision Arnaud 2026-12-13 : le récap ne passe plus l'inventaire en revue — défauts,
+actions à date, fenêtre qui s'ouvre sous 14 jours, bascule de saison de la semaine). Limites :
 déclenchement déterministe (calendrier = règles, ADR 0002), LLM formule. Jalon M2b · issue
 (nouvelle).
 
