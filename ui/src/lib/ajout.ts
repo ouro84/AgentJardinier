@@ -72,3 +72,27 @@ export function detailsEnvoyes(d: DetailsPlante): Partial<PlantInput> {
     ...(texte(d.note) === "" ? {} : { note: texte(d.note) }),
   };
 }
+
+export interface ExterieurPlante {
+  zone: string;
+  mode: string;
+  hivernage: string;
+  pieceHiver: string;
+}
+
+export const EXTERIEUR_VIDES: ExterieurPlante = {
+  zone: "",
+  mode: "",
+  hivernage: "",
+  pieceHiver: "",
+};
+
+/** The outdoor block (ADR 0014): an empty field is left out; the zone only goes with an outdoor room. */
+export function exterieurEnvoyes(e: ExterieurPlante, dehors: boolean): Partial<PlantInput> {
+  return {
+    ...(dehors && e.zone !== "" ? { zone: e.zone } : {}),
+    ...(e.mode === "" ? {} : { mode: e.mode as PlantInput["mode"] }),
+    ...(e.hivernage === "" ? {} : { hivernage: e.hivernage as PlantInput["hivernage"] }),
+    ...(e.hivernage === "rentrer" && e.pieceHiver !== "" ? { piece_hiver: e.pieceHiver } : {}),
+  };
+}

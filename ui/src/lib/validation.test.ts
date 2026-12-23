@@ -59,6 +59,28 @@ describe("validerPlante", () => {
     );
     expect(erreurs.chaud).toBe("Doit dépasser le seuil Froid (20).");
   });
+
+  it("asks for the Zone of an outdoor room", () => {
+    const sansZone = validerPlante({ nom: "Lavande", seuils: vide, humiditeCible: "", exterieure: true }, []);
+    const zoneVide = validerPlante(
+      { nom: "Lavande", seuils: vide, humiditeCible: "", exterieure: true, zone: "  " },
+      [],
+    );
+    expect(sansZone.zone).toBe("Indique la zone du jardin.");
+    expect(zoneVide.zone).toBe("Indique la zone du jardin.");
+  });
+
+  it("accepts an outdoor plant with its Zone, and never asks an indoor plant for one", () => {
+    const dehors = validerPlante(
+      { nom: "Lavande", seuils: vide, humiditeCible: "", exterieure: true, zone: "massif" },
+      [],
+    );
+    expect(dehors).toEqual({});
+    expect(
+      validerPlante({ nom: "Pothos", seuils: vide, humiditeCible: "", exterieure: false, zone: "" }, []),
+    ).toEqual({});
+    expect(validerPlante({ nom: "Pothos", seuils: vide, humiditeCible: "" }, [])).toEqual({});
+  });
 });
 
 describe("erreurApi", () => {

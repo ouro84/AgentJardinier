@@ -28,6 +28,7 @@ const SEUILS = [
 
 const ID_CHAMP: Record<ChampPlante, string> = {
   nom: "nom",
+  zone: "zone",
   air_sec: "seuil-air_sec",
   air_humide: "seuil-air_humide",
   froid: "seuil-froid",
