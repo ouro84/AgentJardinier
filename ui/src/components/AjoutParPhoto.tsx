@@ -22,11 +22,14 @@ import { VignetteEspece } from "./VignetteEspece";
 import { ApiError, apiFetch, apiPost } from "@/lib/api";
 import {
   DETAILS_VIDES,
+  EXTERIEUR_VIDES,
   detailsEnvoyes,
+  exterieurEnvoyes,
   motConfiance,
   nomSuggere,
   pieceParDefaut,
   type DetailsPlante,
+  type ExterieurPlante,
 } from "@/lib/ajout";
 import { hoteUrl, nombreFr } from "@/lib/format";
 import { photoReduite } from "@/lib/photo";
@@ -42,6 +45,17 @@ const SEUILS = [
 ] as const;
 
 type CleSeuil = (typeof SEUILS)[number][0];
+
+const CULTURES = [
+  ["pot", "En pot"],
+  ["pleine_terre", "En pleine terre"],
+] as const;
+
+const HIVERNAGES = [
+  ["rentrer", "La rentrer"],
+  ["proteger", "La protéger dehors"],
+  ["dehors", "La laisser dehors"],
+] as const;
 
 const GROUPES: Record<string, string> = {
   A: "tropicale tolérante",
@@ -106,6 +120,7 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
   const derniereRecherche = useRef(0);
   const [details, setDetails] = useState<DetailsPlante>(DETAILS_VIDES);
+  const [exterieur, setExterieur] = useState<ExterieurPlante>(EXTERIEUR_VIDES);
   const [seuils, setSeuils] = useState<Record<CleSeuil, string>>({ air_sec: "", air_humide: "", froid: "", chaud: "" });
   const [erreurs, setErreurs] = useState<ErreursPlante>({});
   const [erreur, setErreur] = useState<string | null>(null);
@@ -113,6 +128,7 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   const titreCandidats = useRef<HTMLHeadingElement>(null);
   const titrePlante = useRef<HTMLHeadingElement>(null);
   const champEspece = useRef<HTMLInputElement>(null);
+  const champZone = useRef<HTMLSelectElement>(null);
 
   const nomsPris = useMemo(() => inventaire.plants.map((p) => p.nom), [inventaire]);
   const especesConnues = useMemo(
@@ -120,6 +136,9 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
     [inventaire],
   );
   const libellePiece = (id: string) => inventaire.pieces.find((p) => p.entity_id === id)?.label ?? id;
+  const pieceChoisie = inventaire.pieces.find((p) => p.entity_id === piece) ?? null;
+  const dehors = pieceChoisie?.exterieure === true;
+  const piecesInterieures = inventaire.pieces.filter((p) => !p.exterieure);
   const candidat: CandidatPhoto | null = manuel
     ? choixManuel !== null
       ? (propositions[choixManuel] ?? null)
@@ -148,6 +167,9 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   useEffect(() => {
     if (manuel) champEspece.current?.focus();
   }, [manuel]);
+  useEffect(() => {
+    if (erreurs.zone !== undefined) champZone.current?.focus();
+  }, [erreurs.zone]);
   useEffect(
     () => () => {
       if (minuterie.current !== null) clearTimeout(minuterie.current);
@@ -182,6 +204,15 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
     if (resultat === null) return;
     setChoix(index);
     setErreurs({});
+  }
+
+  function changerPiece(id: string) {
+    setPiece(id);
+    setErreurs({});
+    const cible = inventaire.pieces.find((p) => p.entity_id === id);
+    if (cible?.exterieure !== true || !cible.zones.some((z) => z.id === exterieur.zone)) {
+      setExterieur({ ...exterieur, zone: "" });
+    }
   }
 
   function arreterRecherche() {
@@ -229,7 +260,7 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
   async function enregistrer() {
     if (especeFinale === "" || envoi) return;
     setErreur(null);
-    const verifiees = validerPlante({ nom, seuils, humiditeCible: "" }, nomsPris);
+    const verifiees = validerPlante({ nom, seuils, humiditeCible: "", exterieure: dehors, zone: exterieur.zone }, nomsPris);
     if (Object.keys(verifiees).length > 0) {
       setErreurs(verifiees);
       return;
@@ -250,6 +281,7 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
         piece,
         exigences,
         ...detailsEnvoyes(details),
+        ...exterieurEnvoyes(exterieur, dehors),
       } satisfies PlantInput);
       router.push(`/plante?id=${encodeURIComponent(cree.id)}&enregistre=ajoutee`);
     } catch (e) {
@@ -464,7 +496,7 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
                     className="puce"
                     aria-pressed={piece === p.entity_id}
                     key={p.entity_id}
-                    onClick={() => setPiece(p.entity_id)}
+                    onClick={() => changerPiece(p.entity_id)}
                   >
                     {p.label}
                   </button>
@@ -496,6 +528,92 @@ export function AjoutParPhoto({ inventaire }: { inventaire: Inventaire }) {
                 </p>
               )}
             </div>
+            {dehors && (
+              <>
+                <div className="champ">
+                  <label className="etiquette" htmlFor="zone">
+                    Zone
+                  </label>
+                  <select
+                    id="zone"
+                    ref={champZone}
+                    value={exterieur.zone}
+                    onChange={(e) => {
+                      setExterieur({ ...exterieur, zone: e.target.value });
+                      setErreurs({});
+                    }}
+                    aria-invalid={erreurs.zone !== undefined || undefined}
+                    aria-describedby={erreurs.zone !== undefined ? "zone-erreur" : undefined}
+                  >
+                    <option value="">Choisis une zone</option>
+                    {(pieceChoisie?.zones ?? []).map((z) => (
+                      <option value={z.id} key={z.id}>
+                        {z.label}
+                      </option>
+                    ))}
+                  </select>
+                  {erreurs.zone !== undefined && (
+                    <p className="erreur-champ" id="zone-erreur">
+                      {erreurs.zone}
+                    </p>
+                  )}
+                </div>
+                <div className="champ">
+                  <label className="etiquette" htmlFor="mode">
+                    Culture
+                  </label>
+                  <select
+                    id="mode"
+                    value={exterieur.mode}
+                    onChange={(e) => setExterieur({ ...exterieur, mode: e.target.value })}
+                  >
+                    <option value="">Non renseignée</option>
+                    {CULTURES.map(([valeur, libelle]) => (
+                      <option value={valeur} key={valeur}>
+                        {libelle}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="champ">
+                  <label className="etiquette" htmlFor="hivernage">
+                    Hivernage
+                  </label>
+                  <select
+                    id="hivernage"
+                    value={exterieur.hivernage}
+                    onChange={(e) => setExterieur({ ...exterieur, hivernage: e.target.value })}
+                  >
+                    <option value="">Non renseigné</option>
+                    {HIVERNAGES.map(([valeur, libelle]) => (
+                      <option value={valeur} key={valeur}>
+                        {libelle}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {exterieur.hivernage === "rentrer" && (
+                  <div className="champ">
+                    <label className="etiquette" htmlFor="piece-hiver">
+                      Pièce d&apos;hiver
+                    </label>
+                    <select
+                      id="piece-hiver"
+                      value={exterieur.pieceHiver}
+                      onChange={(e) => setExterieur({ ...exterieur, pieceHiver: e.target.value })}
+                      required
+                    >
+                      <option value="">Choisis une pièce</option>
+                      {piecesInterieures.map((p) => (
+                        <option value={p.entity_id} key={p.entity_id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </>
+            )}
           </div>
           <details className="ajuster">
             <summary>Plus de détails</summary>

@@ -1,7 +1,17 @@
 // Add-by-photo flow (issue #21 PR C, shape brief 2026-11-29): the pure parts.
 
 import { describe, expect, it } from "vitest";
-import { DETAILS_VIDES, detailsEnvoyes, dimensionsReduites, motConfiance, nomSuggere, pieceParDefaut } from "./ajout";
+import {
+  DETAILS_VIDES,
+  EXTERIEUR_VIDES,
+  detailsEnvoyes,
+  dimensionsReduites,
+  exterieurEnvoyes,
+  motConfiance,
+  nomSuggere,
+  pieceParDefaut,
+} from "./ajout";
+import { validerPlante } from "./validation";
 
 describe("dimensionsReduites", () => {
   it("scales the long side down to 1024 px, keeping the ratio", () => {
@@ -66,5 +76,44 @@ describe("detailsEnvoyes", () => {
         dateAcquisition: "2026-11-02",
       }),
     ).toEqual({ emplacement: "près de la fenêtre", pot_matiere: "terracotta", date_acquisition: "2026-11-02" });
+  });
+});
+
+describe("exterieurEnvoyes", () => {
+  const vide = { air_sec: "", air_humide: "", froid: "", chaud: "" };
+
+  it("sends no zone for an indoor room, even if a choice lingers", () => {
+    expect(exterieurEnvoyes({ ...EXTERIEUR_VIDES, zone: "massif" }, false)).toEqual({});
+  });
+
+  it("sends the zone of an outdoor room", () => {
+    expect(exterieurEnvoyes({ ...EXTERIEUR_VIDES, zone: "massif" }, true)).toEqual({ zone: "massif" });
+  });
+
+  it("sends nothing for an outdoor room without a zone, which the validation flags", () => {
+    expect(exterieurEnvoyes(EXTERIEUR_VIDES, true)).toEqual({});
+    const erreurs = validerPlante({ nom: "Lavande", seuils: vide, humiditeCible: "", exterieure: true }, []);
+    expect(erreurs.zone).toBe("Indique la zone du jardin.");
+  });
+
+  it("sends the culture and the winter care only when they are set", () => {
+    expect(exterieurEnvoyes({ ...EXTERIEUR_VIDES, mode: "pot" }, true)).toEqual({ mode: "pot" });
+    expect(exterieurEnvoyes({ ...EXTERIEUR_VIDES, hivernage: "proteger" }, true)).toEqual({ hivernage: "proteger" });
+  });
+
+  it("sends the winter room only when the plant is brought in", () => {
+    const rentree = exterieurEnvoyes(
+      { ...EXTERIEUR_VIDES, zone: "terrasse", mode: "pot", hivernage: "rentrer", pieceHiver: "climate.salon" },
+      true,
+    );
+    expect(rentree).toEqual({
+      zone: "terrasse",
+      mode: "pot",
+      hivernage: "rentrer",
+      piece_hiver: "climate.salon",
+    });
+    expect(
+      exterieurEnvoyes({ ...EXTERIEUR_VIDES, hivernage: "dehors", pieceHiver: "climate.salon" }, true),
+    ).toEqual({ hivernage: "dehors" });
   });
 });

@@ -2669,7 +2669,8 @@ a.carte-signal:hover {
   color: var(--rouge);
 }
 
-.champ input[aria-invalid="true"] {
+.champ input[aria-invalid="true"],
+.champ select[aria-invalid="true"] {
   border-color: var(--rouge);
 }
 

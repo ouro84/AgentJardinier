@@ -4,7 +4,7 @@
 
 import { ApiError } from "./api";
 
-export type ChampPlante = "nom" | "air_sec" | "air_humide" | "froid" | "chaud" | "humidite_cible";
+export type ChampPlante = "nom" | "zone" | "air_sec" | "air_humide" | "froid" | "chaud" | "humidite_cible";
 
 export type ErreursPlante = Partial<Record<ChampPlante, string>>;
 
@@ -12,12 +12,18 @@ export interface EntreePlante {
   nom: string;
   seuils: Record<"air_sec" | "air_humide" | "froid" | "chaud", string>;
   humiditeCible: string;
+  exterieure?: boolean;
+  zone?: string;
 }
+
+type ChampNombre = Exclude<ChampPlante, "nom" | "zone">;
 
 const MESSAGE_NOM_PRIS =
   "Une plante porte déjà ce nom : il rattache tes Déclarations. Ajoute un repère, par exemple « Pothos du bureau ».";
 
-const EXEMPLES: Record<Exclude<ChampPlante, "nom">, number> = {
+const MESSAGE_ZONE = "Indique la zone du jardin.";
+
+const EXEMPLES: Record<ChampNombre, number> = {
   air_sec: 40,
   air_humide: 70,
   froid: 12,
@@ -41,8 +47,10 @@ export function validerPlante(entree: EntreePlante, autresNoms: string[]): Erreu
     erreurs.nom = MESSAGE_NOM_PRIS;
   }
 
+  if (entree.exterieure === true && (entree.zone ?? "").trim() === "") erreurs.zone = MESSAGE_ZONE;
+
   const valeurs: Partial<Record<ChampPlante, number>> = {};
-  const lus: [Exclude<ChampPlante, "nom">, string][] = [
+  const lus: [ChampNombre, string][] = [
     ["air_sec", entree.seuils.air_sec],
     ["air_humide", entree.seuils.air_humide],
     ["froid", entree.seuils.froid],
